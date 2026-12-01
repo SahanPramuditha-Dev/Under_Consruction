@@ -9,7 +9,7 @@
 - Branch `main`; HEAD and `origin/main` at `07981fc`.
 - The working tree contained pre-existing tracked and untracked changes before this task. No pre-existing source, tests, generated output, local `.env`, or Cloudflare state was reverted or overwritten.
 - `.env` is ignored and not tracked; its contents were not inspected.
-- No commit, push, production deployment, or real email delivery occurred.
+- At this verification baseline, no commit, push, production deployment, or real email delivery had occurred. The later release is recorded in Phase 05.
 
 ## Checks
 
@@ -54,6 +54,13 @@ These are open acceptance checks, not inferred passes. See [TEST_MATRIX.md](TEST
 - The mobile milestone timeline now shows checkmarks for completed stages, a higher-contrast current stage, and more legible labels while retaining its existing accessible status text.
 - A fresh 390×844 browser capture showed the nighttime scene rendered with the crane hook retracted, all five timeline labels fitting without horizontal overflow, Planning and Foundation marked complete, and Development marked current. Browser page errors: none.
 - Automated crane/night controller tests assert that the closed crane has no motion and carries no load; full suite and regenerated build are recorded in [TEST_RESULTS.md](TEST_RESULTS.md).
+
+## Phase 05 — GitHub and Pages release
+
+- Commit `dc682fb` was pushed to `main`; the local worktree is clean and synchronized with `origin/main`.
+- Cloudflare Pages completed its automatic deployment. The live landing page at [sahanpramuditha.com](https://sahanpramuditha.com/under%20contruction.html) returned HTTP 200 and contains the contact dialog and current site UI. Live CSS includes the milestone completion checkmarks, and the live scene source includes the parked-crane pose.
+- Production contact configuration remains incomplete: the published build has an empty Turnstile public key. The form cannot complete Turnstile verification until the owner sets `PUBLIC_TURNSTILE_SITE_KEY` in Cloudflare Pages and triggers a new build.
+- As requested, the contact Worker was not deployed. No real email was sent.
 
 ## Phase 02 — composition and interaction refinement (in progress)
 

@@ -10,7 +10,8 @@
 | `npm run build` | Pass | Regenerated `dist/` from source |
 | Browser | Pass, focused live-night observation at 390×844 | No regular construction activity was visible; the crane hook was retracted and the milestone labels fit within the mobile viewport. Page errors: none. This was a short visual check, not an animation soak. |
 | Wrangler deployment dry-run | Pass in the preceding implementation task | Configuration validation only; no deploy |
-| Real email/deploy | Not run | No real email, external API verification, or production deployment |
+| Cloudflare Pages production | Pass after push to `main` | Live landing page returned HTTP 200 with the new milestone and scene assets. |
+| Worker/email delivery | Not run | Worker intentionally not deployed; production Turnstile public key is empty; no real email sent. |
 
 ## Historical result snapshot (superseded)
 
