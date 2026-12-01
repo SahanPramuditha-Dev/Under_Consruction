@@ -2,6 +2,12 @@
 
 Static, responsive landing page with an illustrative Three.js construction-site simulation.
 
+## Screenshots
+
+![Desktop landing page](docs/screenshots/desktop.png)
+
+![Scene settings panel](docs/screenshots/controls.png)
+
 ## Run locally
 
 Serve this folder over HTTP (ES modules are not supported from all `file://` contexts):
@@ -23,7 +29,17 @@ npm test
 npm run build
 ```
 
-The build output is the static `dist/` directory, suitable for Cloudflare Pages. Configure Cloudflare Pages to use `npm run build` and `dist` as the output directory.
+## Deploy to Cloudflare Pages
+
+Connect this GitHub repository to a new Cloudflare Pages project and use:
+
+- **Production branch:** `main`
+- **Root directory:** `/` (repository root)
+- **Build command:** `npm run build`
+- **Build output directory:** `dist`
+- **Environment variable:** `NODE_VERSION` = `20`
+
+The build produces a static site in `dist/`. Cloudflare Pages will deploy pushes to `main` automatically and can create preview deployments for pull requests.
 
 ## Configuration
 
