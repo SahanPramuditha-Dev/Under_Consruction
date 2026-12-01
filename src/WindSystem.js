@@ -12,6 +12,7 @@ export class WindSystem {
 
     for (let i = 0; i < this.items.length; i++) {
       const item = this.items[i];
+      if (!item || item.isInstancedMesh) continue;
       const sway = Math.sin(this.time * (1.5 + windSpeed * 0.05) + i * 0.7) * strength;
       item.rotation.z = sway * Math.cos(windRad);
       item.rotation.x = sway * Math.sin(windRad);
