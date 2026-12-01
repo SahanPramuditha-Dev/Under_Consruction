@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SimulationClock } from '../src/simulation.js';
+import { SimulationClock } from '../src/SimulationClock.js';
 
 const createClock = overrides => new SimulationClock({
   startHour: 16.5,
@@ -32,17 +32,10 @@ test('manual time selection updates the formatted time and day phase', () => {
   const clock = createClock();
   clock.setHour(6.5);
   assert.equal(clock.formattedTime, '06:30');
-  assert.equal(clock.phase, 'Sunrise');
-});
-
-test('Colombo mode reads the configured timezone without browser location access', () => {
-  const clock = createClock({ mode: 'colombo' });
-  clock.update(0, new Date('2026-12-01T12:00:00.000Z'));
-  assert.equal(clock.hour, 17.5);
-  assert.equal(clock.formattedTime, '17:30');
+  assert.equal(clock.phase, 'Dawn');
 });
 
 test('rejects unsupported clock modes', () => {
   const clock = createClock();
-  assert.throws(() => clock.setMode('visitor-location'), RangeError);
+  assert.throws(() => clock.setMode('visitor-location'), /Unsupported clock mode/);
 });

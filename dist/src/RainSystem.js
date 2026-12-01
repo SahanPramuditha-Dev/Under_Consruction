@@ -4,6 +4,7 @@ export class RainSystem {
     this.isLowPower = Boolean(options.isLowPower);
     this.poolSize = this.isLowPower ? 350 : 1200;
     this.activeCount = 0;
+    this.enabled = true;
 
     const geometry = new THREE.BufferGeometry();
     this.positions = new Float32Array(this.poolSize * 3);
@@ -31,7 +32,19 @@ export class RainSystem {
     scene.add(this.points);
   }
 
+  setEnabled(enabled) {
+    this.enabled = Boolean(enabled);
+    if (!this.enabled) {
+      this.points.visible = false;
+      this.material.opacity = 0;
+    }
+  }
+
   update(snapshot, deltaSeconds = 0.016) {
+    if (!this.enabled) {
+      this.points.visible = false;
+      return;
+    }
     const rainFactor = snapshot.smoothed.rainFactor ?? 0;
     if (rainFactor <= 0.02) {
       this.points.visible = false;

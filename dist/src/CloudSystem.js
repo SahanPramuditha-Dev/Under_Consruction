@@ -2,10 +2,16 @@ export class CloudSystem {
   constructor(cloudGroup, cloudMaterial) {
     this.group = cloudGroup;
     this.material = cloudMaterial;
+    this.enabled = true;
+  }
+
+  setEnabled(enabled) {
+    this.enabled = Boolean(enabled);
+    if (this.group) this.group.visible = this.enabled;
   }
 
   update(snapshot, deltaSeconds = 0.016) {
-    if (!this.group) return;
+    if (!this.group || !this.enabled) return;
     const windSpeed = snapshot.smoothed.windSpeed ?? 8;
     const windDirRad = ((snapshot.smoothed.windDirection ?? 220) * Math.PI) / 180;
     const cloudCover = (snapshot.smoothed.cloudCover ?? 20) / 100;
@@ -24,7 +30,7 @@ export class CloudSystem {
     }
 
     if (this.material) {
-      this.material.opacity = 0.03 + cloudCover * 0.24;
+      this.material.opacity = 0.015 + cloudCover * 0.12;
     }
   }
 }

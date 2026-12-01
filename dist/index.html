@@ -4,18 +4,18 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Sahan Pramuditha — Portfolio in Progress</title>
-<meta name="description" content="A new home for Sahan Pramuditha's projects, writing, and experiments is in progress." />
+<meta name="description" content="A new platform for Sahan Pramuditha's engineering projects, research, products and experiments is taking shape." />
 <meta name="theme-color" content="#16120f" />
 <link rel="canonical" href="https://sahanpramuditha.com/" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Sahan Pramuditha — Portfolio in Progress" />
-<meta property="og:description" content="A new home for Sahan Pramuditha's projects, writing, and experiments is in progress." />
+<meta property="og:description" content="A new platform for Sahan Pramuditha's engineering projects, research, products and experiments is taking shape." />
 <meta property="og:url" content="https://sahanpramuditha.com/" />
 <meta property="og:image" content="https://sahanpramuditha.com/social-preview.svg" />
 <meta property="og:image:type" content="image/svg+xml" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Sahan Pramuditha — Portfolio in Progress" />
-<meta name="twitter:description" content="A new home for Sahan Pramuditha's projects, writing, and experiments is in progress." />
+<meta name="twitter:description" content="A new platform for Sahan Pramuditha's engineering projects, research, products and experiments is taking shape." />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -32,117 +32,327 @@
 
 <canvas id="scene" aria-hidden="true"></canvas>
 <div class="scrim"></div>
+<div class="architecture-layer" id="architecture-layer" hidden>
+  <div class="architecture-markers" id="architecture-markers" role="group" aria-label="Building architecture hotspots"></div>
+  <button class="architecture-exit" id="architecture-exit" type="button">Exit architecture guide</button>
+  <section class="architecture-detail" id="architecture-detail" aria-live="polite" aria-labelledby="architecture-detail-title" hidden>
+    <button class="architecture-detail-close" id="architecture-detail-close" type="button" aria-label="Close architecture details">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+    <p class="architecture-detail-eyebrow">Digital architecture</p>
+    <h2 id="architecture-detail-title"></h2>
+    <p class="architecture-detail-platform" id="architecture-detail-platform"></p>
+    <p class="architecture-detail-description" id="architecture-detail-description"></p>
+  </section>
+</div>
 
 <div class="ui">
-  <header class="rise" style="animation-delay:.2s">
-    <a class="brand" href="https://sahanpramuditha.me" target="_blank" rel="noopener noreferrer"><span class="mark">SP</span>Sahan Pramuditha</a>
-    <span class="live-badge" id="live-badge" aria-live="polite">LIVE · Colombo</span>
-    <details class="site-controls" id="site-controls">
-      <summary aria-label="Open scene settings">Scene settings</summary>
-      <div class="control-panel">
-        <p class="panel-title">Construction simulation</p>
-        <p class="sim-status" id="sim-status" aria-live="polite">Day 01 · 16:30 · Golden hour</p>
-        <p class="site-activity" id="site-activity">Site activity: preparing</p>
-        <div class="control-row">
-          <button type="button" id="sim-toggle" aria-pressed="false">Pause</button>
-          <button type="button" id="sim-reset">Reset</button>
-        </div>
-        <label for="sim-time">Time <output id="sim-time-label">16:30</output></label>
-        <input id="sim-time" type="range" min="0" max="23.9" step="0.1" value="16.5" />
-        <label for="sim-mode">Environment mode</label>
-        <select id="sim-mode">
-          <option value="LIVE" selected>Live (Colombo)</option>
-          <option value="TIME_LAPSE">Time-lapse (240s day)</option>
-          <option value="SANDBOX">Sandbox (Manual)</option>
-        </select>
-        <label for="sim-speed">Simulation speed</label>
-        <select id="sim-speed">
-          <option value="0.5">0.5×</option>
-          <option value="1" selected>1×</option>
-          <option value="3">3×</option>
-          <option value="8">8×</option>
-        </select>
-        <label for="sim-weather">Weather (Sandbox)</label>
-        <select id="sim-weather">
-          <option value="clear">Clear</option>
-          <option value="cloudy">Partly cloudy</option>
-          <option value="overcast">Overcast</option>
-          <option value="rain">Rain</option>
-          <option value="storm">Thunderstorm</option>
-          <option value="fog">Fog</option>
-        </select>
-        <details class="env-status-panel">
-          <summary>Environmental telemetry</summary>
+  <header>
+    <a class="brand" href="https://sahanpramuditha.me" target="_blank" rel="noopener noreferrer">
+      <span class="mark" aria-hidden="true">SP</span>
+      <span class="wordmark">Sahan Pramuditha</span>
+    </a>
+    <div class="header-actions">
+      <details class="environment-popover" id="environment-popover">
+        <summary aria-label="Open live environmental information" aria-controls="environment-panel">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="env-summary-label">LIVE · ENVIRONMENT</span>
+        </summary>
+        <section class="environment-panel" id="environment-panel" aria-label="Environmental information">
+          <div class="popover-heading">
+            <div>
+              <p class="panel-title">Site conditions</p>
+              <p class="environment-mode" id="env-mode">Live · weather unavailable</p>
+            </div>
+            <span class="freshness-pill" id="env-freshness" data-freshness="unavailable">Unavailable</span>
+          </div>
           <dl class="env-telemetry">
-            <div><dt>Location</dt><dd id="env-location">Colombo, Sri Lanka</dd></div>
+            <div><dt>Reference location</dt><dd id="env-location">Colombo, Sri Lanka</dd></div>
             <div><dt>Local time</dt><dd id="env-time">—</dd></div>
-            <div><dt>Mode</dt><dd id="env-mode">LIVE</dd></div>
             <div><dt>Temperature</dt><dd id="env-temp">Unavailable</dd></div>
-            <div><dt>Condition</dt><dd id="env-condition">Unavailable</dd></div>
+            <div><dt>Conditions</dt><dd id="env-condition">Unavailable</dd></div>
             <div><dt>Wind</dt><dd id="env-wind">Unavailable</dd></div>
             <div><dt>Humidity</dt><dd id="env-humidity">Unavailable</dd></div>
-            <div><dt>Sunrise / Sunset</dt><dd id="env-sun-times">—</dd></div>
-            <div><dt>Site activity</dt><dd id="env-activity">Initializing</dd></div>
-            <div><dt>Weather updated</dt><dd id="env-updated">—</dd></div>
-            <div><dt>Data freshness</dt><dd id="env-freshness">Unavailable</dd></div>
+            <div><dt>Sunrise</dt><dd id="env-sunrise">Unavailable</dd></div>
+            <div><dt>Sunset</dt><dd id="env-sunset">Unavailable</dd></div>
+            <div><dt>Cloud cover</dt><dd id="env-cloud-cover">Unavailable</dd></div>
+            <div><dt>Visibility</dt><dd id="env-visibility">Unavailable</dd></div>
+            <div><dt>Simulated site activity</dt><dd id="env-activity">Initializing</dd></div>
+            <div><dt>Last successful update</dt><dd id="env-updated">Unavailable</dd></div>
           </dl>
-        </details>
-        <label for="sim-camera">Camera</label>
-        <select id="sim-camera">
-          <option value="overview">Cinematic overview</option>
-          <option value="free">Free orbit</option>
-          <option value="ground">Ground level</option>
-          <option value="aerial">Aerial</option>
-          <option value="detail">Structure detail</option>
-        </select>
-        <label for="sim-view">View</label>
-        <select id="sim-view">
-          <option value="construction">Construction</option>
-          <option value="blueprint">Blueprint</option>
-          <option value="structure">Structure</option>
-        </select>
-        <label for="sim-quality">Graphics quality <output id="quality-status">Auto · medium</output></label>
-        <select id="sim-quality">
-          <option value="auto" selected>Auto</option>
-          <option value="low">Low</option>
-          <option value="medium">Medium</option>
-          <option value="high">High</option>
-        </select>
-        <button type="button" id="sim-fullscreen">Enter fullscreen</button>
-      </div>
-    </details>
+        </section>
+      </details>
+      <button class="utility-button" id="scene-pause" type="button" aria-label="Pause scene" aria-pressed="false" title="Pause scene" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M9 6v12M15 6v12"/>
+        </svg>
+      </button>
+      <button class="utility-button" id="sim-fullscreen" type="button" aria-label="Enter fullscreen" title="Enter fullscreen">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4"/>
+        </svg>
+      </button>
+      <details class="site-controls" id="site-controls">
+        <summary aria-label="Open scene settings" aria-controls="settings-panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/>
+            <path d="m19.4 15 .1.1 1.1.9-1.6 2.8-1.3-.5a2 2 0 0 0-1.8.2l-.2.1-.2 1.4h-3.2l-.2-1.4a2 2 0 0 0-2-1.2l-1.3.5-1.6-2.8 1.1-.9a2 2 0 0 0 0-2.4l-1.1-.9 1.6-2.8 1.3.5a2 2 0 0 0 2-1.2l.2-1.4h3.2l.2 1.4a2 2 0 0 0 2 1.2l1.3-.5 1.6 2.8-1.1.9a2 2 0 0 0-.1 2.4Z"/>
+          </svg>
+          <span>Settings</span>
+        </summary>
+        <div class="control-panel" id="settings-panel" aria-label="Scene settings">
+          <div class="settings-panel-header">
+            <div>
+              <p class="panel-title">Scene settings</p>
+              <p class="sim-status" id="sim-status" aria-live="polite">Live · Colombo time</p>
+            </div>
+            <button class="panel-close" id="settings-close" type="button" aria-label="Close settings">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+          <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+            <button id="settings-tab-environment" type="button" role="tab" aria-selected="true" aria-controls="settings-environment" data-settings-tab="environment">Environment</button>
+            <button id="settings-tab-scene" type="button" role="tab" aria-selected="false" aria-controls="settings-scene" data-settings-tab="scene" tabindex="-1">Scene</button>
+            <button id="settings-tab-display" type="button" role="tab" aria-selected="false" aria-controls="settings-display" data-settings-tab="display" tabindex="-1">Display</button>
+          </div>
+
+          <div class="settings-body">
+            <section id="settings-environment" class="settings-tab-content" role="tabpanel" aria-labelledby="settings-tab-environment" data-settings-panel="environment">
+              <div class="environment-summary">
+                <span class="status-dot" aria-hidden="true"></span>
+                <div>
+                  <span class="environment-summary-time" id="settings-site-time">Colombo · —</span>
+                  <span class="environment-summary-activity" id="site-activity" aria-live="polite">Preparing site status</span>
+                </div>
+              </div>
+              <p class="settings-section-label">Choose an environment</p>
+              <fieldset class="mode-options" aria-label="Environment mode">
+                <label class="mode-card">
+                  <input type="radio" name="environment-mode" value="LIVE" data-setting="mode" />
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+                  <span><strong>Live environment</strong><small>Colombo time and available weather</small></span>
+                  <span class="choice-check" aria-hidden="true">✓</span>
+                </label>
+                <label class="mode-card">
+                  <input type="radio" name="environment-mode" value="TIME_LAPSE" data-setting="mode" />
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                  <span><strong>Time-lapse</strong><small>Simulated 24-hour construction day</small></span>
+                  <span class="choice-check" aria-hidden="true">✓</span>
+                </label>
+                <label class="mode-card">
+                  <input type="radio" name="environment-mode" value="SANDBOX" data-setting="mode" />
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/></svg>
+                  <span><strong>Sandbox</strong><small>Manually selected time and weather</small></span>
+                  <span class="choice-check" aria-hidden="true">✓</span>
+                </label>
+              </fieldset>
+              <p class="settings-mode-note" id="mode-description">Using actual Colombo local time and available live weather.</p>
+
+              <label class="range-control simulation-time-control" id="sim-time-control" for="sim-time" hidden>
+                <span><span id="sim-time-title">Simulated site time</span><output id="sim-time-label">16:30</output></span>
+                <input id="sim-time" data-setting="hour" type="range" min="0" max="23.9" step="0.1" value="16.5" />
+              </label>
+              <div class="environment-subcontrols" id="timelapse-controls" hidden>
+                <button class="control-button" type="button" id="sim-toggle" aria-pressed="false">Pause time-lapse</button>
+                <label class="field-stack" for="sim-speed">Simulation speed
+                  <select class="control-select" id="sim-speed" data-setting="speed">
+                    <option value="0.5">0.5×</option>
+                    <option value="1" selected>1×</option>
+                    <option value="3">3×</option>
+                    <option value="8">8×</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field-stack sandbox-weather-control" id="sandbox-weather-control" for="sim-weather" hidden>Manual weather
+                <select class="control-select" id="sim-weather" data-setting="weather">
+                  <option value="clear">Clear</option>
+                  <option value="cloudy">Partly cloudy</option>
+                  <option value="overcast">Overcast</option>
+                  <option value="rain">Rain</option>
+                  <option value="storm">Thunderstorm</option>
+                  <option value="fog">Fog</option>
+                </select>
+              </label>
+            </section>
+
+            <section id="settings-scene" class="settings-tab-content" role="tabpanel" aria-labelledby="settings-tab-scene" data-settings-panel="scene" hidden>
+              <div class="settings-section">
+                <div class="settings-section-heading">
+                  <p class="settings-section-label">Camera perspective</p>
+                  <p>Choose how to explore the site.</p>
+                </div>
+                <div class="choice-grid camera-grid">
+                  <button class="choice-card" type="button" data-setting-choice="camera" data-value="overview" aria-pressed="true">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 5-7 4 4 3-5 6 8H3Z"/><circle cx="17" cy="6" r="2"/></svg><span><strong>Overview</strong><small>Cinematic site framing</small></span><i aria-hidden="true">✓</i>
+                  </button>
+                  <button class="choice-card" type="button" data-setting-choice="camera" data-value="aerial" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 5-8 5-8-5 8-5Zm-8 9 8 5 8-5m-16 5 8 5 8-5"/></svg><span><strong>Aerial</strong><small>Elevated site plan</small></span><i aria-hidden="true">✓</i>
+                  </button>
+                  <button class="choice-card" type="button" data-setting-choice="camera" data-value="ground" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M5 19V9l7-5 7 5v10M9 19v-6h6v6"/></svg><span><strong>Ground level</strong><small>View from the site</small></span><i aria-hidden="true">✓</i>
+                  </button>
+                  <button class="choice-card" type="button" data-setting-choice="camera" data-value="detail" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4m0 16h16M8 16l3-5 3 2 5-7"/><circle cx="19" cy="6" r="2"/></svg><span><strong>Structural inspection</strong><small>Focus on the frame</small></span><i aria-hidden="true">✓</i>
+                  </button>
+                  <button class="choice-card" type="button" data-setting-choice="camera" data-value="free" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5m4-2v5l4 2"/></svg><span><strong>Free orbit</strong><small>Drag to look around</small></span><i aria-hidden="true">✓</i>
+                  </button>
+                </div>
+              </div>
+              <div class="settings-section">
+                <div class="settings-section-heading">
+                  <p class="settings-section-label">Visualization</p>
+                  <p>Switch between site and structural views.</p>
+                </div>
+                <div class="choice-grid visualization-grid">
+                  <button class="choice-card" type="button" data-setting-choice="view" data-value="construction" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M8 20v-6h8v6M2 20h20"/></svg><span><strong>Construction</strong></span><i aria-hidden="true">✓</i></button>
+                  <button class="choice-card" type="button" data-setting-choice="view" data-value="blueprint" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 8h8v8H8zM4 12h4m8 0h4M12 4v4m0 8v4"/></svg><span><strong>Blueprint</strong></span><i aria-hidden="true">✓</i></button>
+                  <button class="choice-card" type="button" data-setting-choice="view" data-value="structure" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V5l8-3 8 3v15M4 10l8 3 8-3M12 13v9m-4-9v5m8-5v5"/></svg><span><strong>Structure</strong></span><i aria-hidden="true">✓</i></button>
+                </div>
+              </div>
+              <div class="settings-section architecture-option">
+                <div class="settings-section-heading">
+                  <p class="settings-section-label">Digital architecture</p>
+                  <p id="architecture-mode-description">Explore how the building maps to the platform behind it.</p>
+                </div>
+                <button class="control-button" id="architecture-toggle" data-settings-action="onToggleArchitecture" type="button" aria-pressed="false" aria-controls="architecture-layer" aria-describedby="architecture-mode-description" disabled>Explore architecture</button>
+              </div>
+              <label class="setting-toggle">
+                <span><strong>Ambient camera movement</strong><small>Subtle motion in the overview view.</small></span>
+                <input type="checkbox" id="ambient-camera" data-setting="ambientCamera" checked />
+              </label>
+              <button class="control-button reset-camera-button" id="sim-reset-camera" data-settings-action="onResetCamera" type="button">Reset camera</button>
+            </section>
+
+            <section id="settings-display" class="settings-tab-content" role="tabpanel" aria-labelledby="settings-tab-display" data-settings-panel="display" hidden>
+              <div class="settings-section-heading">
+                <p class="settings-section-label">Graphics quality</p>
+                <p>Automatic adjusts rendering detail to your device.</p>
+              </div>
+              <div class="choice-grid quality-grid">
+                <button class="choice-card" type="button" data-setting-choice="quality" data-value="auto" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h16M6 17V7l6-3 6 3v10M9 17v-4h6v4"/></svg><span><strong>Automatic</strong><small>Balances clarity and speed</small></span><i aria-hidden="true">✓</i></button>
+                <button class="choice-card" type="button" data-setting-choice="quality" data-value="low" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 16h10M9 13h6"/></svg><span><strong>Low</strong><small>Best for slower devices</small></span><i aria-hidden="true">✓</i></button>
+                <button class="choice-card" type="button" data-setting-choice="quality" data-value="medium" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16h12M8 13h8M10 10h4"/></svg><span><strong>Medium</strong><small>Balanced detail</small></span><i aria-hidden="true">✓</i></button>
+                <button class="choice-card" type="button" data-setting-choice="quality" data-value="high" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M5 16h14M6 13h12M7 10h10M9 7h6"/></svg><span><strong>High</strong><small>Sharper shadows and detail</small></span><i aria-hidden="true">✓</i></button>
+              </div>
+              <label class="setting-toggle">
+                <span><strong>Dynamic shadows</strong><small>Improves depth; uses additional graphics power.</small></span>
+                <input type="checkbox" id="dynamic-shadows" data-setting="dynamicShadows" checked />
+              </label>
+              <label class="setting-toggle">
+                <span><strong>Environmental effects</strong><small>Clouds, rain, fog and wet ground detail.</small></span>
+                <input type="checkbox" id="environmental-effects" data-setting="environmentalEffects" checked />
+              </label>
+              <label class="setting-toggle">
+                <span><strong>Reduce motion</strong><small>Pause scene movement and honor accessibility preferences.</small></span>
+                <input type="checkbox" id="sim-reduced-motion" data-setting="reducedMotion" />
+              </label>
+            </section>
+          </div>
+          <div class="settings-panel-footer">
+            <button class="footer-action" id="sim-reset-simulation" data-settings-action="onResetSimulation" type="button" disabled>Reset simulation</button>
+            <button class="footer-action footer-action-primary" id="sim-restore-defaults" data-settings-action="onRestoreDefaults" type="button">Restore defaults</button>
+          </div>
+        </div>
+      </details>
+    </div>
   </header>
 
   <main>
     <section class="hero">
-      <div class="eyebrow rise" style="animation-delay:.35s"><i></i>Building in progress</div>
-      <h1 class="rise" style="animation-delay:.5s">A new home for my work.</h1>
-      <p class="lead rise" style="animation-delay:.7s">I'm putting together a home for my projects, writing, and experiments. The frame is up; I'm taking my time with the details.</p>
+      <div class="eyebrow rise" style="animation-delay:.35s"><i></i>Currently under development</div>
+      <h1 class="rise" style="animation-delay:.5s">A new digital home is taking shape.</h1>
+      <p class="lead rise" style="animation-delay:.7s">A new platform for my engineering projects, research, products and experiments. Built with purpose, currently under development.</p>
 
-      <ol class="phases rise" id="development-phases" style="animation-delay:.95s" aria-label="Construction progress">
-        <li>Planning</li>
-        <li>Foundation</li>
-        <li>Development</li>
-        <li>Refinement</li>
-        <li>Launch</li>
+      <ol class="phases rise" id="development-phases" style="animation-delay:.95s" aria-label="Website development milestones">
       </ol>
 
       <div class="contact-action rise" style="animation-delay:.9s">
-        <a class="contact-link" href="mailto:hello@sahanpramuditha.com?subject=Website%20launch">Say hello</a>
-        <span class="contact-hint">For questions or a note while I build.</span>
+        <a class="button button-primary" id="hero-portfolio-link" href="https://sahanpramuditha.me" target="_blank" rel="noopener noreferrer">
+          Visit current portfolio
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 12 12 4M5 4h7v7"/></svg>
+        </a>
+        <a class="button button-secondary" id="hero-contact-link" href="mailto:hello@sahanpramuditha.com" aria-haspopup="dialog" aria-controls="contact-dialog">Get in touch</a>
       </div>
     </section>
   </main>
 
   <footer class="rise" style="animation-delay:1.25s">
-    <nav class="social" aria-label="Contact">
-      <a id="portfolio-link" href="https://sahanpramuditha.me" target="_blank" rel="noopener noreferrer">Current portfolio</a>
-      <a id="email-link" href="mailto:hello@sahanpramuditha.com">Email</a>
-    </nav>
-    <span>© <span id="yr"></span> Sahan Pramuditha · Sri Lanka <span id="sim-day"></span></span>
+    <span>© <span id="yr"></span> Sahan Pramuditha</span>
   </footer>
 </div>
 
+<dialog class="contact-dialog" id="contact-dialog" aria-labelledby="contact-title">
+  <div class="contact-dialog-shell">
+    <header class="contact-dialog-header">
+      <div>
+        <p class="contact-kicker">A note to Sahan</p>
+        <h2 id="contact-title">Let’s talk.</h2>
+        <p class="contact-intro">Share a little context and I’ll get back to you by email.</p>
+      </div>
+      <button class="contact-close" id="contact-close" type="button" aria-label="Close contact form">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="m6 6 12 12M18 6 6 18"/>
+        </svg>
+      </button>
+    </header>
+
+    <form class="contact-form" id="contact-form">
+      <div class="contact-fields">
+        <label for="contact-name">Full name
+          <input id="contact-name" name="fullName" type="text" autocomplete="name" minlength="2" maxlength="100" required />
+        </label>
+        <label for="contact-email-input">Email address
+          <input id="contact-email-input" name="email" type="email" autocomplete="email" maxlength="254" required />
+        </label>
+        <label class="contact-category" for="contact-category">Inquiry category
+          <select id="contact-category" name="category" required>
+            <option value="" selected disabled>Choose a topic</option>
+            <option value="Project inquiry">Project inquiry</option>
+            <option value="Research collaboration">Research collaboration</option>
+            <option value="Product feedback">Product feedback</option>
+            <option value="General question">General question</option>
+          </select>
+        </label>
+        <label class="contact-message" for="contact-message">Message
+          <textarea id="contact-message" name="message" rows="5" minlength="10" maxlength="5000" required></textarea>
+        </label>
+      </div>
+
+      <div class="contact-honeypot" aria-hidden="true">
+        <label for="contact-website">Leave this field empty</label>
+        <input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <div class="contact-verification">
+        <div id="turnstile-widget" aria-label="Spam protection verification"></div>
+        <p class="contact-help" id="contact-form-help">Protected by Cloudflare Turnstile.</p>
+      </div>
+
+      <p class="contact-status" id="contact-status" role="status" aria-live="polite"></p>
+      <div class="contact-form-actions">
+        <button class="button button-primary" id="contact-submit" type="submit" disabled>Send message</button>
+        <button class="button button-secondary" id="contact-close-secondary" type="button">Close</button>
+      </div>
+    </form>
+
+    <div class="contact-success" id="contact-success" role="status" aria-live="polite" hidden>
+      <strong tabindex="-1">Message accepted.</strong>
+      <span>Thanks for reaching out. Your note is on its way.</span>
+    </div>
+
+    <div class="contact-direct">
+      <span>Email directly</span>
+      <a id="contact-email-link" href="mailto:hello@sahanpramuditha.com">hello@sahanpramuditha.com</a>
+      <button id="contact-copy-email" type="button">Copy email</button>
+      <span class="sr-only" id="contact-copy-status" role="status" aria-live="polite"></span>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  globalThis.__PUBLIC_CONFIG__ = {"contactEndpoint":"/api/contact","turnstileSiteKey":""};
+</script>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

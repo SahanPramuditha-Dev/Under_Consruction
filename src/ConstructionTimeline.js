@@ -5,6 +5,12 @@ export const DEVELOPMENT_START_SECONDS = FOUNDATION_START_SECONDS + FOUNDATION_D
 export const DEVELOPMENT_ANIMATION_DURATION_SECONDS = 9.1;
 export const SLAB_START_SECONDS = DEVELOPMENT_START_SECONDS - 1.5;
 
+export function getConstructionAdvanceFactor(shift, activityFactor, weatherRestricted = false) {
+  const factor = Number(activityFactor);
+  if (shift !== 'day' || weatherRestricted || !Number.isFinite(factor)) return 0;
+  return Math.min(1, Math.max(0, factor));
+}
+
 export function getConstructionPhase(elapsedSeconds) {
   if (elapsedSeconds < PLANNING_END_SECONDS) return 'planning';
   if (elapsedSeconds < DEVELOPMENT_START_SECONDS) return 'foundation';

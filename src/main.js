@@ -1,56 +1,109 @@
-import { constructionPhases, developmentStatus, environmentConfig } from './config.js';
+import { constructionPhases, contactConfig, developmentStatus, environmentConfig } from './config.js';
 import { EnvironmentController } from './EnvironmentController.js';
 import { EnvironmentControls } from './EnvironmentControls.js';
 import { EnvironmentStatus } from './EnvironmentStatus.js';
+import { ContactForm } from './ContactForm.js';
+import { DEFAULT_SETTINGS, SettingsPanel } from './SettingsPanel.js';
+import { ArchitectureGuide } from './ArchitectureGuide.js';
 
 document.getElementById('yr').textContent = new Date().getFullYear();
-document.getElementById('portfolio-link').href = developmentStatus.portfolioUrl;
-document.getElementById('email-link').href = `mailto:${developmentStatus.contactEmail}`;
-document.querySelector('.contact-link').href =
-  `mailto:${developmentStatus.contactEmail}?subject=Website%20launch`;
+
+const portfolioUrl = developmentStatus.portfolioUrl;
+const contactUrl = `mailto:${developmentStatus.contactEmail}`;
+document.getElementById('hero-portfolio-link').href = portfolioUrl;
+document.getElementById('hero-contact-link').href = contactUrl;
+const contactForm = new ContactForm({
+  config: contactConfig,
+  email: developmentStatus.contactEmail,
+  trigger: document.getElementById('hero-contact-link'),
+  dialog: document.getElementById('contact-dialog'),
+  form: document.getElementById('contact-form')
+});
+contactForm.bind();
 
 const phaseList = document.getElementById('development-phases');
-const phaseItems = constructionPhases.map(phase => {
+const phaseItems = constructionPhases.map((phase, index) => {
   const item = document.createElement('li');
-  item.textContent = phase.label;
+  const label = document.createElement('span');
+  label.className = 'phase-label';
+  label.textContent = phase.label;
+  item.append(label);
   return item;
 });
 phaseList.replaceChildren(...phaseItems);
 
-function renderConstructionProgress(phaseId, progress) {
-  const activeIndex = constructionPhases.findIndex(phase => phase.id === phaseId);
+function renderDevelopmentMilestone() {
+  const activeIndex = constructionPhases.findIndex(
+    phase => phase.id === developmentStatus.currentPhase
+  );
+  const timelineWidth = activeIndex <= 0
+    ? 0
+    : activeIndex / (constructionPhases.length - 1) * 80;
+  phaseList.style.setProperty('--timeline-line-width', `${timelineWidth}%`);
+
   phaseItems.forEach((item, index) => {
+    const state = index < activeIndex
+      ? 'Completed'
+      : index === activeIndex
+        ? 'Current milestone'
+        : 'Upcoming';
     item.classList.toggle('done', index < activeIndex);
     item.classList.toggle('now', index === activeIndex);
+    item.setAttribute('aria-label', `${constructionPhases[index].label}: ${state}`);
     item.removeAttribute('aria-current');
-    item.style.removeProperty('--phase-progress');
-    if (index === activeIndex) {
-      item.setAttribute('aria-current', 'step');
-      item.style.setProperty('--phase-progress', `${Math.round(progress * 100)}%`);
-    }
+    if (index === activeIndex) item.setAttribute('aria-current', 'step');
   });
 }
 
-renderConstructionProgress('planning', 0);
+renderDevelopmentMilestone();
 
-const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+const settingsPanel = new SettingsPanel(document.getElementById('site-controls'));
+const architectureGuide = new ArchitectureGuide({
+  root: document.getElementById('architecture-layer'),
+  markers: document.getElementById('architecture-markers'),
+  detail: document.getElementById('architecture-detail'),
+  toggle: document.getElementById('architecture-toggle'),
+  exit: document.getElementById('architecture-exit'),
+  close: document.getElementById('architecture-detail-close'),
+  settingsSummary: document.querySelector('#site-controls > summary'),
+  hero: document.querySelector('.hero')
+});
+architectureGuide.bind();
+const savedSettings = settingsPanel.settings;
+let reduceMotion = savedSettings.reducedMotion ?? motionPreference.matches;
+let pausedBeforeReducedMotion = false;
+let hasMotionOverride = typeof savedSettings.reducedMotion === 'boolean';
+const reduceMotionInput = document.getElementById('sim-reduced-motion');
+reduceMotionInput.checked = reduceMotion;
+
 const envController = new EnvironmentController({ config: environmentConfig });
-if (reduceMotion) envController.setPaused(true);
+envController.setMode(savedSettings.mode);
+envController.setSandboxHour(savedSettings.hour);
+envController.setTimeScale(savedSettings.speed);
+envController.setSandboxWeather(savedSettings.weather);
+if (reduceMotion && envController.mode === 'TIME_LAPSE') envController.setPaused(true);
 
 const ui = {
   status: document.getElementById('sim-status'),
-  liveBadge: document.getElementById('live-badge'),
   activity: document.getElementById('site-activity'),
-  day: document.getElementById('sim-day'),
+  currentTime: document.getElementById('settings-site-time'),
+  modeDescription: document.getElementById('mode-description'),
   time: document.getElementById('sim-time'),
   timeLabel: document.getElementById('sim-time-label'),
-  mode: document.getElementById('sim-mode'),
+  timeTitle: document.getElementById('sim-time-title'),
+  timeControl: document.getElementById('sim-time-control'),
+  modeOptions: document.querySelectorAll('input[name="environment-mode"]'),
   speed: document.getElementById('sim-speed'),
   weather: document.getElementById('sim-weather'),
   toggle: document.getElementById('sim-toggle'),
-  reset: document.getElementById('sim-reset')
+  timeLapseControls: document.getElementById('timelapse-controls'),
+  weatherControl: document.getElementById('sandbox-weather-control'),
+  resetSimulation: document.getElementById('sim-reset-simulation')
 };
 
+const envSummaryLabel = document.getElementById('env-summary-label');
+const environmentPopover = document.getElementById('environment-popover');
 const envStatus = new EnvironmentStatus({
   location: document.getElementById('env-location'),
   time: document.getElementById('env-time'),
@@ -59,33 +112,40 @@ const envStatus = new EnvironmentStatus({
   condition: document.getElementById('env-condition'),
   wind: document.getElementById('env-wind'),
   humidity: document.getElementById('env-humidity'),
-  sunTimes: document.getElementById('env-sun-times'),
+  sunrise: document.getElementById('env-sunrise'),
+  sunset: document.getElementById('env-sunset'),
+  cloudCover: document.getElementById('env-cloud-cover'),
+  visibility: document.getElementById('env-visibility'),
   activity: document.getElementById('env-activity'),
   updated: document.getElementById('env-updated'),
   freshness: document.getElementById('env-freshness')
 });
 
 let sceneControls;
+let envControls;
 
 function updateUi() {
-  envControls.syncUi();
-  const snap = envController.getSnapshot();
+  envControls?.syncUi();
+  const snapshot = envController.getSnapshot();
   const activity = sceneControls?.getActivityInfo?.() ?? { label: 'initializing' };
-  ui.activity.textContent = `Site activity: ${activity.label}`;
-  ui.day.textContent = snap.mode === 'LIVE'
-    ? `Colombo · ${snap.formattedDate}`
-    : `Simulated day ${String(snap.day).padStart(2, '0')}`;
-  if (ui.liveBadge) {
-    ui.liveBadge.textContent = snap.mode === 'LIVE'
-      ? `LIVE · Colombo · ${snap.formattedTime}`
-      : `${snap.mode} · ${snap.formattedTime}`;
+  ui.activity.textContent = activity.label;
+
+  environmentPopover.dataset.mode = snapshot.mode.toLowerCase();
+  environmentPopover.dataset.freshness = snapshot.freshness ?? 'unavailable';
+  if (envSummaryLabel) {
+    envSummaryLabel.textContent = snapshot.mode === 'LIVE'
+      ? `LIVE · ${snapshot.freshness === 'live' ? 'WEATHER' : snapshot.freshness?.toUpperCase() ?? 'UNAVAILABLE'}`
+      : snapshot.mode === 'TIME_LAPSE'
+        ? 'TIME-LAPSE · SIMULATED'
+        : 'MANUAL · SANDBOX';
   }
-  envStatus.render(snap, activity);
+  envStatus.render(snapshot, activity);
 }
 
-const envControls = new EnvironmentControls(envController, ui, {
+envControls = new EnvironmentControls(envController, ui, {
   reduceMotion,
   onRenderStatic: () => {
+    updateUi();
     if (reduceMotion) sceneControls?.renderNow();
   }
 });
@@ -96,22 +156,175 @@ envController.weatherService.onUpdate(() => {
   if (reduceMotion) sceneControls?.renderNow();
 });
 
-const cameraSelect = document.getElementById('sim-camera');
-const viewSelect = document.getElementById('sim-view');
-const qualitySelect = document.getElementById('sim-quality');
-document.getElementById('sim-fullscreen').addEventListener('click', async () => {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await document.documentElement.requestFullscreen();
-  } catch (error) {
-    console.error('Fullscreen mode could not be changed.', error);
+const fullscreenButton = document.getElementById('sim-fullscreen');
+const supportsFullscreen = typeof document.documentElement.requestFullscreen === 'function' &&
+  typeof document.exitFullscreen === 'function';
+fullscreenButton.hidden = !supportsFullscreen;
+if (supportsFullscreen) {
+  fullscreenButton.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch (error) {
+      console.error('Fullscreen mode could not be changed.', error);
+    }
+  });
+}
+
+function applyReducedMotion(enabled) {
+  if (enabled === reduceMotion) return;
+  if (enabled) {
+    pausedBeforeReducedMotion = envController.paused;
+    if (envController.mode === 'TIME_LAPSE') envController.setPaused(true);
+  } else if (envController.mode === 'TIME_LAPSE' && !pausedBeforeReducedMotion) {
+    envController.setPaused(false);
+  }
+  reduceMotion = enabled;
+  envControls.reduceMotion = enabled;
+  sceneControls?.setReducedMotion(enabled);
+  updateUi();
+  sceneControls?.renderNow();
+}
+
+const popovers = [...document.querySelectorAll('.environment-popover, .site-controls')];
+const scenePauseButton = document.getElementById('scene-pause');
+
+function syncScenePauseButton() {
+  const paused = sceneControls?.isPaused?.() ?? false;
+  const label = paused ? 'Resume scene' : 'Pause scene';
+  scenePauseButton.setAttribute('aria-label', label);
+  scenePauseButton.title = label;
+  scenePauseButton.setAttribute('aria-pressed', String(paused));
+  scenePauseButton.innerHTML = paused
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m8 5 11 7-11 7V5Z"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6v12M15 6v12"/></svg>';
+}
+
+scenePauseButton.addEventListener('click', () => {
+  if (!sceneControls) return;
+  sceneControls.setPaused(!sceneControls.isPaused());
+  syncScenePauseButton();
+});
+
+function resetCamera() {
+  settingsPanel.set('camera', 'overview');
+  settingsPanel.syncControls();
+  sceneControls?.setCameraMode('overview');
+}
+
+function resetSimulation() {
+  if (envController.mode === 'LIVE') return;
+  const mode = envController.mode;
+  envController.reset();
+  envController.setMode(mode);
+  envController.setSandboxHour(environmentConfig.timeLapse.startHour);
+  envController.setSandboxWeather('clear');
+  envController.setTimeScale(environmentConfig.timeLapse.timeScale);
+  envController.setPaused(reduceMotion && mode === 'TIME_LAPSE');
+  settingsPanel.set('hour', environmentConfig.timeLapse.startHour);
+  settingsPanel.set('weather', 'clear');
+  settingsPanel.set('speed', environmentConfig.timeLapse.timeScale);
+  settingsPanel.syncControls();
+  updateUi();
+  sceneControls?.renderNow();
+}
+
+function restoreDefaults() {
+  architectureGuide.setEnabled(false);
+  envController.reset();
+  envController.setMode('LIVE');
+  envController.setPaused(false);
+  envController.setTimeScale(environmentConfig.timeLapse.timeScale);
+  settingsPanel.replaceSettings(DEFAULT_SETTINGS);
+  hasMotionOverride = false;
+  pausedBeforeReducedMotion = false;
+  reduceMotionInput.checked = motionPreference.matches;
+  applyReducedMotion(motionPreference.matches);
+  sceneControls?.setPaused(false);
+  sceneControls?.setCameraMode('overview');
+  sceneControls?.setViewMode('construction');
+  sceneControls?.setQuality('auto');
+  sceneControls?.setDynamicShadows(true);
+  sceneControls?.setEnvironmentalEffects(true);
+  sceneControls?.setAmbientCameraMovement(true);
+  syncScenePauseButton();
+  settingsPanel.activateTab('environment');
+  updateUi();
+  sceneControls?.renderNow();
+}
+
+settingsPanel.bind({
+  onSettingChange: (setting, value) => {
+    if (setting === 'camera') sceneControls?.setCameraMode(value);
+    else if (setting === 'view') sceneControls?.setViewMode(value);
+    else if (setting === 'quality') sceneControls?.setQuality(value);
+    else if (setting === 'dynamicShadows') sceneControls?.setDynamicShadows(value);
+    else if (setting === 'environmentalEffects') sceneControls?.setEnvironmentalEffects(value);
+    else if (setting === 'ambientCamera') sceneControls?.setAmbientCameraMovement(value);
+    else if (setting === 'reducedMotion') {
+      hasMotionOverride = true;
+      reduceMotionInput.checked = value;
+      applyReducedMotion(value);
+    }
+  },
+  onResetCamera: resetCamera,
+  onResetSimulation: resetSimulation,
+  onRestoreDefaults: restoreDefaults,
+  onToggleArchitecture: () => {
+    const enabled = !architectureGuide.enabled;
+    architectureGuide.setEnabled(enabled);
+    if (enabled) {
+      settingsPanel.details.open = false;
+      architectureGuide.exit.focus();
+    }
+    sceneControls?.renderNow();
   }
 });
-document.addEventListener('fullscreenchange', () => {
-  document.getElementById('sim-fullscreen').textContent = document.fullscreenElement
-    ? 'Exit fullscreen'
-    : 'Enter fullscreen';
+
+for (const details of popovers) {
+  details.addEventListener('toggle', () => {
+    if (!details.open) return;
+    for (const other of popovers) {
+      if (other !== details) other.open = false;
+    }
+    if (details === settingsPanel.details && architectureGuide.enabled) {
+      architectureGuide.setEnabled(false);
+    }
+  });
+}
+
+document.addEventListener('pointerdown', event => {
+  for (const details of popovers) {
+    if (details.open && !details.contains(event.target)) details.open = false;
+  }
 });
+
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || event.defaultPrevented) return;
+  const openPopover = popovers.find(details => details.open);
+  if (!openPopover) return;
+  event.preventDefault();
+  openPopover.open = false;
+  openPopover.querySelector(':scope > summary')?.focus();
+});
+
+if (supportsFullscreen) {
+  document.addEventListener('fullscreenchange', () => {
+    const label = document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen';
+    fullscreenButton.setAttribute('aria-label', label);
+    fullscreenButton.title = label;
+  });
+}
+
+motionPreference.addEventListener?.('change', event => {
+  if (hasMotionOverride) return;
+  reduceMotionInput.checked = event.matches;
+  applyReducedMotion(event.matches);
+});
+
+setInterval(() => {
+  if (sceneControls?.isPaused?.()) updateUi();
+}, 1000);
 
 (async () => {
   const [THREE, suncalc] = await Promise.all([
@@ -125,11 +338,18 @@ document.addEventListener('fullscreenchange', () => {
   sceneControls = initializeScene(THREE, reduceMotion, {
     envController,
     onTick: updateUi,
-    onConstructionProgress: renderConstructionProgress
+    isArchitectureGuideEnabled: () => architectureGuide.enabled,
+    onArchitectureTargets: targets => architectureGuide.update(targets)
   });
-  cameraSelect.addEventListener('change', () => sceneControls.setCameraMode(cameraSelect.value));
-  viewSelect.addEventListener('change', () => sceneControls.setViewMode(viewSelect.value));
-  qualitySelect.addEventListener('change', () => sceneControls.setQuality(qualitySelect.value));
+  architectureGuide.setAvailable(true);
+  sceneControls.setCameraMode(savedSettings.camera);
+  sceneControls.setViewMode(savedSettings.view);
+  sceneControls.setQuality(savedSettings.quality);
+  sceneControls.setDynamicShadows(savedSettings.dynamicShadows);
+  sceneControls.setEnvironmentalEffects(savedSettings.environmentalEffects);
+  sceneControls.setAmbientCameraMovement(savedSettings.ambientCamera);
+  scenePauseButton.disabled = false;
+  syncScenePauseButton();
   updateUi();
 })().catch(error => {
   console.error('3D scene failed to initialize.', error);

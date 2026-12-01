@@ -31,7 +31,7 @@ const WMO_WEATHER_MAP = {
   99: { state: 'storm', label: 'Heavy thunderstorm with hail' }
 };
 
-export function mapWeatherCodeToCondition(code, precipitation = 0, cloudCover = 0) {
+export function mapWeatherCodeToCondition(code, precipitation = null, cloudCover = null) {
   const numCode = Number.isFinite(code) ? code : null;
   if (numCode !== null && WMO_WEATHER_MAP[numCode]) {
     return WMO_WEATHER_MAP[numCode];
@@ -48,7 +48,10 @@ export function mapWeatherCodeToCondition(code, precipitation = 0, cloudCover = 
   if (Number.isFinite(cloudCover) && cloudCover >= 35) {
     return { state: 'cloudy', label: 'Partly cloudy' };
   }
-  return { state: 'clear', label: 'Clear' };
+  if (Number.isFinite(cloudCover)) {
+    return { state: 'clear', label: 'Clear' };
+  }
+  return { state: 'unknown', label: 'Unavailable' };
 }
 
 function finiteOrNull(value) {
@@ -75,7 +78,7 @@ export function normalizeOpenMeteoResponse(payload) {
     throw new Error('Invalid Open-Meteo response: no usable weather metrics');
   }
 
-  const mapped = mapWeatherCodeToCondition(weatherCode, precipitation ?? 0, cloudCover ?? 0);
+  const mapped = mapWeatherCodeToCondition(weatherCode, precipitation, cloudCover);
 
   return {
     temperature,
@@ -107,12 +110,13 @@ export function normalizeOpenWeatherResponse(payload) {
   const owmId = finiteOrNull(payload.weather?.[0]?.id);
   const owmMain = (payload.weather?.[0]?.main ?? '').toLowerCase();
 
-  let visualState = 'clear';
+  let visualState = 'unknown';
   if (owmId !== null && owmId >= 200 && owmId < 300) visualState = 'storm';
   else if (owmId !== null && owmId >= 300 && owmId < 600) visualState = 'rain';
   else if (owmId !== null && owmId >= 700 && owmId < 800) visualState = 'fog';
   else if ((cloudCover ?? 0) >= 80) visualState = 'overcast';
   else if ((cloudCover ?? 0) >= 35 || owmMain.includes('cloud')) visualState = 'cloudy';
+  else if (cloudCover !== null || owmMain.includes('clear')) visualState = 'clear';
 
   return {
     temperature,
@@ -124,7 +128,9 @@ export function normalizeOpenWeatherResponse(payload) {
     weatherCode: owmId,
     visibility,
     visualState,
-    conditionLabel: payload.weather?.[0]?.description ?? payload.weather?.[0]?.main ?? 'Clear',
+    conditionLabel: payload.weather?.[0]?.description ??
+      payload.weather?.[0]?.main ??
+      (visualState === 'unknown' ? 'Unavailable' : visualState),
     observationTime: payload.dt ? new Date(payload.dt * 1000).toISOString() : null
   };
 }

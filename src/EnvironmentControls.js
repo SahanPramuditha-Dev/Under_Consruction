@@ -7,92 +7,85 @@ export class EnvironmentControls {
   }
 
   bind() {
-    if (this.el.mode) {
-      this.el.mode.value = this.controller.mode;
-      this.el.mode.addEventListener('change', () => {
-        this.controller.setMode(this.el.mode.value);
+    for (const option of this.el.modeOptions ?? []) {
+      option.addEventListener('change', () => {
+        if (!option.checked) return;
+        this.controller.setMode(option.value);
         this.syncUi();
         this.onRenderStatic();
       });
     }
 
-    if (this.el.toggle) {
-      this.el.toggle.addEventListener('click', () => {
-        if (this.controller.mode !== 'TIME_LAPSE') return;
-        this.controller.setPaused(!this.controller.paused);
-        this.syncUi();
-        this.onRenderStatic();
-      });
-    }
+    this.el.toggle?.addEventListener('click', () => {
+      if (this.controller.mode !== 'TIME_LAPSE') return;
+      this.controller.setPaused(!this.controller.paused);
+      this.syncUi();
+      this.onRenderStatic();
+    });
 
-    if (this.el.reset) {
-      this.el.reset.addEventListener('click', () => {
-        this.controller.reset();
-        if (this.el.weather) this.el.weather.value = 'clear';
-        this.syncUi();
-        this.onRenderStatic();
-      });
-    }
+    this.el.time?.addEventListener('input', () => {
+      this.controller.setSandboxHour(this.el.time.value);
+      this.syncUi();
+      this.onRenderStatic();
+    });
 
-    if (this.el.time) {
-      this.el.time.addEventListener('input', () => {
-        if (this.controller.mode === 'LIVE') {
-          this.controller.setMode('SANDBOX');
-          if (this.el.mode) this.el.mode.value = 'SANDBOX';
-        }
-        this.controller.setSandboxHour(this.el.time.value);
-        this.syncUi();
-        this.onRenderStatic();
-      });
-    }
+    this.el.speed?.addEventListener('change', () => {
+      this.controller.setTimeScale(this.el.speed.value);
+    });
 
-    if (this.el.speed) {
-      this.el.speed.addEventListener('change', () => {
-        this.controller.setTimeScale(this.el.speed.value);
-      });
-    }
-
-    if (this.el.weather) {
-      this.el.weather.addEventListener('change', () => {
-        if (this.controller.mode === 'LIVE') {
-          this.controller.setMode('SANDBOX');
-          if (this.el.mode) this.el.mode.value = 'SANDBOX';
-        }
-        this.controller.setSandboxWeather(this.el.weather.value);
-        this.syncUi();
-        this.onRenderStatic();
-      });
-    }
+    this.el.weather?.addEventListener('change', () => {
+      this.controller.setSandboxWeather(this.el.weather.value);
+      this.syncUi();
+      this.onRenderStatic();
+    });
 
     this.syncUi();
   }
 
   syncUi() {
-    const snap = this.controller.getSnapshot();
-    const isLive = snap.mode === 'LIVE';
-    const isSandbox = snap.mode === 'SANDBOX';
+    const snapshot = this.controller.getSnapshot();
+    const isLive = snapshot.mode === 'LIVE';
+    const isSandbox = snapshot.mode === 'SANDBOX';
+    const isTimeLapse = snapshot.mode === 'TIME_LAPSE';
 
-    if (this.el.time) {
-      this.el.time.value = snap.hour.toFixed(1);
-      this.el.time.disabled = isLive;
+    for (const option of this.el.modeOptions ?? []) {
+      option.checked = option.value === snapshot.mode;
     }
-    if (this.el.timeLabel) {
-      this.el.timeLabel.value = snap.formattedTime;
+    if (this.el.time) this.el.time.value = snapshot.hour.toFixed(1);
+    if (this.el.timeLabel) this.el.timeLabel.value = snapshot.formattedTime;
+    if (this.el.timeTitle) {
+      this.el.timeTitle.textContent = isSandbox ? 'Manual site time' : 'Time-lapse site time';
     }
     if (this.el.toggle) {
-      this.el.toggle.textContent = this.controller.paused ? 'Resume' : 'Pause';
+      this.el.toggle.textContent = this.controller.paused ? 'Resume time-lapse' : 'Pause time-lapse';
       this.el.toggle.setAttribute('aria-pressed', String(this.controller.paused));
-      this.el.toggle.disabled = isLive || isSandbox || this.reduceMotion;
+      this.el.toggle.disabled = this.reduceMotion;
     }
-    if (this.el.speed) {
-      this.el.speed.disabled = isLive || isSandbox;
-    }
-    if (this.el.weather) {
-      this.el.weather.disabled = isLive;
-    }
+    if (this.el.speed) this.el.speed.disabled = !isTimeLapse;
+    if (this.el.weather) this.el.weather.value = this.controller.sandboxState.weatherPreset;
+    if (this.el.timeControl) this.el.timeControl.hidden = isLive;
+    if (this.el.timeLapseControls) this.el.timeLapseControls.hidden = !isTimeLapse;
+    if (this.el.weatherControl) this.el.weatherControl.hidden = !isSandbox;
+    if (this.el.resetSimulation) this.el.resetSimulation.disabled = isLive;
+
     if (this.el.status) {
-      const modeBadge = isLive ? (snap.isLive ? 'LIVE' : 'LIVE (Cached/Offline)') : snap.mode;
-      this.el.status.textContent = `${modeBadge} · ${snap.formattedTime} · ${snap.phase}`;
+      this.el.status.textContent = isLive
+        ? `Live · Colombo · ${snapshot.formattedTime}`
+        : isTimeLapse
+          ? `Simulated · ${snapshot.formattedTime} · ${snapshot.phase}`
+          : `Manual · ${snapshot.formattedTime} · ${snapshot.phase}`;
+    }
+    if (this.el.modeDescription) {
+      this.el.modeDescription.textContent = isLive
+        ? 'Using actual Colombo local time and available live weather.'
+        : isTimeLapse
+          ? 'Time, daylight and activity are simulated. Weather follows live conditions.'
+          : 'Time and weather are manually selected for this scene.';
+    }
+    if (this.el.currentTime) {
+      this.el.currentTime.textContent = isLive
+        ? `Colombo · ${snapshot.formattedTime}`
+        : `${isTimeLapse ? 'Time-lapse' : 'Sandbox'} · ${snapshot.formattedTime}`;
     }
   }
 }

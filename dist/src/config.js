@@ -36,6 +36,11 @@ export const environmentConfig = {
   }
 };
 
+export const contactConfig = {
+  endpoint: globalThis.__PUBLIC_CONFIG__?.contactEndpoint ?? '/api/contact',
+  turnstileSiteKey: globalThis.__PUBLIC_CONFIG__?.turnstileSiteKey ?? ''
+};
+
 export const simulationConfig = {
   startHour: environmentConfig.timeLapse.startHour,
   dayDurationSeconds: environmentConfig.timeLapse.dayDurationSeconds,

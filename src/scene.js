@@ -3,9 +3,18 @@ import { CloudSystem } from './CloudSystem.js';
 import { RainSystem } from './RainSystem.js';
 import { WindSystem } from './WindSystem.js';
 import { AtmosphericSystem } from './AtmosphericSystem.js';
-import { SiteActivityController } from './SiteActivityController.js';
 import {
+  CraneActivityController,
+  getSiteShift,
+  isSiteWorkActive,
+  SiteActivityController
+} from './SiteActivityController.js';
+import { NightSceneActivity } from './NightSceneActivity.js';
+import { ARCHITECTURE_HOTSPOTS, isArchitectureHotspotAvailable } from './ArchitectureGuide.js';
+import {
+  DEVELOPMENT_ANIMATION_DURATION_SECONDS,
   DEVELOPMENT_START_SECONDS,
+  getConstructionAdvanceFactor,
   FOUNDATION_START_SECONDS,
   PLANNING_END_SECONDS,
   SLAB_START_SECONDS,
@@ -18,7 +27,8 @@ const {
   envController,
   onTick = () => {},
   onQuality = () => {},
-  onConstructionProgress = () => {}
+  isArchitectureGuideEnabled = () => false,
+  onArchitectureTargets = () => {}
 } = options;
 let randomSeed = 0x51a7a;
 const random = () => {
@@ -27,10 +37,12 @@ const random = () => {
 };
 const rnd = (a, b) => a + random() * (b - a);
 const sceneActivity = () => {
-  if (clock?.isNight) return 'quiet hours';
-  if ((clock?.hour ?? 16.5) >= 17.5) return 'winding down for the evening';
+  const snapshot = envController?.getSnapshot();
+  const hour = snapshot?.hour ?? clock?.hour ?? 16.5;
+  if (snapshot?.phase === 'Night' || clock?.isNight) return 'quiet hours · crew off shift';
+  if (hour >= 17.5) return 'winding down for the evening';
   if (weatherLevel > .75) return 'reduced activity · light rain';
-  return `${currentWorkerTask} · crane ${currentCraneTask}`;
+  return `${currentWorkerTask} · ${currentSupervisorTask} · ${currentMaterialTask} · crane ${currentCraneTask}`;
 };
 
 /* ------------------------------------------------------------------ */
@@ -42,16 +54,44 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+renderer.toneMappingExposure = 0.94;
 
 const scene = new THREE.Scene();
 const HORIZON = new THREE.Color(0xd9967a);
 scene.fog = new THREE.Fog(HORIZON, 40, 150);
 
-const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 1200);
+const camera = new THREE.PerspectiveCamera(54, 1, 0.1, 1200);
+const architectureVectors = new Map(
+  ARCHITECTURE_HOTSPOTS.map(hotspot => [
+    hotspot.id,
+    new THREE.Vector3(hotspot.position.x, hotspot.position.y, hotspot.position.z)
+  ])
+);
+const architectureProjectionVector = new THREE.Vector3();
+let architectureUpdateAt = 0;
+
+function updateArchitectureTargets(phase, constructionTime, now) {
+  if (!isArchitectureGuideEnabled() || now - architectureUpdateAt < 50) return;
+  architectureUpdateAt = now;
+  camera.updateMatrixWorld(true);
+  const bounds = canvas.getBoundingClientRect();
+  const projected = {};
+  for (const hotspot of ARCHITECTURE_HOTSPOTS) {
+    const point = architectureProjectionVector.copy(architectureVectors.get(hotspot.id)).project(camera);
+    projected[hotspot.id] = {
+      x: bounds.left + (point.x + 1) * bounds.width / 2,
+      y: bounds.top + (1 - point.y) * bounds.height / 2,
+      visible: isArchitectureHotspotAvailable(hotspot.id, phase, constructionTime) &&
+        point.x >= -0.95 && point.x <= 0.95 &&
+        point.y >= -0.9 && point.y <= 0.9 &&
+        point.z >= -1 && point.z <= 1
+    };
+  }
+  onArchitectureTargets(projected);
+}
 
 /* ------------------------------------------------------------------ */
-/*  Golden-hour sky                                                    */
+/*  Sky and celestial lighting                                         */
 /* ------------------------------------------------------------------ */
 const SUN_DIR = new THREE.Vector3(-0.55, 0.22, 0.8).normalize();
 const skyUniforms = {
@@ -71,12 +111,13 @@ const sky = new THREE.Mesh(
     fragmentShader: `uniform vec3 top, mid, horizon, ground, sunDir; varying vec3 vDir;
       void main(){
         float h = vDir.y;
-        vec3 c = mix(horizon, mid, smoothstep(0.0, 0.18, h));
-        c = mix(c, top, smoothstep(0.15, 0.6, h));
-        c = mix(c, ground, 1.0 - smoothstep(-0.08, 0.0, h));
+        vec3 c = mix(horizon, mid, smoothstep(-0.12, 0.3, h));
+        c = mix(c, top, smoothstep(0.12, 0.78, h));
+        c = mix(ground, c, smoothstep(-0.3, -0.04, h));
+        float sunlight = smoothstep(-0.035, 0.12, sunDir.y);
         float s = max(dot(normalize(vDir), sunDir), 0.0);
-        c += vec3(1.0, 0.62, 0.35) * pow(s, 6.0) * 0.35;
-        c += vec3(1.0, 0.9, 0.7) * pow(s, 600.0) * 3.0;
+        c += vec3(1.0, 0.62, 0.35) * pow(s, 6.0) * 0.35 * sunlight;
+        c += vec3(1.0, 0.9, 0.7) * pow(s, 600.0) * 3.0 * sunlight;
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -123,41 +164,15 @@ const stars = new THREE.Points(starGeometry, starMaterial);
 stars.visible = false;
 scene.add(stars);
 const clouds = new THREE.Group();
-const cloudMaterial = new THREE.MeshBasicMaterial({ color: 0xc3b9b1, transparent: true, opacity: .04, depthWrite: false });
+const cloudMaterial = new THREE.MeshBasicMaterial({ color: 0xc3b9b1, transparent: true, opacity: .025, depthWrite: false });
 const cloudGeometry = new THREE.SphereGeometry(1, 12, 8);
 for (let i = 0; i < 9; i++) {
   const cloud = new THREE.Mesh(cloudGeometry, cloudMaterial);
-  cloud.position.set(-42 + i * 10, 25 + (i % 3) * 2.5, (i % 2 ? -1 : 1) * (31 + i % 4 * 3));
-  cloud.scale.set(7 + i % 3 * 2, 1.2, 3.5 + i % 2);
+  cloud.position.set(rnd(-86, 86), rnd(46, 68), rnd(-96, 96));
+  cloud.scale.set(rnd(7, 12), rnd(1.2, 2.2), rnd(4, 8));
   clouds.add(cloud);
 }
 scene.add(clouds);
-const palette = [
-  { hour: 0, top: 0x07101f, mid: 0x172b47, horizon: 0x303b50, ground: 0x14191c, sun: 0x9caec9, hemi: 0x253750, intensity: .08, hemiIntensity: .28 },
-  { hour: 5, top: 0x111b35, mid: 0x4d536d, horizon: 0x966b69, ground: 0x292322, sun: 0xf0a875, hemi: 0x596176, intensity: .45, hemiIntensity: .48 },
-  { hour: 6, top: 0x354866, mid: 0xac8190, horizon: 0xf1a479, ground: 0x453027, sun: 0xffc08a, hemi: 0xb9a4a1, intensity: 1.15, hemiIntensity: .72 },
-  { hour: 8, top: 0x4d769d, mid: 0xa8c1d0, horizon: 0xf1c39b, ground: 0x575041, sun: 0xfff0d7, hemi: 0xd4dce0, intensity: 2.3, hemiIntensity: .95 },
-  { hour: 16, top: 0x46688b, mid: 0xa6a7b3, horizon: 0xdba184, ground: 0x51453b, sun: 0xffdfb2, hemi: 0xcbd4e3, intensity: 2.15, hemiIntensity: .9 },
-  { hour: 18, top: 0x343a5b, mid: 0x8f6c83, horizon: 0xef9a72, ground: 0x392a25, sun: 0xffa766, hemi: 0x9b8391, intensity: 1.0, hemiIntensity: .62 },
-  { hour: 19, top: 0x121a35, mid: 0x3d4767, horizon: 0x9d7775, ground: 0x201c1c, sun: 0xa9b8d1, hemi: 0x57627a, intensity: .35, hemiIntensity: .42 },
-  { hour: 20, top: 0x07101f, mid: 0x172b47, horizon: 0x303b50, ground: 0x14191c, sun: 0x9caec9, hemi: 0x253750, intensity: .08, hemiIntensity: .28 },
-  { hour: 24, top: 0x07101f, mid: 0x172b47, horizon: 0x303b50, ground: 0x14191c, sun: 0x9caec9, hemi: 0x253750, intensity: .08, hemiIntensity: .28 }
-].map(key => ({
-  ...key,
-  topColor: new THREE.Color(key.top),
-  midColor: new THREE.Color(key.mid),
-  horizonColor: new THREE.Color(key.horizon),
-  groundColor: new THREE.Color(key.ground),
-  sunColor: new THREE.Color(key.sun),
-  hemiColor: new THREE.Color(key.hemi)
-}));
-const overcastPalette = {
-  top: new THREE.Color(0x697782),
-  mid: new THREE.Color(0x92979a),
-  horizon: new THREE.Color(0xb6a69a),
-  ground: new THREE.Color(0x474440)
-};
-
 /* ------------------------------------------------------------------ */
 /*  Procedural textures                                                */
 /* ------------------------------------------------------------------ */
@@ -251,7 +266,13 @@ const wood = () => woodMats[(random() * woodMats.length) | 0];
 const concrete = new THREE.MeshStandardMaterial({ map: concreteTex, roughness: .95 });
 const osb = new THREE.MeshStandardMaterial({ map: osbTex, roughness: .9 });
 const galv = new THREE.MeshStandardMaterial({ color: 0xa3abb3, metalness: .7, roughness: .4 });
-const craneYellow = new THREE.MeshStandardMaterial({ color: 0xf0b000, metalness: .35, roughness: .5 });
+const craneYellow = new THREE.MeshStandardMaterial({
+  color: 0xf0b000,
+  emissive: 0x382300,
+  emissiveIntensity: .12,
+  metalness: .35,
+  roughness: .5
+});
 const darkSteel = new THREE.MeshStandardMaterial({ color: 0x2a2d31, metalness: .6, roughness: .5 });
 const glass = new THREE.MeshStandardMaterial({ color: 0x1c2a36, metalness: .9, roughness: .15 });
 
@@ -293,6 +314,7 @@ const pieces = [];
 const easeOut = p => 1 - Math.pow(1 - p, 3);
 function reg(m, start, mode = 'drop', offset = DEVELOPMENT_START_SECONDS) {
   m.userData.y0 = m.position.y; m.userData.start = start + offset; m.userData.mode = mode;
+  m.userData.settled = false;
   m.userData.growOriginY = 0;
   if (mode === 'grow' && m.isMesh) {
     m.geometry.computeBoundingBox();
@@ -300,11 +322,23 @@ function reg(m, start, mode = 'drop', offset = DEVELOPMENT_START_SECONDS) {
   }
   m.visible = false; pieces.push(m); return m;
 }
-function updatePieces(t) {
+function settleInProgressPieces(t) {
   for (const m of pieces) {
-    const p = Math.min(Math.max((t - m.userData.start) / 1.25, 0), 1);
+    const progress = Math.min(Math.max((t - m.userData.start) / 1.25, 0), 1);
+    if (progress > 0 && progress < 1) m.userData.settled = true;
+  }
+}
+function updatePieces(t, animate = true) {
+  for (const m of pieces) {
+    let p = m.userData.settled
+      ? 1
+      : Math.min(Math.max((t - m.userData.start) / 1.25, 0), 1);
     m.visible = p > 0;
     if (!m.visible) continue;
+    if (!animate && p < 1) {
+      m.userData.settled = true;
+      p = 1;
+    }
     const e = easeOut(p);
     if (m.userData.mode === 'grow') {
       m.scale.y = Math.max(e, .001);
@@ -342,21 +376,116 @@ const rain = new THREE.Points(rainGeometry, new THREE.PointsMaterial({
 rain.visible = false;
 scene.add(rain);
 
-/* distant tree line */
-const treeGeo = new THREE.ConeGeometry(1, 1, 7), trunkGeo = new THREE.CylinderGeometry(.12, .16, 1, 5);
-const treeMat = new THREE.MeshStandardMaterial({ color: 0x34452c, roughness: 1, flatShading: true });
+/* Distant tropical canopy clusters use shared geometry and instancing. */
+const trunkGeo = new THREE.CylinderGeometry(.12, .16, 1, 5);
 const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3828, roughness: 1 });
-const trees = new THREE.InstancedMesh(treeGeo, treeMat, 140), trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, 140);
+const trees = new THREE.Group();
+const treeCanopyGeometry = new THREE.SphereGeometry(1, 8, 6);
+const canopyLayers = [
+  { y: .62, width: .82, height: .22, color: 0x304b35, strength: .8 },
+  { y: .82, width: 1, height: .2, color: 0x3b573b, strength: .65 },
+  { y: 1, width: .74, height: .18, color: 0x2d4633, strength: .5 }
+];
+const canopyMeshes = canopyLayers.map(layer => {
+  const mesh = new THREE.InstancedMesh(
+    treeCanopyGeometry,
+    new THREE.MeshStandardMaterial({ color: layer.color, roughness: 1, flatShading: true }),
+    140
+  );
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  trees.add(mesh);
+  return mesh;
+});
+const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, 140);
+const windTargets = [];
+const canopyWindInstances = canopyMeshes.map(() => []);
+const trunkWindInstances = [];
 {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
+  const backX = -Math.sin(.72), backZ = -Math.cos(.72);
+  const acrossX = Math.cos(.72), acrossZ = -Math.sin(.72);
   for (let i = 0; i < 140; i++) {
-    const a = random() * Math.PI * 2, r = rnd(42, 95);
-    const x = Math.cos(a) * r, z = Math.sin(a) * r, h = rnd(5, 11), w = h * rnd(.28, .4);
-    trees.setMatrixAt(i, m4.compose(V(x, h / 2 + 1.2, z), q, V(w, h, w)));
+    const distance = rnd(58, 92), lateral = rnd(-72, 72);
+    const x = backX * distance + acrossX * lateral;
+    const z = backZ * distance + acrossZ * lateral;
+    const h = rnd(5, 10), w = h * rnd(.34, .48);
     trunks.setMatrixAt(i, m4.compose(V(x, .6, z), q, V(1, 1.4, 1)));
+    const phase = random() * Math.PI * 2;
+    trunkWindInstances.push({ x, z, offsetY: .6, sx: 1, sy: 1.4, sz: 1, phase });
+    canopyLayers.forEach((layer, layerIndex) => {
+      const instance = {
+        x: x + (random() - .5) * w * .36,
+        z: z + (random() - .5) * w * .36,
+        offsetY: h * layer.y,
+        sx: w * layer.width,
+        sy: h * layer.height,
+        sz: w * layer.width,
+        phase: phase + layerIndex * .2
+      };
+      canopyMeshes[layerIndex].setMatrixAt(
+        i,
+        m4.compose(V(instance.x, instance.offsetY, instance.z), q, V(instance.sx, instance.sy, instance.sz))
+      );
+      canopyWindInstances[layerIndex].push(instance);
+    });
   }
 }
 scene.add(trees, trunks);
+canopyMeshes.forEach(mesh => { mesh.instanceMatrix.needsUpdate = true; });
+trunks.instanceMatrix.needsUpdate = true;
+canopyMeshes.forEach((mesh, index) => {
+  windTargets.push({ mesh, instances: canopyWindInstances[index], strength: canopyLayers[index].strength });
+});
+windTargets.push({ mesh: trunks, instances: trunkWindInstances, strength: .35 });
+
+const grassBladeGeometry = new THREE.BufferGeometry();
+grassBladeGeometry.setAttribute('position', new THREE.Float32BufferAttribute([
+  -.06, 0, 0, .06, 0, 0, 0, 1, 0,
+  0, 0, -.06, 0, 0, .06, 0, 1, 0
+], 3));
+grassBladeGeometry.setIndex([0, 1, 2, 3, 4, 5]);
+grassBladeGeometry.computeVertexNormals();
+const grassClumps = new THREE.InstancedMesh(
+  grassBladeGeometry,
+  new THREE.MeshStandardMaterial({ color: 0x536345, roughness: 1, side: THREE.DoubleSide }),
+  120
+);
+grassClumps.castShadow = false;
+grassClumps.receiveShadow = false;
+const grassWindInstances = [];
+{
+  const matrix = new THREE.Matrix4();
+  const rotation = new THREE.Quaternion();
+  for (let i = 0; i < 120; i++) {
+    const edge = i % 4;
+    const x = edge === 2 ? rnd(-18.5, -17.2)
+      : edge === 3 ? rnd(17.2, 19)
+        : rnd(-16.5, 16.5);
+    const z = edge === 0 ? rnd(9.2, 11.6)
+      : edge === 1 ? rnd(-14.2, -12.4)
+        : rnd(-11.5, 9);
+    const height = rnd(.35, .8);
+    const instance = {
+      x,
+      z,
+      offsetY: 0,
+      sx: .8 + random() * .5,
+      sy: height,
+      sz: .8 + random() * .5,
+      phase: random() * Math.PI * 2,
+      yaw: random() * Math.PI * 2
+    };
+    grassWindInstances.push(instance);
+    rotation.setFromAxisAngle(V(0, 1, 0), instance.yaw);
+    matrix.compose(V(x, 0, z), rotation, V(instance.sx, instance.sy, instance.sz));
+    grassClumps.setMatrixAt(i, matrix);
+  }
+}
+grassClumps.instanceMatrix.needsUpdate = true;
+grassClumps.computeBoundingSphere();
+scene.add(grassClumps);
+windTargets.push({ mesh: grassClumps, instances: grassWindInstances, strength: 1.5 });
 
 /* ------------------------------------------------------------------ */
 /*  The house: concrete slab + timber frame                            */
@@ -472,8 +601,8 @@ for (let i = 0; i < 10; i++) {
   const z = stairStartZ - i * .25;
   reg(box(.95, .07, .28, wood(), stairX, y, z, house), 4.15 + i * .06);
 }
-between(V(stairX - .48, F1, stairStartZ + .12), V(stairX - .48, DECK, stairStartZ - 2.38), .07, .08, wood(), house);
-between(V(stairX + .48, F1, stairStartZ + .12), V(stairX + .48, DECK, stairStartZ - 2.38), .07, .08, wood(), house);
+reg(between(V(stairX - .48, F1, stairStartZ + .12), V(stairX - .48, DECK, stairStartZ - 2.38), .07, .08, wood(), house), 4.15);
+reg(between(V(stairX + .48, F1, stairStartZ + .12), V(stairX + .48, DECK, stairStartZ - 2.38), .07, .08, wood(), house), 4.15);
 
 // Second floor (partial framing)
 const F2 = DECK + .018, H2 = 2.5;
@@ -584,6 +713,9 @@ for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) box(4.8, .09, .14, wood(
 
 const beacon = new THREE.Mesh(new THREE.SphereGeometry(.12, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff3b2f }));
 beacon.position.set(0, 4.6, 0); apex.add(beacon);
+const beaconLight = new THREE.PointLight(0xff3028, 0, 14, 2);
+beaconLight.position.copy(beacon.position);
+apex.add(beaconLight);
 
 /* ------------------------------------------------------------------ */
 /*  Site props                                                         */
@@ -654,6 +786,125 @@ pencil.position.set(.28, 1.13, .12); pencil.rotation.x = Math.PI / 2; workerTool
 const chalkMark = new THREE.Mesh(new THREE.BoxGeometry(.035, .09, .012), workwearTrim);
 chalkMark.position.set(.47, 1.55, 3.552); chalkMark.visible = false; scene.add(chalkMark);
 
+const extraWorkers = [];
+const createWorker = ({ role, vestColor, hardhatColor, pantsColor, home, scale = 1 }) => {
+  const workerGroup = new THREE.Group();
+  workerGroup.position.copy(home);
+  workerGroup.scale.setScalar(scale);
+  scene.add(workerGroup);
+
+  const vest = new THREE.MeshStandardMaterial({ color: vestColor, roughness: .75 });
+  const pants = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: .9 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: role === 'supervisor' ? 0xc58a62 : 0x9c6648, roughness: .8 });
+  const helmet = new THREE.MeshStandardMaterial({ color: hardhatColor, roughness: .55 });
+  const boots = new THREE.MeshStandardMaterial({ color: 0x25221f, roughness: .9 });
+
+  const body = new THREE.Group(); workerGroup.add(body);
+  box(.44, .58, .26, vest, 0, 1.12, 0, body);
+  box(.36, .045, .28, workwearTrim, 0, 1.17, .135, body);
+  box(.36, .045, .28, workwearTrim, 0, 1.02, .135, body);
+
+  const legs = [];
+  [-1, 1].forEach(side => {
+    const leg = new THREE.Group();
+    leg.position.set(side * .13, .84, 0);
+    body.add(leg);
+    legs.push(leg);
+    const trouser = new THREE.Mesh(new THREE.BoxGeometry(.13, .58, .21), pants);
+    trouser.position.y = -.29; trouser.castShadow = true; leg.add(trouser);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(.17, .12, .29), boots);
+    boot.position.set(0, -.7, .045); boot.castShadow = true; leg.add(boot);
+  });
+
+  const head = new THREE.Group();
+  head.position.set(0, 1.55, 0); body.add(head);
+  const face = new THREE.Mesh(new THREE.SphereGeometry(.14, 14, 10), skinMat);
+  face.castShadow = true; head.add(face);
+  const helmetDome = new THREE.Mesh(
+    new THREE.SphereGeometry(.18, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    helmet
+  );
+  helmetDome.position.y = .08; helmetDome.castShadow = true; head.add(helmetDome);
+  box(.38, .035, .25, helmet, 0, .06, .015, head);
+
+  const arms = [];
+  [-1, 1].forEach(side => {
+    const arm = new THREE.Group();
+    arm.position.set(side * .26, 1.34, 0); body.add(arm); arms.push(arm);
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(.065, .075, .32, 8), vest);
+    upper.position.y = -.17; upper.castShadow = true; arm.add(upper);
+  });
+
+  let flashlight = null, flashlightLight = null;
+  if (role === 'supervisor') {
+    flashlight = new THREE.Group();
+    flashlight.position.set(0, -.34, .12);
+    arms[1].add(flashlight);
+    const casing = new THREE.Mesh(
+      new THREE.CylinderGeometry(.035, .045, .22, 8),
+      darkSteel
+    );
+    casing.rotation.x = Math.PI / 2;
+    flashlight.add(casing);
+    const lens = new THREE.Mesh(
+      new THREE.SphereGeometry(.038, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffe6a8 })
+    );
+    lens.position.z = .12;
+    flashlight.add(lens);
+    flashlightLight = new THREE.SpotLight(0xffe5ad, 0, 9, .34, .58, 1.6);
+    flashlightLight.position.set(0, 0, .1);
+    flashlightLight.target.position.set(0, -.6, 8);
+    flashlight.add(flashlightLight, flashlightLight.target);
+  }
+
+  const clipboard = role === 'supervisor' ? new THREE.Group() : null;
+  if (clipboard) {
+    clipboard.position.set(-.2, 1.05, .28); workerGroup.add(clipboard);
+    box(.32, .4, .035, woodMats[1], 0, 0, 0, clipboard);
+    box(.16, .012, .004, darkSteel, 0, .05, .021, clipboard);
+  }
+
+  const load = role === 'material' ? new THREE.Group() : null;
+  if (load) {
+    load.position.set(.02, 1.15, .48); workerGroup.add(load);
+    box(.62, .08, .24, woodMats[0], 0, 0, 0, load);
+  }
+
+  const record = {
+    role,
+    group: workerGroup,
+    body,
+    head,
+    arms,
+    legs,
+    clipboard,
+    load,
+    flashlight,
+    flashlightLight,
+    home
+  };
+  extraWorkers.push(record);
+  return record;
+};
+
+createWorker({
+  role: 'supervisor',
+  vestColor: 0xf2eee2,
+  hardhatColor: 0xf0b51b,
+  pantsColor: 0x30383e,
+  home: V(-6, 0, 9),
+  scale: 1.15
+});
+createWorker({
+  role: 'material',
+  vestColor: 0xd98227,
+  hardhatColor: 0xe0dfd3,
+  pantsColor: 0x26313a,
+  home: V(6, 0, 9),
+  scale: 1.1
+});
+
 // lumber stack
 for (let l = 0; l < 5; l++) {
   [-1.8, 0, 1.8].forEach(x => box(.06, .045, 1.35, wood(), -9 + x, .045 + l * .14, 3.5, props));
@@ -699,9 +950,27 @@ const loo = box(1.15, 2.3, 1.15, new THREE.MeshStandardMaterial({ color: 0x2f6fb
 box(1.25, .12, 1.25, bandMat, 0, 1.2, 0, loo);
 const office = box(6, 2.6, 2.4, new THREE.MeshStandardMaterial({ color: 0x2f4a3a, roughness: .7 }), -14, 1.3, -1, props);
 office.rotation.y = Math.PI / 2;
-box(1.4, 1, .04, glass, 1.2, .3, 1.22, office);
-box(.9, 2, .04, darkSteel, -1.6, -.3, 1.22, office);
 const siteSpots = [];
+const emissiveMaterials = [];
+const officeWindowMaterial = new THREE.MeshStandardMaterial({
+  color: 0x80563b,
+  emissive: 0xffa35c,
+  emissiveIntensity: 0,
+  roughness: .45
+});
+emissiveMaterials.push({ material: officeWindowMaterial, intensity: 1.1 });
+box(1.4, 1, .04, officeWindowMaterial, 1.2, .3, 1.22, office);
+box(.9, 2, .04, darkSteel, -1.6, -.3, 1.22, office);
+const officeSilhouette = new THREE.Group();
+officeSilhouette.position.set(1.2, .3, 1.245);
+const silhouetteMaterial = new THREE.MeshBasicMaterial({ color: 0x3e3028 });
+const silhouetteBody = new THREE.Mesh(new THREE.BoxGeometry(.18, .42, .035), silhouetteMaterial);
+silhouetteBody.position.y = -.04;
+const silhouetteHead = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), silhouetteMaterial);
+silhouetteHead.position.y = .22;
+officeSilhouette.add(silhouetteBody, silhouetteHead);
+officeSilhouette.visible = false;
+office.add(officeSilhouette);
 const officeLight = new THREE.PointLight(0xffc98d, 0, 14, 2);
 officeLight.position.set(-14, 2.1, .2);
 siteSpots.push({ light: officeLight, intensity: 5 });
@@ -724,19 +993,163 @@ function fence(x1, z1, x2, z2) {
 }
 fence(-17, -12, 17, -12); fence(-17, -12, -17, 9);
 
+// A small safety pennant catches the same weather-driven wind as the vegetation.
+{
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.035, .045, 3.2, 8), galv);
+  pole.position.set(-16.4, 1.6, 8.2);
+  pole.castShadow = false;
+  props.add(pole);
+  const flagGeometry = new THREE.PlaneGeometry(1.05, .58, 8, 3);
+  flagGeometry.translate(.525, 0, 0);
+  const flag = new THREE.Mesh(
+    flagGeometry,
+    new THREE.MeshStandardMaterial({
+      color: 0xd4af70,
+      roughness: .85,
+      side: THREE.DoubleSide
+    })
+  );
+  flag.position.set(-16.38, 2.92, 8.2);
+  flag.castShadow = false;
+  props.add(flag);
+  windTargets.push({
+    type: 'cloth',
+    mesh: flag,
+    basePositions: new Float32Array(flagGeometry.attributes.position.array),
+    phase: random() * Math.PI * 2,
+    strength: 1.5
+  });
+}
+
 // work light tower
 {
   const wl = new THREE.Group(); wl.position.set(-4.5, 0, 8.5); props.add(wl);
   box(1.2, .5, .8, new THREE.MeshStandardMaterial({ color: 0xe8c22a, roughness: .6 }), 0, .45, 0, wl);
   box(.08, 4, .08, darkSteel, 0, 2.6, 0, wl);
-  const head = box(1, .35, .15, darkSteel, 0, 4.6, 0, wl);
+  const head = box(1.2, .35, .15, darkSteel, 0, 4.6, 0, wl);
   head.rotation.x = -.5; head.rotation.y = .5;
-  box(.9, .27, .02, new THREE.MeshStandardMaterial({ color: 0xfff3d6, emissive: 0xfff0cc, emissiveIntensity: 2 }), 0, 0, -.08, head);
+  const lampMaterial = new THREE.MeshStandardMaterial({
+    color: 0xfff3d6,
+    emissive: 0xfff0cc,
+    emissiveIntensity: 0
+  });
+  emissiveMaterials.push({ material: lampMaterial, intensity: 3.5 });
+  box(.48, .27, .02, lampMaterial, -.27, 0, -.08, head);
+  box(.48, .27, .02, lampMaterial, .27, 0, -.08, head);
   const spot = new THREE.SpotLight(0xffeccc, 0, 30, .65, .7, 1.6);
   spot.position.set(-4.5, 4.6, 8.5); spot.target.position.set(0, 1.5, 0);
-  siteSpots.push({ light: spot, intensity: 12 });
-  scene.add(spot, spot.target);
+  const spotSecondary = new THREE.SpotLight(0xffeccc, 0, 30, .58, .75, 1.6);
+  spotSecondary.position.set(-4.1, 4.6, 8.5);
+  spotSecondary.target.position.set(4, 1.5, -1);
+  siteSpots.push({ light: spot, intensity: 80 }, { light: spotSecondary, intensity: 55 });
+  scene.add(spot, spot.target, spotSecondary, spotSecondary.target);
 }
+
+// Night patrol vehicle follows the clear road in front of the building.
+const patrolVehicle = new THREE.Group();
+patrolVehicle.position.z = 11.4;
+patrolVehicle.visible = false;
+props.add(patrolVehicle);
+const vehicleBodyMaterial = new THREE.MeshStandardMaterial({
+  color: 0x44545b,
+  roughness: .68,
+  metalness: .12
+});
+const vehicleGlassMaterial = new THREE.MeshStandardMaterial({
+  color: 0x182a32,
+  roughness: .35,
+  metalness: .18
+});
+const vehicleWheelMaterial = new THREE.MeshStandardMaterial({ color: 0x202326, roughness: .9 });
+const vehicleBody = new THREE.Mesh(new THREE.BoxGeometry(2.7, .62, 1.35), vehicleBodyMaterial);
+vehicleBody.position.y = .55;
+const vehicleCab = new THREE.Mesh(new THREE.BoxGeometry(1.25, .6, 1.14), vehicleGlassMaterial);
+vehicleCab.position.set(-.12, 1.13, 0);
+patrolVehicle.add(vehicleBody, vehicleCab);
+vehicleBody.castShadow = vehicleCab.castShadow = false;
+for (const x of [-.85, .85]) {
+  for (const z of [-.57, .57]) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .12, 12), vehicleWheelMaterial);
+    wheel.rotation.x = Math.PI / 2;
+    wheel.position.set(x, .29, z);
+    wheel.castShadow = false;
+    patrolVehicle.add(wheel);
+  }
+}
+const headlightGroup = new THREE.Group();
+patrolVehicle.add(headlightGroup);
+const headlightMaterial = new THREE.MeshBasicMaterial({ color: 0xffe8b3 });
+for (const z of [-.47, .47]) {
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 6), headlightMaterial);
+  lamp.position.set(1.34, .58, z);
+  headlightGroup.add(lamp);
+}
+const tailLightMaterial = new THREE.MeshBasicMaterial({ color: 0xb52d27 });
+for (const z of [-.47, .47]) {
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(.07, .16, .22), tailLightMaterial);
+  lamp.position.set(-1.36, .58, z);
+  patrolVehicle.add(lamp);
+}
+const vehicleHeadlight = new THREE.SpotLight(0xffe7b7, 0, 22, .32, .62, 1.4);
+vehicleHeadlight.position.set(1.35, .58, 0);
+vehicleHeadlight.target.position.set(10, .15, 0);
+patrolVehicle.add(vehicleHeadlight, vehicleHeadlight.target);
+
+const nightAtmosphere = new THREE.Group();
+scene.add(nightAtmosphere);
+function createNightMotes(count, color, size, origin, withIndividualGlow = false) {
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const particles = [];
+  for (let i = 0; i < count; i++) {
+    const center = origin(i);
+    const particle = {
+      x: center.x,
+      y: center.y,
+      z: center.z,
+      radius: center.radius,
+      phase: random() * Math.PI * 2,
+      speed: rnd(.55, 1.45),
+      pulse: rnd(1.3, 2.4)
+    };
+    particles.push(particle);
+    positions[i * 3] = particle.x;
+    positions[i * 3 + 1] = particle.y;
+    positions[i * 3 + 2] = particle.z;
+    colors[i * 3] = withIndividualGlow ? .05 : 1;
+    colors[i * 3 + 1] = withIndividualGlow ? .04 : 1;
+    colors[i * 3 + 2] = withIndividualGlow ? .015 : 1;
+  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  if (withIndividualGlow) geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const material = new THREE.PointsMaterial({
+    color: withIndividualGlow ? 0xffffff : color,
+    size,
+    sizeAttenuation: true,
+    vertexColors: withIndividualGlow,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false;
+  nightAtmosphere.add(points);
+  return { points, particles, positions, colors, material };
+}
+const fireflies = createNightMotes(10, 0xffd77e, .18, index => ({
+  x: 9.5 + (index % 5) * 1.3,
+  y: .45 + random() * 1.1,
+  z: 5.2 + Math.floor(index / 5) * 2.4,
+  radius: .25 + random() * .28
+}), true);
+const floodlightInsects = createNightMotes(8, 0xffedc4, .1, () => ({
+  x: -4.5 + (random() - .5) * 1.7,
+  y: 4.7 + random() * 1.2,
+  z: 8.5 + (random() - .5) * 1.4,
+  radius: .15 + random() * .3
+}));
 
 /* ------------------------------------------------------------------ */
 /*  Camera framing, interaction, resize                                */
@@ -756,9 +1169,6 @@ addEventListener('pointermove', e => {
     }
     return;
   }
-  if (reduceMotion) return;
-  mouse.tx = e.clientX / innerWidth * 2 - 1;
-  mouse.ty = e.clientY / innerHeight * 2 - 1;
 });
 canvas.addEventListener('pointerdown', event => {
   if (cameraMode !== 'free') return;
@@ -767,19 +1177,26 @@ canvas.addEventListener('pointerdown', event => {
 });
 canvas.addEventListener('pointerup', () => { mouse.dragging = false; });
 
-let portrait = false, radius = 30;
+let portrait = false, radius = 42, radiusTarget = 42, cameraFramed = false;
+const sceneSafeSpan = aspect => {
+  const progress = Math.max(0, Math.min(1, (aspect - 1.15) / .25));
+  const eased = progress * progress * (3 - 2 * progress);
+  return 35.5 + eased * 22.5;
+};
 function resize() {
   const w = innerWidth, h = innerHeight, aspect = w / h;
   portrait = aspect < 1.2;
   renderer.setSize(w, h);
   camera.aspect = aspect;
-  if (portrait) {
-    camera.setViewOffset(w, h, 0, h * .2, w, h);       // house in the upper half
-    radius = 30 * Math.min(Math.max(1.25 / aspect, 1), 1.9);
-  } else {
-    camera.setViewOffset(w, h, -w * .19, 0, w, h);     // house to the right of the text
-    radius = 30;
-  }
+  camera.fov = 56;
+  camera.setViewOffset(w, h, portrait ? w * .12 : -w * .16, portrait ? h * .2 : 0, w, h);
+  const halfFovTangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const viewDistance = Math.max(
+    sceneSafeSpan(aspect) / (2 * aspect * halfFovTangent),
+    31 / (2 * halfFovTangent)
+  );
+  radiusTarget = Math.sqrt(Math.max(1, viewDistance * viewDistance - 12 * 12));
+  if (!cameraFramed) radius = radiusTarget;
   camera.updateProjectionMatrix();
   if (reduceMotion && !document.hidden) renderer.render(scene, camera);
 }
@@ -789,76 +1206,30 @@ resize();
 /* ------------------------------------------------------------------ */
 /*  Loop                                                               */
 /* ------------------------------------------------------------------ */
-const target = V(.5, 3.6, 0);
+const target = V(.5, 8.5, 0);
 const smoothBetween = (a, b, value) => {
   const p = Math.min(Math.max((value - a) / (b - a), 0), 1);
   return p * p * (3 - 2 * p);
 };
 const blend = (a, b, amount) => a + (b - a) * amount;
-const moonDirection = V();
-const interpolateEnvironment = (hour, delta) => {
-  let left = palette[0], right = palette[1];
-  for (let i = 0; i < palette.length - 1; i++) {
-    if (hour >= palette[i].hour && hour <= palette[i + 1].hour) {
-      left = palette[i];
-      right = palette[i + 1];
-      break;
-    }
-  }
-  const amount = smoothBetween(left.hour, right.hour, hour);
-  skyUniforms.top.value.lerpColors(left.topColor, right.topColor, amount);
-  skyUniforms.mid.value.lerpColors(left.midColor, right.midColor, amount);
-  skyUniforms.horizon.value.lerpColors(left.horizonColor, right.horizonColor, amount);
-  skyUniforms.ground.value.lerpColors(left.groundColor, right.groundColor, amount);
-  skyUniforms.top.value.lerp(overcastPalette.top, weatherLevel * .58);
-  skyUniforms.mid.value.lerp(overcastPalette.mid, weatherLevel * .52);
-  skyUniforms.horizon.value.lerp(overcastPalette.horizon, weatherLevel * .42);
-  skyUniforms.ground.value.lerp(overcastPalette.ground, weatherLevel * .3);
-  sun.color.lerpColors(left.sunColor, right.sunColor, amount);
-  hemisphere.color.lerpColors(left.hemiColor, right.hemiColor, amount);
-  sun.intensity = blend(left.intensity, right.intensity, amount) * (1 - weatherLevel * .48);
-  hemisphere.intensity = blend(left.hemiIntensity, right.hemiIntensity, amount) * (1 - weatherLevel * .25);
-  scene.fog.color.copy(skyUniforms.horizon.value);
-  scene.fog.near = blend(40, 24, weatherLevel);
-  scene.fog.far = blend(150, 100, weatherLevel);
-  groundMaterial.roughness = blend(1, .72, weatherMode === 'light-rain' ? weatherLevel : 0);
-
-  const solarAngle = (hour - 6) / 12 * Math.PI;
-  const elevation = Math.sin(solarAngle);
-  const azimuth = (hour / 24) * Math.PI * 2;
-  const nightAmount = Math.max(smoothBetween(18, 20, hour), 1 - smoothBetween(4, 6, hour));
-  SUN_DIR.set(Math.cos(azimuth) * Math.cos(solarAngle), elevation, Math.sin(azimuth) * Math.cos(solarAngle)).normalize();
-  skyUniforms.sunDir.value.copy(SUN_DIR);
-  sun.position.copy(SUN_DIR).multiplyScalar(40);
-  moonDirection.copy(SUN_DIR).negate();
-  moon.position.copy(moonDirection).multiplyScalar(260);
-  moon.visible = elevation < -.08 && viewMode === 'construction';
-  moonlight.position.copy(moonDirection).multiplyScalar(35);
-  moonlight.intensity = nightAmount * .32;
-  const nightFade = Math.max(1 - smoothBetween(4.5, 7.5, hour), smoothBetween(18.5, 20.5, hour));
-  starMaterial.opacity = nightFade * .68;
-  stars.visible = nightFade > .02 && viewMode === 'construction';
-  siteSpots.forEach(({ light, intensity }) => {
-    light.intensity = nightAmount * intensity * (1 - weatherLevel * .25);
-  });
-  cloudMaterial.opacity = .025 + weatherLevel * .22;
-  weatherLevel += (weatherTarget - weatherLevel) * Math.min(delta * .3, 1);
-};
 
 const cameraModes = {
-  ground: { position: V(18, 5.2, 20), target: V(0, 2.2, 0) },
-  aerial: { position: V(8, 24, 32), target: V(0, 2.8, 0) },
-  detail: { position: V(19, 7, 12), target: V(2, 3.6, 0) }
+  ground: { position: V(16, 8, 20), target: V(0, 4.3, 0) },
+  aerial: { position: V(8, 27, 34), target: V(2, 7.5, 0) },
+  detail: { position: V(15, 9, 16), target: V(0, 4.2, 0) }
 };
-const overviewTarget = V(.5, 3.6, 0);
+const overviewTarget = V(.5, 8.5, 0);
+const overviewPosition = V(0, 0, 0);
 const blueprintMaterials = [];
 let currentWorkerTask = 'reviewing the plans';
 let currentCraneTask = 'waiting';
+let currentSupervisorTask = 'checking the work';
+let currentMaterialTask = 'holding for dispatch';
 const grid = new THREE.GridHelper(16, 16, 0x4c9bd4, 0x285276);
 grid.position.y = .025;
 grid.visible = false;
 scene.add(grid);
-const sceneRoots = [sky, moon, grass, dirt, trees, trunks, house, scaff, crane, props, worker, rain, clouds, moonlight, stars, planningLayout, foundationPrep];
+const sceneRoots = [sky, moon, grass, dirt, trees, trunks, grassClumps, house, scaff, crane, props, worker, ...extraWorkers.map(record => record.group), rain, clouds, moonlight, stars, nightAtmosphere, planningLayout, foundationPrep];
 function setSceneView(mode) {
   if (!['construction', 'blueprint', 'structure'].includes(mode)) return;
   if (viewMode === 'blueprint') {
@@ -892,15 +1263,23 @@ function setSceneView(mode) {
       object.material = Array.isArray(original) ? wireMaterials : wireMaterials[0];
     });
   } else if (mode === 'structure') {
-    [grass, dirt, trees, trunks, crane, props, worker, rain, clouds, moon, moonlight, stars, planningLayout, foundationPrep].forEach(root => { root.visible = false; });
+    [grass, dirt, trees, trunks, grassClumps, crane, props, worker, rain, clouds, moon, moonlight, stars, nightAtmosphere, planningLayout, foundationPrep].forEach(root => { root.visible = false; });
+    extraWorkers.forEach(record => { record.group.visible = false; });
   }
+  nightAtmosphere.visible = environmentalEffectsEnabled && mode === 'construction';
 }
 const qualitySettings = {
-  low: { pixelRatio: 1, shadows: false, size: 512 },
-  medium: { pixelRatio: 1.5, shadows: true, size: 1024 },
-  high: { pixelRatio: 2, shadows: true, size: 2048 }
+  low: { pixelRatio: 1, size: 512 },
+  medium: { pixelRatio: 1.5, size: 1024 },
+  high: { pixelRatio: 2, size: 2048 }
 };
 let qualityName = 'medium', automaticQuality = true, slowFrameWindows = 0, fastFrameWindows = 0;
+let dynamicShadowsEnabled = true;
+let environmentalEffectsEnabled = true;
+let ambientCameraMovement = true;
+let scenePaused = false;
+let lastPausedRenderAt = 0;
+let lastEnvironmentSnapshot = null;
 let qualityFrameCount = 0, qualitySampleAt = performance.now();
 function applyQuality(name) {
   const selected = qualitySettings[name];
@@ -909,47 +1288,103 @@ function applyQuality(name) {
   const mobileCap = innerWidth < 600 ? 1.25 : selected.pixelRatio;
   renderer.setPixelRatio(Math.min(devicePixelRatio, selected.pixelRatio, mobileCap));
   renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = selected.shadows;
+  renderer.shadowMap.enabled = dynamicShadowsEnabled;
   sun.shadow.mapSize.set(selected.size, selected.size);
   sun.shadow.map?.dispose();
   sun.shadow.map = null;
   onQuality(qualityName, automaticQuality);
 }
 onQuality(qualityName, automaticQuality);
-let elapsed = 0, lastFrameAt = performance.now(), frameRequest = 0, uiUpdateAt = 0;
+let elapsed = DEVELOPMENT_START_SECONDS + DEVELOPMENT_ANIMATION_DURATION_SECONDS;
+let constructionElapsed = DEVELOPMENT_START_SECONDS + 3.9;
+let previousConstructionWorkEligible = false;
+const cranePose = { trolleyX: 5.5, cableDepth: 8, slewRotation: -2.55 };
+updatePieces(constructionElapsed, false);
+let lastFrameAt = performance.now(), frameRequest = 0, uiUpdateAt = 0;
 function frame(now = performance.now()) {
   const delta = Math.min(Math.max((now - lastFrameAt) / 1000, 0), .05);
+  if (scenePaused && !reduceMotion && now - lastPausedRenderAt < 100) {
+    frameRequest = requestAnimationFrame(frame);
+    return;
+  }
+  if (scenePaused) lastPausedRenderAt = now;
+  const environmentDelta = scenePaused ? 0 : reduceMotion ? 1 : delta;
+  const animationDelta = reduceMotion || scenePaused ? 0 : delta;
   lastFrameAt = now;
-  const simulationRunning = !reduceMotion && !clock?.paused;
+  const simulationRunning = !reduceMotion && !scenePaused && !clock?.paused;
   if (simulationRunning) elapsed += delta;
-  clock?.update(delta, new Date());
-  interpolateEnvironment(clock?.hour ?? 16.5, delta);
+  clock?.update(animationDelta, new Date());
+  let environmentSnapshot = null;
+  if (envController) {
+    if (!scenePaused) {
+      envController.update(environmentDelta);
+      environmentSnapshot = envController.getSnapshot();
+      lastEnvironmentSnapshot = environmentSnapshot;
+    } else {
+      environmentSnapshot = lastEnvironmentSnapshot ?? envController.getSnapshot();
+    }
+    dayNightSystem.update(environmentSnapshot, environmentDelta, viewMode === 'construction');
+    cloudSystem.update(environmentSnapshot, animationDelta);
+    rainSystem.update(environmentSnapshot, animationDelta);
+    windSystem.update(environmentSnapshot, animationDelta);
+    atmosphericSystem.update(environmentSnapshot, animationDelta);
+    if (!scenePaused) {
+      lastActivityInfo = siteActivityController.update(environmentSnapshot, environmentDelta);
+    }
+  }
+  const hour = environmentSnapshot?.hour ?? clock?.hour ?? 16.5;
+  const siteShift = lastActivityInfo.shift ?? getSiteShift(hour).name;
+  const activityFactor = lastActivityInfo.factor;
+  const constructionAdvanceFactor = getConstructionAdvanceFactor(
+    siteShift,
+    activityFactor,
+    lastActivityInfo.weatherRestricted
+  );
+  const constructionWorkEligible = constructionAdvanceFactor > 0;
+  if (previousConstructionWorkEligible && !constructionWorkEligible) {
+    settleInProgressPieces(constructionElapsed);
+  }
+  previousConstructionWorkEligible = constructionWorkEligible;
+  const constructionClockRunning = !reduceMotion && !scenePaused && !clock?.paused &&
+    !(envController?.mode === 'TIME_LAPSE' && envController.paused);
+  if (constructionClockRunning && constructionWorkEligible) {
+    constructionElapsed += delta * constructionAdvanceFactor;
+  }
+  weatherLevel += (weatherTarget - weatherLevel) * Math.min(environmentDelta * .3, 1);
   const t = elapsed;
   const sp = simulationRunning ? 1 : 0;
-  const constructionTime = reduceMotion ? DEVELOPMENT_START_SECONDS : t;
-  const constructionProgress = reduceMotion
-    ? { phase: 'development', progress: 1 }
-    : getConstructionProgress(t);
+  const rainFactor = environmentSnapshot?.smoothed?.rainFactor ?? 0;
+  const overcastFactor = environmentSnapshot?.smoothed?.overcastFactor ?? 0;
+  const nightVisualFactor = dayNightSystem.nightMix;
+  updateNightMotes(fireflies, t, nightVisualFactor * (1 - overcastFactor * .36), rainFactor, true);
+  updateNightMotes(floodlightInsects, t, nightVisualFactor * (1 - overcastFactor * .18), rainFactor, false);
+  const constructionTime = constructionElapsed;
+  const constructionProgress = getConstructionProgress(constructionTime);
   const constructionStage = constructionProgress.phase;
   planningLayout.visible = constructionStage === 'planning';
   foundationPrep.visible = constructionStage === 'foundation' && constructionTime < SLAB_START_SECONDS;
-  clouds.position.x = Math.sin(t * .008) * .8;
-  const isNight = clock?.isNight ?? false;
-  const hour = clock?.hour ?? 16.5;
-  const daylightActivity = smoothBetween(5.5, 7, hour) * (1 - smoothBetween(17.5, 19, hour));
-  const activityFactor = daylightActivity * (weatherMode === 'light-rain' ? .4 : 1);
+  const isNight = siteShift === 'night';
+  const nightState = scenePaused && lastNightState
+    ? lastNightState
+    : nightSceneActivity.update(
+      environmentSnapshot ?? { hour, smoothed: { rainFactor: 0, stormFactor: 0 } },
+      animationDelta
+    );
+  lastNightState = nightState;
+  updatePieces(constructionTime, !reduceMotion);
 
-  updatePieces(reduceMotion ? DEVELOPMENT_START_SECONDS + 30 : t);
-
-  // gentle camera: slow intro push-in, then a subtle drift
+  // Keep the framing settled; only the configured ambient orbit affects overview.
   mouse.x += (mouse.tx - mouse.x) * .03;
   mouse.y += (mouse.ty - mouse.y) * .03;
-  const intro = reduceMotion ? 1 : easeOut(Math.min(t / 5, 1));
 
-  // The crane pauses, carries the load across, then lowers and raises it smoothly.
-  const cranePhase = reduceMotion || constructionStage !== 'development' || activityFactor < .08
-    ? 0
-    : (t - DEVELOPMENT_START_SECONDS) % 56;
+  const craneState = craneActivityController.update({
+    shift: siteShift,
+    activityFactor,
+    weatherRestricted: lastActivityInfo.weatherRestricted
+  }, animationDelta);
+  const cranePhase = craneState.phase;
+  const craneMotion = craneState.motion;
+
   const travelOut = smoothBetween(5, 10, cranePhase);
   const travelBack = smoothBetween(25, 34, cranePhase);
   const lowerLoad = smoothBetween(10, 15, cranePhase);
@@ -960,7 +1395,11 @@ function frame(now = performance.now()) {
     smoothBetween(4.5, 5.5, cranePhase) * (1 - smoothBetween(9.5, 10.5, cranePhase)),
     smoothBetween(24.5, 25.5, cranePhase) * (1 - smoothBetween(33.5, 34.5, cranePhase))
   );
-  currentCraneTask = cranePhase < 5 ? 'waiting' :
+  currentCraneTask = siteShift === 'wrap_up'
+    ? craneState.finishing ? 'finishing current lift' : 'idle'
+    : !craneState.active
+      ? 'idle'
+      : cranePhase < 5 ? 'waiting' :
     cranePhase < 10 ? 'moving to materials' :
     cranePhase < 15 ? 'lowering the hook' :
     cranePhase < 20 ? 'securing the load' :
@@ -968,16 +1407,50 @@ function frame(now = performance.now()) {
     cranePhase < 34 ? 'carrying materials' :
     cranePhase < 39 ? 'placing the load' :
     cranePhase < 44 ? 'retracting the hook' : 'returning to standby';
-  slew.rotation.y = -2.55 + .15 * (travelOut - travelBack);
-  const tx = 5.5 + 6 * (travelOut - travelBack);
-  const depth = 8 + 3.5 * (lowerLoad - raiseLoad) + 3.5 * (placeLoad - retractLoad);
-  trolley.position.x = tx;
-  cable.position.set(tx, -.9, 0); cable.scale.y = depth - .9;
-  hook.position.set(tx, -depth, 0);
+  const targetSlewRotation = -2.55 + .15 * (travelOut - travelBack) * craneMotion;
+  const targetTrolleyX = craneState.active
+    ? 5.5 + 6 * (travelOut - travelBack) * craneMotion
+    : 1.8;
+  const targetCableDepth = craneState.active
+    ? 8 + (
+      3.5 * (lowerLoad - raiseLoad) + 3.5 * (placeLoad - retractLoad)
+    ) * craneMotion
+    : 2.2;
+  const cranePoseBlend = reduceMotion
+    ? 1
+    : 1 - Math.exp(-Math.max(animationDelta, 0) * 2.8);
+  cranePose.trolleyX += (targetTrolleyX - cranePose.trolleyX) * cranePoseBlend;
+  cranePose.cableDepth += (targetCableDepth - cranePose.cableDepth) * cranePoseBlend;
+  cranePose.slewRotation += (targetSlewRotation - cranePose.slewRotation) * cranePoseBlend;
+  slew.rotation.y = cranePose.slewRotation;
+  trolley.position.x = cranePose.trolleyX;
+  cable.position.set(cranePose.trolleyX, -.9, 0);
+  cable.scale.y = cranePose.cableDepth - .9;
+  hook.position.set(cranePose.trolleyX, -cranePose.cableDepth, 0);
   hook.rotation.y = Math.sin(t * .75) * .025 * travelling;
   hook.rotation.z = Math.sin(t * 1.1 + .6) * .035 * travelling;
-  bundle.visible = cranePhase >= 15 && cranePhase < 39 && activityFactor > 0;
-  beacon.visible = isNight || reduceMotion || Math.sin(t * 1.2) > .2;
+  bundle.visible = craneState.carryingLoad;
+  const beaconNightFactor = smoothBetween(.16, .8, nightVisualFactor);
+  const beaconPhase = ((t % 2.8) + 2.8) % 2.8;
+  const beaconPulse = reduceMotion
+    ? .24
+    : beaconPhase < .62
+      ? smoothBetween(0, .13, beaconPhase) * (1 - smoothBetween(.42, .62, beaconPhase))
+      : 0;
+  beacon.visible = beaconNightFactor < .05 || beaconPulse > .08;
+  beaconLight.intensity = beaconNightFactor * beaconPulse * 3.2;
+
+  patrolVehicle.position.x = nightState.vehicle.x;
+  patrolVehicle.rotation.y = nightState.vehicle.heading;
+  patrolVehicle.visible = viewMode === 'construction' && nightState.vehicle.visible;
+  headlightGroup.visible = nightState.vehicle.headlights;
+  vehicleHeadlight.intensity = nightState.vehicle.headlights
+    ? (7 + rainFactor * 2.5) * nightVisualFactor
+    : 0;
+  officeSilhouette.visible = viewMode === 'construction' && nightState.office.visible;
+  officeSilhouette.position.x = 1.2 +
+    Math.sin(nightState.office.progress * Math.PI) * nightState.office.direction * .34;
+  officeLight.intensity *= 1 + (nightState.office.visible ? Math.sin(t * .55) * .025 : 0);
 
   const phase = constructionStage === 'planning'
     ? t
@@ -999,17 +1472,17 @@ function frame(now = performance.now()) {
     + (constructionStage === 'development' ? stepBack * .5 : 0);
   worker.rotation.y = Math.PI * pathProgress;
 
-  const walking = Math.max(
+  const walking = activityFactor * Math.max(
     smoothBetween(2.8, 3.4, phase) * (1 - smoothBetween(9.5, 10.2, phase)),
     smoothBetween(31.7, 32.5, phase) * (1 - smoothBetween(37.5, 38.4, phase))
   );
-  const reading = Math.max(
+  const reading = activityFactor * Math.max(
     smoothBetween(0, .5, phase) * (1 - smoothBetween(2.4, 3.1, phase)),
     smoothBetween(42, 43, phase) * (1 - smoothBetween(49, 50, phase))
   );
-  const measuring = smoothBetween(9.5, 10.5, phase) * (1 - smoothBetween(20.8, 21.5, phase));
-  const marking = smoothBetween(21, 22, phase) * (1 - smoothBetween(25, 26, phase));
-  const inspecting = smoothBetween(25.5, 26.5, phase) * (1 - smoothBetween(30.5, 31.5, phase));
+  const measuring = activityFactor * smoothBetween(9.5, 10.5, phase) * (1 - smoothBetween(20.8, 21.5, phase));
+  const marking = activityFactor * smoothBetween(21, 22, phase) * (1 - smoothBetween(25, 26, phase));
+  const inspecting = activityFactor * smoothBetween(25.5, 26.5, phase) * (1 - smoothBetween(30.5, 31.5, phase));
   const walkProgress = phase < 31 ? walkTo : walkHome;
   const step = Math.sin(walkProgress * Math.PI * 4);
   const cycleVariation = Math.sin(Math.floor(t / 28) * 1.7);
@@ -1021,7 +1494,7 @@ function frame(now = performance.now()) {
         phase < 26 ? 'marking the timber' :
           phase < 31 ? 'inspecting the work' :
             phase < 38 ? 'returning to the plans' : 'reviewing the plans';
-  worker.visible = activityFactor > .08;
+  worker.visible = viewMode === 'construction' && isSiteWorkActive(siteShift, activityFactor);
 
   workerBody.position.y = Math.abs(step) * .025 * walking + Math.sin(t * .8) * .008 * (1 - walking) * activityFactor;
   workerBody.rotation.x = .035 * inspecting + .02 * marking;
@@ -1047,6 +1520,103 @@ function frame(now = performance.now()) {
   pencil.position.y = 1.13 + Math.sin(t * 7) * .012 * marking;
   chalkMark.visible = constructionStage === 'development' && phase >= 12.2;
 
+  extraWorkers.forEach(record => {
+    const isSupervisor = record.role === 'supervisor';
+    const guardVisible = isSupervisor && nightState.guard.visible;
+    if (isSupervisor) {
+      record.flashlight.visible = guardVisible;
+      if (!guardVisible) record.flashlightLight.intensity = 0;
+    }
+    const active = viewMode === 'construction' && (
+      isSiteWorkActive(siteShift, activityFactor) ||
+      guardVisible
+    );
+    record.group.visible = active;
+    if (!active) return;
+
+    if (isSupervisor) {
+      if (guardVisible) {
+        const guard = nightState.guard;
+        const step = Math.sin(t * 5.2 + guard.phase);
+        record.group.position.set(guard.x, 0, guard.z);
+        record.group.rotation.y = guard.heading;
+        record.body.position.y = Math.abs(step) * .025 * guard.gait;
+        record.body.rotation.x = .035 * guard.inspect;
+        record.head.rotation.x = .12 * guard.inspect;
+        record.head.rotation.y = guard.inspect
+          ? Math.sin(t * .48 + guard.phase) * .32
+          : Math.sin(t * .22 + guard.phase) * .12;
+        record.arms[0].rotation.x = -.08 + step * .14 * guard.gait - .22 * guard.inspect;
+        record.arms[1].rotation.x = .34 + step * .08 * guard.gait;
+        record.arms[1].rotation.z = -.08 * guard.gait;
+        record.legs[0].rotation.x = step * .34 * guard.gait;
+        record.legs[1].rotation.x = -step * .34 * guard.gait;
+        record.clipboard.visible = false;
+        record.flashlight.rotation.y = guard.inspect
+          ? Math.sin(t * .43 + guard.phase) * .52
+          : Math.sin(t * .2 + guard.phase) * .14;
+        record.flashlightLight.intensity = (7 + rainFactor * 1.5) *
+          nightVisualFactor * Math.max(.25, nightState.activityFactor);
+        currentSupervisorTask = guard.state === 'returning'
+          ? 'supervisor returning after the night watch'
+          : guard.state === 'inspecting'
+            ? 'supervisor inspecting the quiet site'
+            : guard.state === 'walking'
+              ? 'supervisor walking the site perimeter'
+              : guard.state === 'turning'
+                ? 'supervisor scanning the site'
+                : 'supervisor standing watch';
+        return;
+      }
+      const patrol = smoothBetween(0, 1, (Math.sin(t * .18 - .8) + 1) / 2);
+      const reducedPatrol = patrol * (siteShift === 'wrap_up' ? activityFactor : 1);
+      record.group.position.x = record.home.x + reducedPatrol * 3.4;
+      record.group.position.z = record.home.z + Math.sin(t * .12) * .45 * activityFactor;
+      record.group.rotation.y = -.35 + reducedPatrol * .7;
+      record.body.position.y = Math.sin(t * .75) * .008 * activityFactor;
+      record.head.rotation.y = Math.sin(t * .32) * .18 * activityFactor;
+      record.arms[0].rotation.x = (-.42 + Math.sin(t * .55) * .08) * activityFactor;
+      record.arms[1].rotation.x = (-.38 + Math.sin(t * .48) * .06) * activityFactor;
+      record.legs[0].rotation.x = Math.sin(t * .9) * .04 * activityFactor;
+      record.legs[1].rotation.x = -Math.sin(t * .9) * .04 * activityFactor;
+      record.clipboard.visible = true;
+      const taskPhase = t % 48;
+      currentSupervisorTask = taskPhase < 16
+        ? 'supervisor reviewing the site'
+        : taskPhase < 34
+          ? 'supervisor inspecting framing'
+          : 'supervisor checking materials';
+    } else {
+      const deliveryPhase = t % 42;
+      const loadOut = smoothBetween(4, 11, deliveryPhase);
+      const returnTrip = smoothBetween(28, 36, deliveryPhase);
+      const progress = deliveryPhase < 11
+        ? loadOut
+        : deliveryPhase < 28
+          ? 1
+          : 1 - returnTrip;
+      const carriedProgress = progress * activityFactor;
+      record.group.position.x = blend(record.home.x, .3, carriedProgress);
+      record.group.position.z = blend(record.home.z, 3.2, carriedProgress);
+      record.group.rotation.y = progress < .5 ? -.2 : .75;
+      record.body.position.y = Math.abs(Math.sin(progress * Math.PI * 4)) * .018 * activityFactor;
+      record.legs[0].rotation.x = Math.sin(progress * Math.PI * 8) * .22 * activityFactor;
+      record.legs[1].rotation.x = -Math.sin(progress * Math.PI * 8) * .22 * activityFactor;
+      record.arms[0].rotation.x = -.55 * activityFactor;
+      record.arms[1].rotation.x = -.55 * activityFactor;
+      record.head.rotation.y = .12 * activityFactor;
+      record.load.visible = isSiteWorkActive(siteShift, activityFactor) &&
+        deliveryPhase >= 4 && deliveryPhase < 26;
+      currentMaterialTask = deliveryPhase < 4
+        ? 'material handler holding for dispatch'
+        : deliveryPhase < 18
+          ? 'material handler moving timber'
+          : deliveryPhase < 26
+            ? 'material handler unloading'
+            : 'material handler returning';
+    }
+  });
+
   if (weatherMode === 'light-rain' && !isNight) {
     rain.visible = true;
     for (let i = 0; i < rainCount; i++) {
@@ -1064,21 +1634,29 @@ function frame(now = performance.now()) {
   }
 
   if (cameraMode === 'overview') {
-    const ang = .72 + Math.sin(t * .025 * sp) * .12 + mouse.x * .08 - (1 - intro) * .25;
-    const radius = portrait ? 30 * Math.min(Math.max(1.25 / (innerWidth / innerHeight), 1), 1.9) : 30;
-    camera.position.set(Math.sin(ang) * radius * (1 + (1 - intro) * .25), 8 + (1 - intro) * 5 - mouse.y * .8, Math.cos(ang) * radius * (1 + (1 - intro) * .25));
-    target.lerp(overviewTarget, reduceMotion ? 1 : 1 - Math.exp(-delta * 1.8));
+    const cameraBlend = cameraFramed && !reduceMotion ? 1 - Math.exp(-delta * 3.2) : 1;
+    radius += (radiusTarget - radius) * cameraBlend;
+    const ang = .72 + Math.sin(t * .025 * sp) * .045 * Number(ambientCameraMovement);
+    overviewPosition.set(
+      Math.sin(ang) * radius,
+      overviewTarget.y + 12,
+      Math.cos(ang) * radius
+    );
+    if (cameraFramed) camera.position.lerp(overviewPosition, cameraBlend);
+    else camera.position.copy(overviewPosition);
+    target.lerp(overviewTarget, cameraBlend);
+    cameraFramed = true;
     camera.lookAt(target);
   } else if (cameraMode === 'free') {
     const azimuth = .72 + mouse.x * 1.8;
-    const elevation = .2 + mouse.y * .7;
-    const orbitRadius = 24;
-    camera.position.set(
-      Math.sin(azimuth) * Math.cos(elevation) * orbitRadius,
-      4 + Math.sin(elevation) * orbitRadius,
-      Math.cos(azimuth) * Math.cos(elevation) * orbitRadius
-    );
+    const elevation = .28 + mouse.y * .55;
+    const orbitRadius = Math.sqrt(radius * radius + 12 * 12);
     target.lerp(overviewTarget, reduceMotion ? 1 : 1 - Math.exp(-delta * 1.8));
+    camera.position.set(
+      target.x + Math.sin(azimuth) * Math.cos(elevation) * orbitRadius,
+      target.y + Math.sin(elevation) * orbitRadius,
+      target.z + Math.cos(azimuth) * Math.cos(elevation) * orbitRadius
+    );
     camera.lookAt(target);
   } else {
     const desired = cameraModes[cameraMode];
@@ -1087,9 +1665,10 @@ function frame(now = performance.now()) {
     camera.lookAt(target);
   }
 
+  updateArchitectureTargets(constructionStage, constructionTime, now);
   renderer.render(scene, camera);
-  qualityFrameCount += 1;
-  if (now - qualitySampleAt >= 1000) {
+  if (!scenePaused) qualityFrameCount += 1;
+  if (!scenePaused && now - qualitySampleAt >= 1000) {
     const fps = qualityFrameCount * 1000 / (now - qualitySampleAt);
     qualityFrameCount = 0;
     qualitySampleAt = now;
@@ -1111,19 +1690,7 @@ function frame(now = performance.now()) {
       applyQuality('medium');
     }
   }
-  if (envController) {
-    const dt = 0.016;
-    envController.update(dt);
-    const snapshot = envController.getSnapshot();
-    dayNightSystem.update(snapshot, dt);
-    cloudSystem.update(snapshot, dt);
-    rainSystem.update(snapshot, dt);
-    windSystem.update(snapshot, dt);
-    atmosphericSystem.update(snapshot);
-    lastActivityInfo = siteActivityController.update(snapshot, dt);
-  }
   if (now - uiUpdateAt >= 250) {
-    onConstructionProgress(constructionProgress.phase, constructionProgress.progress);
     onTick();
     uiUpdateAt = now;
   }
@@ -1141,14 +1708,55 @@ document.addEventListener('visibilitychange', () => {
 });
 
 const renderNow = () => {
-  if (reduceMotion) frame(performance.now());
+  if (reduceMotion || scenePaused) frame(performance.now());
   else renderer.render(scene, camera);
+};
+const setReducedMotion = enabled => {
+  const nextValue = Boolean(enabled);
+  if (reduceMotion === nextValue) return;
+  reduceMotion = nextValue;
+  if (reduceMotion) {
+    cancelAnimationFrame(frameRequest);
+    frameRequest = 0;
+    if (!document.hidden) frame(performance.now());
+  } else if (!document.hidden) {
+    lastFrameAt = performance.now();
+    frameRequest = requestAnimationFrame(frame);
+  }
 };
 const setCamera = mode => {
   if (mode === 'overview' || mode === 'free' || cameraModes[mode]) {
     cameraMode = mode;
     canvas.style.touchAction = mode === 'free' ? 'none' : '';
   }
+  renderNow();
+};
+const setPaused = paused => {
+  const nextValue = Boolean(paused);
+  if (scenePaused === nextValue) return;
+  scenePaused = nextValue;
+  lastFrameAt = performance.now();
+  lastPausedRenderAt = 0;
+  qualityFrameCount = 0;
+  qualitySampleAt = lastFrameAt;
+  if (reduceMotion && !document.hidden) frame(lastFrameAt);
+};
+const setDynamicShadows = enabled => {
+  dynamicShadowsEnabled = Boolean(enabled);
+  renderer.shadowMap.enabled = dynamicShadowsEnabled;
+  renderNow();
+};
+const setEnvironmentalEffects = enabled => {
+  environmentalEffectsEnabled = Boolean(enabled);
+  cloudSystem.setEnabled(environmentalEffectsEnabled);
+  rainSystem.setEnabled(environmentalEffectsEnabled);
+  windSystem.setEnabled(environmentalEffectsEnabled);
+  atmosphericSystem.setEnabled(environmentalEffectsEnabled);
+  nightAtmosphere.visible = environmentalEffectsEnabled && viewMode === 'construction';
+  renderNow();
+};
+const setAmbientCameraMovement = enabled => {
+  ambientCameraMovement = Boolean(enabled);
   renderNow();
 };
 const setWeather = mode => {
@@ -1166,11 +1774,12 @@ const setView = mode => {
 const resetScene = () => {
   clock?.reset();
   if (reduceMotion && clock) clock.paused = true;
+  craneActivityController.reset();
   cameraMode = 'overview';
   weatherMode = 'clear';
   weatherLevel = weatherTarget = 0;
   camera.position.set(0, 8, 30);
-  target.set(.5, 3.6, 0);
+  target.copy(overviewTarget);
   setSceneView('construction');
   renderNow();
 };
@@ -1196,12 +1805,12 @@ const dayNightSystem = new DayNightSystem(THREE, {
   hemisphere,
   skyUniforms: sky.material.uniforms,
   stars,
-  floodlights: typeof spot !== 'undefined' ? [spot] : [],
-  officeLight
+  siteLights: siteSpots,
+  emissiveMaterials
 });
 const cloudSystem = new CloudSystem(clouds, cloudMaterial);
 const rainSystem = new RainSystem(THREE, scene, { isLowPower: isLowPowerDevice });
-const windSystem = new WindSystem([]);
+const windSystem = new WindSystem(windTargets, THREE);
 const puddleMat = new THREE.MeshStandardMaterial({
   color: 0x1b242c,
   roughness: 0.08,
@@ -1209,30 +1818,89 @@ const puddleMat = new THREE.MeshStandardMaterial({
   transparent: true,
   opacity: 0
 });
+const puddleGeometry = new THREE.CircleGeometry(1, 20);
+const rippleGeometry = new THREE.RingGeometry(.05, .075, 24);
+const ripples = [];
 const puddles = [
   [-2.5, 5.2, 1.4, 0.9],
   [3.8, 6.4, 1.8, 1.1],
   [-6.2, 2.8, 1.2, 0.8],
   [1.4, 8.2, 1.5, 0.85]
 ].map(([px, pz, rx, rz]) => {
-  const m = new THREE.Mesh(new THREE.CircleGeometry(1, 20), puddleMat);
+  const m = new THREE.Mesh(puddleGeometry, puddleMat);
   m.rotation.x = -Math.PI / 2;
   m.position.set(px, 0.015, pz);
   m.scale.set(rx, rz, 1);
   m.visible = false;
   scene.add(m);
+  for (let i = 0; i < 2; i++) {
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xa8becd,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const ring = new THREE.Mesh(rippleGeometry, material);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(px, .024, pz);
+    ring.scale.set(rx, rz, 1);
+    ring.visible = false;
+    scene.add(ring);
+    ripples.push({
+      mesh: ring,
+      scaleX: rx,
+      scaleZ: rz,
+      phase: i * .5 + random(),
+      speed: .42 + random() * .18
+    });
+  }
   return m;
 });
-const atmosphericSystem = new AtmosphericSystem(scene, { sun, groundMaterial, puddles });
+const atmosphericSystem = new AtmosphericSystem(scene, { sun, groundMaterial, puddles, ripples });
 const siteActivityController = new SiteActivityController();
+const craneActivityController = new CraneActivityController();
+const nightSceneActivity = new NightSceneActivity(random);
+let lastNightState = null;
 let lastActivityInfo = { factor: 1, state: 'active', label: 'Normal daytime construction' };
 
-canvas.classList.add('ready');
+function updateNightMotes(system, time, intensity, rainFactor, isFirefly) {
+  const { particles, positions, colors, points, material } = system;
+  const visibility = Math.max(0, intensity) * (1 - rainFactor * (isFirefly ? .42 : .6));
+  material.opacity = visibility * (isFirefly ? .78 : .58);
+  points.visible = visibility > .01;
+  for (let i = 0; i < particles.length; i++) {
+    const particle = particles[i];
+    const angle = time * particle.speed + particle.phase;
+    const index = i * 3;
+    positions[index] = particle.x + Math.sin(angle) * particle.radius;
+    positions[index + 1] = particle.y + Math.sin(angle * 1.27) * particle.radius * .55;
+    positions[index + 2] = particle.z + Math.cos(angle * .83) * particle.radius;
+    if (isFirefly) {
+      const pulse = .06 + Math.pow(Math.max(0, Math.sin(time * particle.pulse + particle.phase)), 3) * .94;
+      colors[index] = pulse;
+      colors[index + 1] = pulse * .72;
+      colors[index + 2] = pulse * .34;
+    }
+  }
+  points.geometry.attributes.position.needsUpdate = true;
+  if (isFirefly) points.geometry.attributes.color.needsUpdate = true;
+}
+
+if (envController) {
+  lastEnvironmentSnapshot = envController.getSnapshot();
+  lastActivityInfo = siteActivityController.update(lastEnvironmentSnapshot, 0);
+  dayNightSystem.update(lastEnvironmentSnapshot, 0, viewMode === 'construction');
+  cloudSystem.update(lastEnvironmentSnapshot, 0);
+  rainSystem.update(lastEnvironmentSnapshot, 0);
+  atmosphericSystem.update(lastEnvironmentSnapshot, 0);
+}
 if (reduceMotion) {
   if (!document.hidden) frame(performance.now());
 } else if (!document.hidden) {
   frameRequest = requestAnimationFrame(frame);
 }
+canvas.classList.add('ready');
 onTick();
 return {
   setCamera,
@@ -1240,6 +1908,12 @@ return {
   setWeather,
   setView,
   setViewMode: setView,
+  setReducedMotion,
+  setPaused,
+  isPaused: () => scenePaused,
+  setDynamicShadows,
+  setEnvironmentalEffects,
+  setAmbientCameraMovement,
   reset: resetScene,
   setQuality: quality => {
     automaticQuality = quality === 'auto';

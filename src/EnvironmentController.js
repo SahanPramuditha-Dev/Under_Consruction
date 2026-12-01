@@ -184,7 +184,7 @@ export class EnvironmentController {
       cloudCover: 18,
       precipitation: 0,
       visibility: 20000,
-      visualState: 'clear',
+      visualState: 'unknown',
       conditionLabel: 'Unavailable'
     };
   }
@@ -197,9 +197,9 @@ export class EnvironmentController {
       : this.simulationClock.formattedTime;
     const phase = getDayPhaseFromHour(hour);
     const weatherStatus = this.weatherService.getStatus();
-    const isSimulated = this.mode !== 'LIVE';
+    const isManualWeather = this.mode === 'SANDBOX';
 
-    const rawWeather = isSimulated
+    const rawWeather = isManualWeather
       ? {
           temperature: this.sandboxState.temperature,
           humidity: this.sandboxState.humidity,
@@ -213,7 +213,7 @@ export class EnvironmentController {
         }
       : weatherStatus.data;
 
-    const freshness = isSimulated ? 'simulated' : weatherStatus.freshness;
+    const freshness = isManualWeather ? 'simulated' : weatherStatus.freshness;
 
     return {
       mode: this.mode,
@@ -229,8 +229,8 @@ export class EnvironmentController {
       sunriseFormatted: this.realTimeClock.formatTimeInZone(this._astroData?.sunrise),
       sunsetFormatted: this.realTimeClock.formatTimeInZone(this._astroData?.sunset),
       weather: rawWeather,
-      weatherFetchedAt: isSimulated ? null : weatherStatus.fetchedAt,
-      weatherUpdatedFormatted: !isSimulated && weatherStatus.fetchedAt
+      weatherFetchedAt: isManualWeather ? null : weatherStatus.fetchedAt,
+      weatherUpdatedFormatted: !isManualWeather && weatherStatus.fetchedAt
         ? this.realTimeClock.formatTimeInZone(new Date(weatherStatus.fetchedAt))
         : null,
       freshness,

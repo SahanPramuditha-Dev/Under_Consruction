@@ -1,3 +1,69 @@
+export const CRANE_CYCLE_SECONDS = 56;
+
+export function getSiteShift(hour) {
+  const normalizedHour = ((hour % 24) + 24) % 24;
+  if (normalizedHour >= 8 && normalizedHour < 17.5) {
+    return { name: 'day', activity: 1, wrapProgress: 0 };
+  }
+  if (normalizedHour >= 17.5 && normalizedHour < 18.5) {
+    const wrapProgress = normalizedHour - 17.5;
+    return {
+      name: 'wrap_up',
+      activity: 1 - wrapProgress * wrapProgress * (3 - 2 * wrapProgress),
+      wrapProgress
+    };
+  }
+  if (normalizedHour >= 18.5 || normalizedHour < 5.5) {
+    return { name: 'night', activity: 0, wrapProgress: 1 };
+  }
+  return { name: 'off_hours', activity: 0, wrapProgress: 1 };
+}
+
+export function isSiteWorkActive(shift, activityFactor) {
+  return (shift === 'day' || shift === 'wrap_up') && activityFactor > 0.08;
+}
+
+export class CraneActivityController {
+  constructor() {
+    this.phase = 44;
+    this.active = false;
+  }
+
+  reset() {
+    this.phase = 44;
+    this.active = false;
+  }
+
+  update({ shift, activityFactor, weatherRestricted = false }, deltaSeconds = 0) {
+    const delta = Math.max(0, deltaSeconds);
+    const canWork = shift === 'day' && activityFactor > 0.08 && !weatherRestricted;
+    let finishing = false;
+
+    if (canWork) {
+      if (!this.active) {
+        this.phase = 0;
+        this.active = true;
+      }
+      this.phase = (this.phase + delta) % CRANE_CYCLE_SECONDS;
+    } else if (this.active && this.phase >= 15 && this.phase < 44) {
+      this.phase = Math.min(44, this.phase + delta);
+      finishing = this.phase < 44;
+      if (!finishing) this.active = false;
+    } else {
+      this.phase = 44;
+      this.active = false;
+    }
+
+    return {
+      phase: this.active ? this.phase : 44,
+      motion: this.active ? (canWork ? activityFactor : 1) : 0,
+      active: this.active,
+      finishing,
+      carryingLoad: this.active && this.phase >= 15 && this.phase < 39
+    };
+  }
+}
+
 export class SiteActivityController {
   constructor() {
     this.activityFactor = 1;
@@ -6,36 +72,49 @@ export class SiteActivityController {
   }
 
   update(snapshot, deltaSeconds = 0.016) {
-    const sunAlt = snapshot.astronomy?.sunAltitude ?? 0.3;
-    const isNight = sunAlt < -0.02;
+    const hour = snapshot.hour ?? 12;
+    const shift = getSiteShift(hour);
     const rainFactor = snapshot.smoothed.rainFactor ?? 0;
     const stormFactor = snapshot.smoothed.stormFactor ?? 0;
+    const securityPatrol = shift.name === 'night' && stormFactor <= 0.4 && rainFactor < 0.45;
 
-    let targetFactor = 1.0;
-    if (stormFactor > 0.4 || rainFactor > 0.45) {
-      targetFactor = 0.1;
+    let targetFactor = shift.activity;
+    if (shift.name === 'night') {
+      this.state = 'night_watch';
+      this.label = securityPatrol
+        ? 'Quiet site · security patrol'
+        : 'Quiet site · crew sheltered';
+    } else if (shift.name === 'off_hours') {
+      this.state = 'off_hours';
+      this.label = 'Site closed · crew off shift';
+    } else if (stormFactor > 0.4 || rainFactor > 0.45) {
+      targetFactor = 0.05;
       this.state = 'sheltered';
       this.label = 'Outdoor work paused (weather)';
-    } else if (isNight) {
-      targetFactor = 0.25;
-      this.state = 'night_watch';
-      this.label = 'Night lighting & reduced activity';
     } else if (rainFactor > 0.1) {
-      targetFactor = 0.55;
-      this.state = 'cautious';
-      this.label = 'Light rain adjustments';
+      targetFactor *= 0.55;
+      this.state = shift.name === 'wrap_up' ? 'wrap_up' : 'cautious';
+      this.label = shift.name === 'wrap_up'
+        ? 'Wrapping up · light rain'
+        : 'Light rain adjustments';
+    } else if (shift.name === 'wrap_up') {
+      this.state = 'wrap_up';
+      this.label = 'Evening wrap-up · crane returning to idle';
     } else {
-      targetFactor = 1.0;
       this.state = 'active';
       this.label = 'Normal daytime construction';
     }
 
-    const alpha = Math.min(1, deltaSeconds * 1.5);
+    const alpha = Math.min(1, deltaSeconds * (shift.name === 'wrap_up' ? 3 : 1.5));
     this.activityFactor += (targetFactor - this.activityFactor) * alpha;
     return {
       factor: this.activityFactor,
       state: this.state,
-      label: this.label
+      label: this.label,
+      shift: shift.name,
+      wrapProgress: shift.wrapProgress,
+      securityPatrol,
+      weatherRestricted: stormFactor > 0.4 || rainFactor > 0.45
     };
   }
 }
