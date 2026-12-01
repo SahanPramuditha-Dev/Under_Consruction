@@ -66,7 +66,8 @@ These are open acceptance checks, not inferred passes. See [TEST_MATRIX.md](TEST
 
 - Moved the maintained landing page into the root `index.html`; the legacy filename containing a space is removed.
 - Updated the build to generate `dist/index.html` from the canonical root page and changed the entrypoint regression test to reject redirect-based routing.
-- `npm test` passes (48 tests), `npm run build` succeeds, and a 390×844 browser check loads the page at `/` without changing the URL. Production rollout is pending this fix's push.
+- `npm test` passes (48 tests), `npm run build` succeeds, and a 390×844 browser check loads the page at `/` without changing the URL.
+- Cloudflare Pages now serves the landing page directly at `/`. The live root returned HTTP 200 with the contact dialog and milestone content, without the legacy redirect or encoded filename.
 
 ## Phase 02 — composition and interaction refinement (in progress)
 
