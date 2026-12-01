@@ -1144,7 +1144,7 @@ const dayNightSystem = new DayNightSystem(THREE, {
 });
 const cloudSystem = new CloudSystem(clouds, cloudMaterial);
 const rainSystem = new RainSystem(THREE, scene, { isLowPower: isLowPowerDevice });
-const windSystem = new WindSystem([trees]);
+const windSystem = new WindSystem([]);
 const puddleMat = new THREE.MeshStandardMaterial({
   color: 0x1b242c,
   roughness: 0.08,
