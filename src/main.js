@@ -9,21 +9,29 @@ document.getElementById('email-link').href = `mailto:${developmentStatus.contact
 document.querySelector('.contact-link').href =
   `mailto:${developmentStatus.contactEmail}?subject=Website%20launch`;
 
-const currentPhaseIndex = constructionPhases.findIndex(
-  phase => phase.id === developmentStatus.currentPhase
-);
-document.getElementById('development-phases').replaceChildren(
-  ...constructionPhases.map((phase, index) => {
-    const item = document.createElement('li');
-    item.textContent = phase.label;
-    if (index < currentPhaseIndex) item.className = 'done';
-    if (index === currentPhaseIndex) {
-      item.className = 'now';
+const phaseList = document.getElementById('development-phases');
+const phaseItems = constructionPhases.map(phase => {
+  const item = document.createElement('li');
+  item.textContent = phase.label;
+  return item;
+});
+phaseList.replaceChildren(...phaseItems);
+
+function renderConstructionProgress(phaseId, progress) {
+  const activeIndex = constructionPhases.findIndex(phase => phase.id === phaseId);
+  phaseItems.forEach((item, index) => {
+    item.classList.toggle('done', index < activeIndex);
+    item.classList.toggle('now', index === activeIndex);
+    item.removeAttribute('aria-current');
+    item.style.removeProperty('--phase-progress');
+    if (index === activeIndex) {
       item.setAttribute('aria-current', 'step');
+      item.style.setProperty('--phase-progress', `${Math.round(progress * 100)}%`);
     }
-    return item;
-  })
-);
+  });
+}
+
+renderConstructionProgress('planning', 0);
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const envController = new EnvironmentController({ config: environmentConfig });
@@ -116,7 +124,8 @@ document.addEventListener('fullscreenchange', () => {
   const { initializeScene } = await import('./scene.js');
   sceneControls = initializeScene(THREE, reduceMotion, {
     envController,
-    onTick: updateUi
+    onTick: updateUi,
+    onConstructionProgress: renderConstructionProgress
   });
   cameraSelect.addEventListener('change', () => sceneControls.setCameraMode(cameraSelect.value));
   viewSelect.addEventListener('change', () => sceneControls.setViewMode(viewSelect.value));

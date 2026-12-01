@@ -49,7 +49,7 @@ The construction animation now plays its early stages on page load:
 - **Foundation (next 8 seconds):** Survey lines give way to formwork and reinforcement; the concrete slab grows into place.
 - **Development:** The existing timber frame, scaffolding, and roof assemble in sequence.
 
-With reduced motion enabled, the scene skips the staged build and shows the completed development-stage structure. The page's progress tracker remains separate from this scene animation.
+With reduced motion enabled, the scene skips the staged build and shows the completed development-stage structure. The line tracker follows the same sequence: Planning and Foundation fill first, then Development fills as the frame assembles. Later milestones remain pending.
 
 ## Configuration
 

@@ -9,11 +9,17 @@ import {
   FOUNDATION_START_SECONDS,
   PLANNING_END_SECONDS,
   SLAB_START_SECONDS,
-  getConstructionPhase
+  getConstructionProgress
 } from './ConstructionTimeline.js';
 
 export function initializeScene(THREE, reduceMotion, options = {}) {
-const { clock, envController, onTick = () => {}, onQuality = () => {} } = options;
+const {
+  clock,
+  envController,
+  onTick = () => {},
+  onQuality = () => {},
+  onConstructionProgress = () => {}
+} = options;
 let randomSeed = 0x51a7a;
 const random = () => {
   randomSeed = (randomSeed * 1664525 + 1013904223) >>> 0;
@@ -921,7 +927,10 @@ function frame(now = performance.now()) {
   const t = elapsed;
   const sp = simulationRunning ? 1 : 0;
   const constructionTime = reduceMotion ? DEVELOPMENT_START_SECONDS : t;
-  const constructionStage = getConstructionPhase(constructionTime);
+  const constructionProgress = reduceMotion
+    ? { phase: 'development', progress: 1 }
+    : getConstructionProgress(t);
+  const constructionStage = constructionProgress.phase;
   planningLayout.visible = constructionStage === 'planning';
   foundationPrep.visible = constructionStage === 'foundation' && constructionTime < SLAB_START_SECONDS;
   clouds.position.x = Math.sin(t * .008) * .8;
@@ -1114,6 +1123,7 @@ function frame(now = performance.now()) {
     lastActivityInfo = siteActivityController.update(snapshot, dt);
   }
   if (now - uiUpdateAt >= 250) {
+    onConstructionProgress(constructionProgress.phase, constructionProgress.progress);
     onTick();
     uiUpdateAt = now;
   }

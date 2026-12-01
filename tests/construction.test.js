@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getConstructionPhase } from '../src/ConstructionTimeline.js';
+import { getConstructionPhase, getConstructionProgress } from '../src/ConstructionTimeline.js';
 
 test('construction sequence progresses from planning through foundation to development', () => {
   assert.equal(getConstructionPhase(0), 'planning');
@@ -8,4 +8,11 @@ test('construction sequence progresses from planning through foundation to devel
   assert.equal(getConstructionPhase(6), 'foundation');
   assert.equal(getConstructionPhase(13.99), 'foundation');
   assert.equal(getConstructionPhase(14), 'development');
+});
+
+test('construction progress fills the active phase and clamps at completion', () => {
+  assert.deepEqual(getConstructionProgress(3), { phase: 'planning', progress: 0.5 });
+  assert.deepEqual(getConstructionProgress(10), { phase: 'foundation', progress: 0.5 });
+  assert.deepEqual(getConstructionProgress(14), { phase: 'development', progress: 0 });
+  assert.deepEqual(getConstructionProgress(30), { phase: 'development', progress: 1 });
 });

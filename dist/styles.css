@@ -70,7 +70,7 @@
   .phases li.done{color:var(--muted)}
   .phases li.done::before{background:var(--ink)}
   .phases li.now{color:var(--ink);font-weight:500}
-  .phases li.now::before{background:linear-gradient(90deg,var(--accent) 0 60%,var(--faint) 60%)}
+  .phases li.now::before{background:linear-gradient(90deg,var(--accent) 0 var(--phase-progress,60%),var(--faint) var(--phase-progress,60%))}
 
   .contact-action{margin-top:30px;display:flex;align-items:center;gap:14px;max-width:440px;flex-wrap:wrap}
   .contact-link{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:var(--ink);color:#16120f;
