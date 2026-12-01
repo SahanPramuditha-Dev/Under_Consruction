@@ -95,11 +95,13 @@ Workers must remain distinct and task-specific by role. Crane hooks, cables, and
 
 Use one environment snapshot and one managed renderer loop. Resolve clock, weather, astronomy, site policy, lighting, and activity in a stable order before rendering. Each Three.js property should have one authoritative writer; in particular, fog and shadow eligibility must not be written by competing systems.
 
-Night must be genuinely dark, with readable architecture from restrained moonlight and artificial site lighting. Daylight glow must disappear when the sun is below the horizon. Clouds, wind, rain, fog, wet ground, and light response must follow available environmental state and transition smoothly.
+Night must be genuinely dark, with readable architecture from restrained moonlight, a navy sky, and warm directional site lighting. Daylight glow must disappear when the sun is below the horizon. Soft procedural clouds, wind-driven rain streaks, fog, wet ground, and light response must follow smoothed environmental state and transition smoothly.
+
+Seasonal decorations remain small, site-appropriate, and date-bounded. A single warm-lit tree may appear beside the site office from December 1 through December 26; it uses no additional dynamic lights or visitor controls and remains static under reduced motion.
 
 The building is the primary subject; the crane should remain recognizable where the viewport allows. Frame against the building and text-safe region rather than the entire terrain. Preserve the existing site composition and avoid excessive effects.
 
-The current overview uses aspect-aware framing with smoothed resize adjustment. The construction subject remains visible in the verified low-visibility rain case; further balancing of building and crane framing and more natural vegetation remain open items in [BUG_REGISTER.md](BUG_REGISTER.md).
+The overview uses aspect-aware framing with smoothed resize adjustment; the crane is deliberately secondary to the building and text-safe area. Rain is rendered as bounded line streaks rather than point sprites, and the same environment snapshot drives both rain and cloud motion. Overview, Aerial, Ground, Structural inspection, and a 390×844 mobile view have been sampled; Free orbit and additional mobile sizes remain to be verified in [BUG_REGISTER.md](BUG_REGISTER.md).
 
 ## 8. Interface and design system
 

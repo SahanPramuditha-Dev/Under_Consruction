@@ -3,6 +3,7 @@ import { CloudSystem } from './CloudSystem.js';
 import { RainSystem } from './RainSystem.js';
 import { WindSystem } from './WindSystem.js';
 import { AtmosphericSystem } from './AtmosphericSystem.js';
+import { isChristmasSeason } from './SeasonalDecorations.js';
 import {
   CraneActivityController,
   getSiteShift,
@@ -41,7 +42,7 @@ const sceneActivity = () => {
   const hour = snapshot?.hour ?? clock?.hour ?? 16.5;
   if (snapshot?.phase === 'Night' || clock?.isNight) return 'quiet hours · crew off shift';
   if (hour >= 17.5) return 'winding down for the evening';
-  if (weatherLevel > .75) return 'reduced activity · light rain';
+  if ((snapshot?.smoothed?.rainFactor ?? 0) > .75) return 'reduced activity · light rain';
   return `${currentWorkerTask} · ${currentSupervisorTask} · ${currentMaterialTask} · crane ${currentCraneTask}`;
 };
 
@@ -164,14 +165,7 @@ const stars = new THREE.Points(starGeometry, starMaterial);
 stars.visible = false;
 scene.add(stars);
 const clouds = new THREE.Group();
-const cloudMaterial = new THREE.MeshBasicMaterial({ color: 0xc3b9b1, transparent: true, opacity: .025, depthWrite: false });
-const cloudGeometry = new THREE.SphereGeometry(1, 12, 8);
-for (let i = 0; i < 9; i++) {
-  const cloud = new THREE.Mesh(cloudGeometry, cloudMaterial);
-  cloud.position.set(rnd(-86, 86), rnd(46, 68), rnd(-96, 96));
-  cloud.scale.set(rnd(7, 12), rnd(1.2, 2.2), rnd(4, 8));
-  clouds.add(cloud);
-}
+let cloudMaterial;
 scene.add(clouds);
 /* ------------------------------------------------------------------ */
 /*  Procedural textures                                                */
@@ -188,6 +182,52 @@ function makeTex(size, draw, rx = 1, ry = 1, srgb = true) {
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = maxAniso;
   return t;
+}
+const cloudTexture = makeTex(256, g => {
+  const puffs = [
+    [35, 83, 34, 30], [73, 63, 43, 38], [115, 77, 47, 34],
+    [160, 62, 42, 38], [199, 82, 38, 29], [128, 99, 67, 25]
+  ];
+  g.save();
+  g.translate(128, 78);
+  g.scale(1, .34);
+  const base = g.createRadialGradient(0, 0, 18, 0, 0, 142);
+  base.addColorStop(0, 'rgba(255,255,255,.2)');
+  base.addColorStop(.58, 'rgba(255,255,255,.12)');
+  base.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = base;
+  g.beginPath();
+  g.arc(0, 0, 142, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+  puffs.forEach(([x, y, width, height]) => {
+    g.save();
+    g.translate(x, y);
+    g.scale(1, height / width);
+    const gradient = g.createRadialGradient(0, 0, width * .12, 0, 0, width);
+    gradient.addColorStop(0, 'rgba(255,255,255,.55)');
+    gradient.addColorStop(.58, 'rgba(255,255,255,.28)');
+    gradient.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gradient;
+    g.beginPath();
+    g.arc(0, 0, width, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  });
+}, 1, 1, false);
+cloudMaterial = new THREE.SpriteMaterial({
+  map: cloudTexture,
+  color: 0xbfcbd5,
+  transparent: true,
+  opacity: .08,
+  depthWrite: false,
+  fog: false
+});
+for (let i = 0; i < 7; i++) {
+  const cloud = new THREE.Sprite(cloudMaterial);
+  cloud.position.set(rnd(-86, 86), rnd(46, 68), rnd(-96, 96));
+  cloud.scale.set(rnd(42, 64) * (i % 2 ? -1 : 1), rnd(9, 16), 1);
+  clouds.add(cloud);
 }
 function speckle(g, s, n, colors, min, max, aMin = .05, aMax = .35) {
   for (let i = 0; i < n; i++) {
@@ -360,22 +400,6 @@ const dirt = new THREE.Mesh(new THREE.CircleGeometry(24, 64),
   new THREE.MeshStandardMaterial({ map: dirtTex, alphaMap: dirtAlpha, transparent: true, roughness: 1, depthWrite: false }));
 dirt.rotation.x = -Math.PI / 2; dirt.position.y = 0.01; dirt.receiveShadow = true;
 scene.add(dirt);
-let weatherLevel = 0, weatherTarget = 0, weatherMode = 'clear';
-const rainCount = 180;
-const rainPositions = new Float32Array(rainCount * 3);
-for (let i = 0; i < rainCount; i++) {
-  rainPositions[i * 3] = rnd(-18, 18);
-  rainPositions[i * 3 + 1] = rnd(1, 18);
-  rainPositions[i * 3 + 2] = rnd(-14, 14);
-}
-const rainGeometry = new THREE.BufferGeometry();
-rainGeometry.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
-const rain = new THREE.Points(rainGeometry, new THREE.PointsMaterial({
-  color: 0xb9c7d8, size: .035, transparent: true, opacity: .48, depthWrite: false
-}));
-rain.visible = false;
-scene.add(rain);
-
 /* Distant tropical canopy clusters use shared geometry and instancing. */
 const trunkGeo = new THREE.CylinderGeometry(.12, .16, 1, 5);
 const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3828, roughness: 1 });
@@ -672,7 +696,7 @@ function lattice(w, h, step) {
 const swap = (segs, sign) => segs.map(s => s.map(p => V(sign * p.y, p.x, p.z)));
 
 const MAST = 19;
-const crane = new THREE.Group(); crane.position.set(11, 0, -8); scene.add(crane);
+const crane = new THREE.Group(); crane.position.set(4, 0, -8); crane.scale.setScalar(.56); scene.add(crane);
 box(3, .5, 3, concrete, 0, .25, 0, crane);
 [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([x, z]) => box(.9, .6, .9, concrete, x * 1.05, .8, z * 1.05, crane));
 const mast = lattice(1.3, MAST, 1.3);
@@ -971,9 +995,115 @@ silhouetteHead.position.y = .22;
 officeSilhouette.add(silhouetteBody, silhouetteHead);
 officeSilhouette.visible = false;
 office.add(officeSilhouette);
+
+const christmasTree = new THREE.Group();
+christmasTree.position.set(-13.6, 0, 3.4);
+christmasTree.visible = false;
+props.add(christmasTree);
+const christmasTrunk = new THREE.Mesh(
+  new THREE.CylinderGeometry(.13, .17, .55, 8),
+  new THREE.MeshStandardMaterial({ color: 0x68472c, roughness: .95 })
+);
+christmasTrunk.position.y = .275;
+christmasTrunk.castShadow = true;
+christmasTree.add(christmasTrunk);
+const christmasFoliageGeometry = new THREE.ConeGeometry(1, 1, 12);
+const christmasFoliageLayers = [
+  { radius: .92, height: 1.7, base: .35, color: 0x173b2c },
+  { radius: .72, height: 1.45, base: 1.15, color: 0x204832 },
+  { radius: .5, height: 1.25, base: 2.0, color: 0x2a5539 }
+];
+christmasFoliageLayers.forEach(({ radius, height, base, color }) => {
+  const foliage = new THREE.Mesh(
+    christmasFoliageGeometry,
+    new THREE.MeshStandardMaterial({ color, emissive: 0x07190d, emissiveIntensity: .45, roughness: .88 })
+  );
+  foliage.position.y = base + height / 2;
+  foliage.scale.set(radius, height, radius);
+  foliage.castShadow = true;
+  christmasTree.add(foliage);
+});
+const christmasTreeRadiusAt = y => Math.max(0, ...christmasFoliageLayers.map(layer =>
+  y >= layer.base && y <= layer.base + layer.height
+    ? layer.radius * (1 - (y - layer.base) / layer.height)
+    : 0
+));
+const christmasLightMaterial = new THREE.MeshStandardMaterial({
+  color: 0xffe6be,
+  emissive: 0xffbb60,
+  emissiveIntensity: 2.2,
+  roughness: .3
+});
+const christmasLightGeometry = new THREE.SphereGeometry(.065, 8, 6);
+const christmasLightCount = 21;
+const christmasLights = new THREE.InstancedMesh(
+  christmasLightGeometry,
+  christmasLightMaterial,
+  christmasLightCount
+);
+const christmasLightTransform = new THREE.Object3D();
+const christmasLightPoints = [];
+for (let index = 0; index < christmasLightCount; index++) {
+  const progress = index / (christmasLightCount - 1);
+  const y = .55 + progress * 2.45;
+  const radius = christmasTreeRadiusAt(y) + .025;
+  const angle = progress * Math.PI * 6;
+  const x = Math.sin(angle) * radius;
+  const z = Math.cos(angle) * radius;
+  christmasLightTransform.position.set(x, y, z);
+  christmasLightTransform.updateMatrix();
+  christmasLights.setMatrixAt(index, christmasLightTransform.matrix);
+  christmasLightPoints.push(V(x, y, z));
+}
+christmasLights.instanceMatrix.needsUpdate = true;
+christmasTree.add(christmasLights);
+const christmasString = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints(christmasLightPoints),
+  new THREE.LineBasicMaterial({ color: 0xd7b26a, transparent: true, opacity: .62 })
+);
+christmasTree.add(christmasString);
+const christmasOrnamentGeometry = new THREE.SphereGeometry(.09, 8, 6);
+const christmasOrnaments = [
+  { y: .9, angle: .5, color: 0xa82e26 },
+  { y: 1.25, angle: 2.5, color: 0xd2a13c },
+  { y: 1.65, angle: 4.5, color: 0xa82e26 },
+  { y: 2.0, angle: 1.5, color: 0xd2a13c },
+  { y: 2.32, angle: 3.5, color: 0xa82e26 },
+  { y: 2.58, angle: 5.3, color: 0xd2a13c }
+];
+christmasOrnaments.forEach(({ y, angle, color }) => {
+  const radius = Math.max(.02, christmasTreeRadiusAt(y) - .025);
+  const ornament = new THREE.Mesh(
+    christmasOrnamentGeometry,
+    new THREE.MeshStandardMaterial({ color, metalness: .28, roughness: .38 })
+  );
+  ornament.position.set(Math.sin(angle) * radius, y, Math.cos(angle) * radius);
+  christmasTree.add(ornament);
+});
+const christmasStar = new THREE.Mesh(
+  new THREE.OctahedronGeometry(.17),
+  new THREE.MeshStandardMaterial({
+    color: 0xffd36b,
+    emissive: 0xffb52e,
+    emissiveIntensity: 1.2,
+    metalness: .35,
+    roughness: .32
+  })
+);
+christmasStar.position.y = 3.35;
+christmasTree.add(christmasStar);
+const updateChristmasTree = (snapshot, time, nightMix) => {
+  const inSeason = isChristmasSeason(snapshot?.formattedDate);
+  christmasTree.visible = inSeason;
+  if (inSeason) {
+    const shimmer = reduceMotion ? 0 : Math.sin(time * .55) * .08;
+    christmasLightMaterial.emissiveIntensity = 1.35 + nightMix * .65 + shimmer;
+  }
+};
+
 const officeLight = new THREE.PointLight(0xffc98d, 0, 14, 2);
 officeLight.position.set(-14, 2.1, .2);
-siteSpots.push({ light: officeLight, intensity: 5 });
+siteSpots.push({ light: officeLight, intensity: 6 });
 scene.add(officeLight);
 
 // temporary fencing
@@ -1041,7 +1171,7 @@ fence(-17, -12, 17, -12); fence(-17, -12, -17, 9);
   const spotSecondary = new THREE.SpotLight(0xffeccc, 0, 30, .58, .75, 1.6);
   spotSecondary.position.set(-4.1, 4.6, 8.5);
   spotSecondary.target.position.set(4, 1.5, -1);
-  siteSpots.push({ light: spot, intensity: 80 }, { light: spotSecondary, intensity: 55 });
+  siteSpots.push({ light: spot, intensity: 100 }, { light: spotSecondary, intensity: 70 });
   scene.add(spot, spot.target, spotSecondary, spotSecondary.target);
 }
 
@@ -1181,7 +1311,7 @@ let portrait = false, radius = 42, radiusTarget = 42, cameraFramed = false;
 const sceneSafeSpan = aspect => {
   const progress = Math.max(0, Math.min(1, (aspect - 1.15) / .25));
   const eased = progress * progress * (3 - 2 * progress);
-  return 35.5 + eased * 22.5;
+  return 34 + eased * 16;
 };
 function resize() {
   const w = innerWidth, h = innerHeight, aspect = w / h;
@@ -1193,7 +1323,7 @@ function resize() {
   const halfFovTangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const viewDistance = Math.max(
     sceneSafeSpan(aspect) / (2 * aspect * halfFovTangent),
-    31 / (2 * halfFovTangent)
+    29.5 / (2 * halfFovTangent)
   );
   radiusTarget = Math.sqrt(Math.max(1, viewDistance * viewDistance - 12 * 12));
   if (!cameraFramed) radius = radiusTarget;
@@ -1214,11 +1344,11 @@ const smoothBetween = (a, b, value) => {
 const blend = (a, b, amount) => a + (b - a) * amount;
 
 const cameraModes = {
-  ground: { position: V(16, 8, 20), target: V(0, 4.3, 0) },
+  ground: { position: V(12, 10, 26), target: V(1, 5, 0) },
   aerial: { position: V(8, 27, 34), target: V(2, 7.5, 0) },
   detail: { position: V(15, 9, 16), target: V(0, 4.2, 0) }
 };
-const overviewTarget = V(.5, 8.5, 0);
+const overviewTarget = V(.5, 7.8, 0);
 const overviewPosition = V(0, 0, 0);
 const blueprintMaterials = [];
 let currentWorkerTask = 'reviewing the plans';
@@ -1229,7 +1359,7 @@ const grid = new THREE.GridHelper(16, 16, 0x4c9bd4, 0x285276);
 grid.position.y = .025;
 grid.visible = false;
 scene.add(grid);
-const sceneRoots = [sky, moon, grass, dirt, trees, trunks, grassClumps, house, scaff, crane, props, worker, ...extraWorkers.map(record => record.group), rain, clouds, moonlight, stars, nightAtmosphere, planningLayout, foundationPrep];
+const sceneRoots = [sky, moon, grass, dirt, trees, trunks, grassClumps, house, scaff, crane, props, worker, ...extraWorkers.map(record => record.group), clouds, moonlight, stars, nightAtmosphere, planningLayout, foundationPrep];
 function setSceneView(mode) {
   if (!['construction', 'blueprint', 'structure'].includes(mode)) return;
   if (viewMode === 'blueprint') {
@@ -1263,10 +1393,11 @@ function setSceneView(mode) {
       object.material = Array.isArray(original) ? wireMaterials : wireMaterials[0];
     });
   } else if (mode === 'structure') {
-    [grass, dirt, trees, trunks, grassClumps, crane, props, worker, rain, clouds, moon, moonlight, stars, nightAtmosphere, planningLayout, foundationPrep].forEach(root => { root.visible = false; });
+    [grass, dirt, trees, trunks, grassClumps, crane, props, worker, clouds, moon, moonlight, stars, nightAtmosphere, planningLayout, foundationPrep].forEach(root => { root.visible = false; });
     extraWorkers.forEach(record => { record.group.visible = false; });
   }
   nightAtmosphere.visible = environmentalEffectsEnabled && mode === 'construction';
+  rainSystem.setEnabled(environmentalEffectsEnabled && mode === 'construction');
 }
 const qualitySettings = {
   low: { pixelRatio: 1, size: 512 },
@@ -1324,7 +1455,8 @@ function frame(now = performance.now()) {
       environmentSnapshot = lastEnvironmentSnapshot ?? envController.getSnapshot();
     }
     dayNightSystem.update(environmentSnapshot, environmentDelta, viewMode === 'construction');
-    cloudSystem.update(environmentSnapshot, animationDelta);
+    updateChristmasTree(environmentSnapshot, elapsed, dayNightSystem.nightMix);
+    cloudSystem.update(environmentSnapshot, animationDelta, dayNightSystem.nightMix);
     rainSystem.update(environmentSnapshot, animationDelta);
     windSystem.update(environmentSnapshot, animationDelta);
     atmosphericSystem.update(environmentSnapshot, animationDelta);
@@ -1350,7 +1482,6 @@ function frame(now = performance.now()) {
   if (constructionClockRunning && constructionWorkEligible) {
     constructionElapsed += delta * constructionAdvanceFactor;
   }
-  weatherLevel += (weatherTarget - weatherLevel) * Math.min(environmentDelta * .3, 1);
   const t = elapsed;
   const sp = simulationRunning ? 1 : 0;
   const rainFactor = environmentSnapshot?.smoothed?.rainFactor ?? 0;
@@ -1617,22 +1748,6 @@ function frame(now = performance.now()) {
     }
   });
 
-  if (weatherMode === 'light-rain' && !isNight) {
-    rain.visible = true;
-    for (let i = 0; i < rainCount; i++) {
-      const yIndex = i * 3 + 1;
-      rainPositions[yIndex] -= delta * 9;
-      if (rainPositions[yIndex] < 0) {
-        rainPositions[yIndex] = rnd(10, 18);
-        rainPositions[i * 3] = rnd(-18, 18);
-        rainPositions[i * 3 + 2] = rnd(-14, 14);
-      }
-    }
-    rainGeometry.attributes.position.needsUpdate = true;
-  } else {
-    rain.visible = false;
-  }
-
   if (cameraMode === 'overview') {
     const cameraBlend = cameraFramed && !reduceMotion ? 1 - Math.exp(-delta * 3.2) : 1;
     radius += (radiusTarget - radius) * cameraBlend;
@@ -1749,7 +1864,7 @@ const setDynamicShadows = enabled => {
 const setEnvironmentalEffects = enabled => {
   environmentalEffectsEnabled = Boolean(enabled);
   cloudSystem.setEnabled(environmentalEffectsEnabled);
-  rainSystem.setEnabled(environmentalEffectsEnabled);
+  rainSystem.setEnabled(environmentalEffectsEnabled && viewMode === 'construction');
   windSystem.setEnabled(environmentalEffectsEnabled);
   atmosphericSystem.setEnabled(environmentalEffectsEnabled);
   nightAtmosphere.visible = environmentalEffectsEnabled && viewMode === 'construction';
@@ -1760,11 +1875,10 @@ const setAmbientCameraMovement = enabled => {
   renderNow();
 };
 const setWeather = mode => {
-  const targets = { clear: 0, 'partly-cloudy': .3, overcast: .72, 'light-rain': 1 };
-  if (!(mode in targets)) return;
-  weatherMode = mode;
-  weatherTarget = targets[mode];
-  if (reduceMotion) weatherLevel = weatherTarget;
+  const presets = { clear: 'clear', 'partly-cloudy': 'cloudy', overcast: 'overcast', 'light-rain': 'rain' };
+  if (!(mode in presets) || !envController) return;
+  envController.setSandboxWeather(presets[mode]);
+  envController.setMode('SANDBOX');
   renderNow();
 };
 const setView = mode => {
@@ -1776,8 +1890,7 @@ const resetScene = () => {
   if (reduceMotion && clock) clock.paused = true;
   craneActivityController.reset();
   cameraMode = 'overview';
-  weatherMode = 'clear';
-  weatherLevel = weatherTarget = 0;
+  if (envController?.mode === 'SANDBOX') envController.setSandboxWeather('clear');
   camera.position.set(0, 8, 30);
   target.copy(overviewTarget);
   setSceneView('construction');
@@ -1891,7 +2004,8 @@ if (envController) {
   lastEnvironmentSnapshot = envController.getSnapshot();
   lastActivityInfo = siteActivityController.update(lastEnvironmentSnapshot, 0);
   dayNightSystem.update(lastEnvironmentSnapshot, 0, viewMode === 'construction');
-  cloudSystem.update(lastEnvironmentSnapshot, 0);
+  updateChristmasTree(lastEnvironmentSnapshot, elapsed, dayNightSystem.nightMix);
+  cloudSystem.update(lastEnvironmentSnapshot, 0, dayNightSystem.nightMix);
   rainSystem.update(lastEnvironmentSnapshot, 0);
   atmosphericSystem.update(lastEnvironmentSnapshot, 0);
 }

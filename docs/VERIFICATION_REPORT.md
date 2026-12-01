@@ -105,3 +105,20 @@ These are open acceptance checks, not inferred passes. See [TEST_MATRIX.md](TEST
 - Reduced-motion browser behavior, tablet sizes, narrow desktop, zoom, fullscreen, focus traversal through every control, and contact validation/error/retry states in the browser.
 - FPS/frame-time, memory/resource stability, low-power hardware, and production hosting behavior.
 - Production Turnstile keys, Worker routing/deployment, and live email delivery. No deployment, push, or real email delivery occurred.
+
+## Phase 07 — composition, night lighting, and atmospheric refinement
+
+- Tightened aspect-aware overview framing, lowered its target, and reduced/repositioned the crane so it frames the building without dominating the text-safe area. Ground framing was adjusted to keep the building and crane readable together.
+- Increased restrained cool night fill and moonlight, warmed site-office/floodlight illumination, and shifted the night sky toward navy without adding shadow-casting lights.
+- Replaced hard sphere clouds with shared soft procedural sprite clouds and square rain points with bounded wind-driven line streaks. Removed duplicate scene-local weather state; the retained scene weather control maps to the sandbox environment presets.
+- `npm test`: 50 passed, 0 failed. `npm run build`: passed and regenerated `dist/`. `git diff --check`: passed (Git emitted only existing LF→CRLF working-copy warnings).
+- Local production build was sampled at 1440×900 and 390×844, including clear midnight, rainy midnight, and rainy Live nighttime. The canvas reached `ready`; the building remained readable under warm site lighting, rain appeared as fine streaks, and the 390×844 settings panel stayed within the viewport.
+- Overview, Aerial, Ground, and Structural inspection presets were sampled. Ground framing was adjusted after observing crane clipping. This is a focused visual check, not a long-duration soak or performance measurement.
+- Sunrise/daylight transition, Free orbit, long-running performance/resource stability, and all weather-transition combinations remain unverified. No push or deployment was performed.
+
+## Phase 08 — seasonal Christmas tree
+
+- Added one approximately 3.5 m evergreen beside the site office, with restrained warm lights, a small topper, and a few red/gold ornaments. It appears only December 1–26 according to the environment's Colombo-local date.
+- The lights reuse the existing render loop, add no dynamic light sources or visitor controls, and remain static when reduced motion is enabled.
+- Date-boundary tests cover the start/end dates and invalid values. The December 2 Live browser build reached `ready` and showed the tree beside the office without obscuring the hero or building.
+- `npm test`: 52 passed, 0 failed. `npm run build`: passed and regenerated `dist/`. No push or deployment was performed.

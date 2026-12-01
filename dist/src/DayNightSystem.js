@@ -59,13 +59,13 @@ export class DayNightSystem {
     const moonAboveHorizon = clamp01((moonDir.y + 0.06) / 0.18);
     this.moon.visible = celestialVisible && moonDir.y > -0.05;
     this.moonlight.intensity =
-      this.nightMix * moonAboveHorizon * (0.02 + moonIllum * 0.24) * (1 - overcast * 0.7);
+      this.nightMix * moonAboveHorizon * (0.03 + moonIllum * 0.29) * (1 - overcast * 0.7);
     if (this.stars?.material) {
       this.stars.material.opacity = clamp01(this.nightMix * (1 - overcast * 0.9) * 0.85);
       this.stars.visible = celestialVisible && this.stars.material.opacity > 0.02;
     }
 
-    this.hemisphere.intensity = Math.max(0.04, 0.1 + dayFactor * 0.85 - overcast * 0.12);
+    this.hemisphere.intensity = Math.max(0.12, 0.2 + dayFactor * 0.78 - overcast * 0.08);
     this.hemisphere.color.lerpColors(this.nightSkyColor, this.daySkyColor, dayFactor);
     this.hemisphere.color.lerp(this.overcastSkyColor, overcast * 0.25);
     this.hemisphere.groundColor.lerpColors(this.nightGroundColor, this.dayGroundColor, dayFactor);
@@ -77,24 +77,24 @@ export class DayNightSystem {
       const horizon = this.skyUniforms.horizon.value;
       const ground = this.skyUniforms.ground.value;
       top.setRGB(
-        0.012 + dayFactor * 0.22 + overcast * 0.02,
-        0.018 + dayFactor * 0.34 + overcast * 0.025,
-        0.04 + dayFactor * 0.58 + overcast * 0.04
+        0.018 + dayFactor * 0.22 + overcast * 0.02,
+        0.03 + dayFactor * 0.34 + overcast * 0.025,
+        0.075 + dayFactor * 0.58 + overcast * 0.04
       );
       mid.setRGB(
-        0.018 + dayFactor * 0.35 + golden * 0.2 + overcast * 0.04,
-        0.025 + dayFactor * 0.39 + golden * 0.06 + overcast * 0.04,
-        0.055 + dayFactor * 0.51 - golden * 0.08 + overcast * 0.05
+        0.023 + dayFactor * 0.35 + golden * 0.2 + overcast * 0.04,
+        0.035 + dayFactor * 0.39 + golden * 0.06 + overcast * 0.04,
+        0.075 + dayFactor * 0.51 - golden * 0.08 + overcast * 0.05
       );
       horizon.setRGB(
-        0.009 + dayFactor * 0.58 + golden * 0.2 + overcast * 0.04,
-        0.012 + dayFactor * 0.5 + golden * 0.05 + overcast * 0.04,
-        0.025 + dayFactor * 0.45 - golden * 0.12 + overcast * 0.045
+        0.015 + dayFactor * 0.58 + golden * 0.2 + overcast * 0.04,
+        0.022 + dayFactor * 0.5 + golden * 0.05 + overcast * 0.04,
+        0.05 + dayFactor * 0.45 - golden * 0.12 + overcast * 0.045
       );
       ground.setRGB(
-        0.006 + dayFactor * 0.2 + overcast * 0.025,
-        0.009 + dayFactor * 0.17 + overcast * 0.02,
-        0.016 + dayFactor * 0.12 + overcast * 0.025
+        0.012 + dayFactor * 0.2 + overcast * 0.025,
+        0.018 + dayFactor * 0.17 + overcast * 0.02,
+        0.035 + dayFactor * 0.12 + overcast * 0.025
       );
       this.skyUniforms.sunDir.value.set(sunDir.x, sunDir.y, sunDir.z);
       if (this.scene?.fog) {
