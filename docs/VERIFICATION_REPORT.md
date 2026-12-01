@@ -122,3 +122,16 @@ These are open acceptance checks, not inferred passes. See [TEST_MATRIX.md](TEST
 - The lights reuse the existing render loop, add no dynamic light sources or visitor controls, and remain static when reduced motion is enabled.
 - Date-boundary tests cover the start/end dates and invalid values. The December 2 Live browser build reached `ready` and showed the tree beside the office without obscuring the hero or building.
 - `npm test`: 52 passed, 0 failed. `npm run build`: passed and regenerated `dist/`. No push or deployment was performed.
+
+## Phase 09 — hero text motion
+
+- Added a brief, one-time staggered reveal for the headline words, followed by the supporting copy and milestones. It does not loop or interfere with the scene animation.
+- The heading retains one accessible name; its animated visual word spans are hidden from assistive technology. Reduced-motion mode shows every word immediately without animation.
+- Browser verification at 1440×900 and 390×844 confirmed the word reveal settles, the accessible heading is present, and mobile has no horizontal overflow. Reduced-motion verification confirmed all words are immediately visible with animation disabled.
+- `npm test`: 52 passed, 0 failed. `npm run build`: passed and regenerated `dist/`. No push or deployment was performed.
+
+## Phase 10 — milestone progress motion
+
+- The line draws once to the configured current milestone; completed nodes and checkmarks appear in sequence, while the current node keeps a restrained pulse. The bar remains phase-based and does not invent a numeric completion percentage.
+- Browser verification at 1440×900 confirmed the fill settles at the Development phase and completed markers remain visible. Reduced-motion emulation showed the settled line and markers immediately with animations disabled.
+- `npm test`: 52 passed, 0 failed. `npm run build`: passed and regenerated `dist/`. No push or deployment was performed.

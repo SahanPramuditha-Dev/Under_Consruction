@@ -109,6 +109,8 @@ Use the existing charcoal/graphite surfaces, warm ivory text, restrained amber a
 
 Desktop composition should approach 40% readable content and 60% scene focal area. Portrait layouts may put the scene above the hero. All controls need accessible names, keyboard operation, visible focus, suitable touch targets, and reduced-motion behavior. Overlays must have consistent dismissal and focus-restoration rules.
 
+Hero copy uses a brief, one-time staggered word reveal followed by the supporting text. The milestone line draws only to the configured current phase, completed markers appear sequentially, and the current marker breathes gently; never imply numeric or automatic progress. Reduced-motion mode presents settled text and milestone states immediately.
+
 Do not expose nonfunctional controls, extra dashboards, audio, performance panels, or unrelated features.
 
 ## 9. Contact integration

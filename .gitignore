@@ -5,3 +5,7 @@
 .dev.vars.*
 !.dev.vars.example
 node_modules/
+
+# Tests are kept locally, not picked up as new repository files.
+/tests/
+*.test.js
