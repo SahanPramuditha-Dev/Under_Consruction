@@ -60,24 +60,24 @@ export class DayNightSystem {
       const horizon = this.skyUniforms.horizon.value;
 
       top.setRGB(
-        0.04 + dayFactor * 0.18 + overcast * 0.15,
-        0.06 + dayFactor * 0.32 + overcast * 0.15,
-        0.12 + dayFactor * 0.55 + overcast * 0.12
+        0.02 + dayFactor * 0.20 + overcast * 0.14,
+        0.03 + dayFactor * 0.35 + overcast * 0.14,
+        0.07 + dayFactor * 0.60 + overcast * 0.12
       );
       mid.setRGB(
-        0.08 + dayFactor * 0.42 + golden * 0.22 + overcast * 0.12,
-        0.10 + dayFactor * 0.46 + golden * 0.06 + overcast * 0.12,
-        0.18 + dayFactor * 0.52 - golden * 0.12 + overcast * 0.12
+        0.03 + dayFactor * 0.45 + golden * 0.22 + overcast * 0.12,
+        0.05 + dayFactor * 0.49 + golden * 0.06 + overcast * 0.12,
+        0.10 + dayFactor * 0.56 - golden * 0.12 + overcast * 0.12
       );
       horizon.setRGB(
-        0.12 + dayFactor * 0.60 + golden * 0.25,
-        0.12 + dayFactor * 0.56 + golden * 0.05,
-        0.16 + dayFactor * 0.50 - golden * 0.18
+        0.04 + dayFactor * 0.65 + golden * 0.25,
+        0.05 + dayFactor * 0.60 + golden * 0.05,
+        0.09 + dayFactor * 0.55 - golden * 0.18
       );
     }
 
     // Nighttime floodlights & office light
-    const floodIntensity = this.nightMix > 0.35 ? (this.nightMix - 0.35) * 4.5 : 0;
+    const floodIntensity = this.nightMix > 0.35 ? (this.nightMix - 0.35) * 6.5 : 0;
     for (const light of this.floodlights) {
       light.intensity = floodIntensity;
     }

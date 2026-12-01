@@ -23,7 +23,7 @@ export const environmentConfig = {
   weather: {
     endpoint: 'https://api.open-meteo.com/v1/forecast',
     openWeatherEndpoint: 'https://api.openweathermap.org/data/2.5/weather',
-    openWeatherApiKey: null,
+    openWeatherApiKey: globalThis.__ENV__?.OPENWEATHER_API_KEY ?? null,
     refreshIntervalMs: 15 * 60 * 1000,
     timeoutMs: 8000,
     maxRetries: 3,

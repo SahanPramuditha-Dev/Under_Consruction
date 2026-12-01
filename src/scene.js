@@ -1138,12 +1138,12 @@ const dayNightSystem = new DayNightSystem(THREE, {
   hemisphere,
   skyUniforms: sky.material.uniforms,
   stars,
-  floodlights: [],
+  floodlights: typeof spot !== 'undefined' ? [spot] : [],
   officeLight
 });
 const cloudSystem = new CloudSystem(clouds, cloudMaterial);
 const rainSystem = new RainSystem(THREE, scene, { isLowPower: isLowPowerDevice });
-const windSystem = new WindSystem([]);
+const windSystem = new WindSystem([trees]);
 const atmosphericSystem = new AtmosphericSystem(scene, { sun, groundMaterial, puddles: [] });
 const siteActivityController = new SiteActivityController();
 let lastActivityInfo = { factor: 1, state: 'active', label: 'Normal daytime construction' };

@@ -127,3 +127,7 @@
 .env-telemetry div{display:flex;justify-content:space-between;gap:8px}
 .env-telemetry dt{color:var(--text-secondary)}
 .env-telemetry dd{margin:0;color:var(--text-primary);text-align:right}
+
+/* Live environmental badge & stronger left scrim */
+.scrim{background:linear-gradient(90deg,rgba(16,17,16,.86) 0%,rgba(16,17,16,.52) 45%,rgba(16,17,16,.12) 100%)}
+.live-badge{margin-left:auto;margin-right:10px;padding:6px 10px;border-radius:999px;background:rgba(25,27,25,.75);border:1px solid var(--border);font-size:11px;letter-spacing:.03em;color:var(--text-secondary);white-space:nowrap}

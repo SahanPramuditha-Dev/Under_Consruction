@@ -31,6 +31,7 @@ if (reduceMotion) envController.setPaused(true);
 
 const ui = {
   status: document.getElementById('sim-status'),
+  liveBadge: document.getElementById('live-badge'),
   activity: document.getElementById('site-activity'),
   day: document.getElementById('sim-day'),
   time: document.getElementById('sim-time'),
@@ -66,6 +67,11 @@ function updateUi() {
   ui.day.textContent = snap.mode === 'LIVE'
     ? `Colombo · ${snap.formattedDate}`
     : `Simulated day ${String(snap.day).padStart(2, '0')}`;
+  if (ui.liveBadge) {
+    ui.liveBadge.textContent = snap.mode === 'LIVE'
+      ? `LIVE · Colombo · ${snap.formattedTime}`
+      : `${snap.mode} · ${snap.formattedTime}`;
+  }
   envStatus.render(snap, activity);
 }
 
