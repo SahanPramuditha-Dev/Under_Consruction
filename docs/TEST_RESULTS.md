@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | `npm test` | Pass — 48 tests, 0 failures | Includes daytime construction-assembly gating and mocked Worker/Siteverify/Email tests |
 | `npm run build` | Pass | Regenerated `dist/` from source |
+| Root URL | Pass locally at 390×844 | Landing page loads directly at `/`; five milestones and contact dialog render, scene is ready, no page errors. |
 | Browser | Pass, focused live-night observation at 390×844 | No regular construction activity was visible; the crane hook was retracted and the milestone labels fit within the mobile viewport. Page errors: none. This was a short visual check, not an animation soak. |
 | Wrangler deployment dry-run | Pass in the preceding implementation task | Configuration validation only; no deploy |
 | Cloudflare Pages production | Pass after push to `main` | Live landing page returned HTTP 200 with the new milestone and scene assets. |

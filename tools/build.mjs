@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = join(root, 'dist');
-const sourcePage = readFileSync(join(root, 'under contruction.html'), 'utf8');
+const sourcePage = readFileSync(join(root, 'index.html'), 'utf8');
 const publicConfigPattern = /globalThis\.__PUBLIC_CONFIG__ = \{\s*contactEndpoint: '\/api\/contact',\s*turnstileSiteKey: ''\s*\};/;
 const contactEndpoint = process.env.PUBLIC_CONTACT_ENDPOINT ?? '/api/contact';
 const turnstileSiteKey = process.env.PUBLIC_TURNSTILE_SITE_KEY ?? '';

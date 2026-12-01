@@ -58,9 +58,15 @@ These are open acceptance checks, not inferred passes. See [TEST_MATRIX.md](TEST
 ## Phase 05 — GitHub and Pages release
 
 - Commit `dc682fb` was pushed to `main`; the local worktree is clean and synchronized with `origin/main`.
-- Cloudflare Pages completed its automatic deployment. The live landing page at [sahanpramuditha.com](https://sahanpramuditha.com/under%20contruction.html) returned HTTP 200 and contains the contact dialog and current site UI. Live CSS includes the milestone completion checkmarks, and the live scene source includes the parked-crane pose.
+- Cloudflare Pages completed its automatic deployment. The live landing page at [sahanpramuditha.com](https://sahanpramuditha.com/) returned HTTP 200 and contains the contact dialog and current site UI. Live CSS includes the milestone completion checkmarks, and the live scene source includes the parked-crane pose.
 - Production contact configuration remains incomplete: the published build has an empty Turnstile public key. The form cannot complete Turnstile verification until the owner sets `PUBLIC_TURNSTILE_SITE_KEY` in Cloudflare Pages and triggers a new build.
 - As requested, the contact Worker was not deployed. No real email was sent.
+
+## Phase 06 — canonical root URL
+
+- Moved the maintained landing page into the root `index.html`; the legacy filename containing a space is removed.
+- Updated the build to generate `dist/index.html` from the canonical root page and changed the entrypoint regression test to reject redirect-based routing.
+- `npm test` passes (48 tests), `npm run build` succeeds, and a 390×844 browser check loads the page at `/` without changing the URL. Production rollout is pending this fix's push.
 
 ## Phase 02 — composition and interaction refinement (in progress)
 

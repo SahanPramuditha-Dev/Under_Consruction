@@ -21,7 +21,7 @@ The audit corrected three source-of-truth/state-reporting issues and one wrap-up
 
 ## Changes made
 
-- Replaced the stale root `index.html` copy with a redirect to the maintained `under contruction.html` source page. The build continues to copy that source to `dist/index.html`.
+- Made root `index.html` the canonical landing-page source and build input, removing the redirect to the space-containing legacy filename. The build injects public contact configuration into its generated `dist/index.html`.
 - Removed unused `src/simulation.js` and `src/construction.js`. Runtime clock behavior is owned by `EnvironmentController`/`SimulationClock`; construction progression is owned by `ConstructionTimeline.js` and `scene.js`.
 - Changed incomplete weather normalization to return `Unavailable`/`unknown` when the provider supplies no condition, precipitation, or cloud-cover information.
 - Shared the active-work shift predicate between worker, crane, and load visibility so carried materials are not hidden as wrap-up begins.
@@ -33,7 +33,7 @@ The VS Code preview displayed the current page and tabbed settings at a reported
 
 In the observed frame, the building extends below the viewport and the crane reaches beyond the right edge. The background trees also appear as repeated cone-shaped silhouettes rather than tropical layered foliage. These are tracked as open visual issues in `BUG_TRACKER.md`.
 
-The local server was serving the built `dist/` directory: `/` and `/index.html` returned HTTP 200 with the current page; the source-only `/under%20contruction.html` path was not part of that build. The repository-root redirect is covered by a Node regression test.
+The local server serves the built `dist/` directory. Both the source root page and generated `/` now directly serve the landing page without redirecting to a filename containing spaces; a Node regression test checks the canonical root page.
 
 No browser console inspection, mode changes, contact form submission, CAPTCHA completion, live weather refresh, mobile viewport sweep, or reduced-motion visual check was completed.
 

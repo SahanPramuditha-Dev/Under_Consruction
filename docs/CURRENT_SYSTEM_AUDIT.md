@@ -19,7 +19,7 @@
 | Area | Current authoritative location | Current responsibility |
 | --- | --- | --- |
 | Root entry | `index.html` | Redirects to the maintained landing page |
-| Source page | `under contruction.html` | Metadata, import map, canvas, accessible UI, settings, contact dialog, public config block |
+| Page entry | `index.html` | Canonical metadata, import map, canvas, accessible UI, settings, contact dialog, public config block |
 | Styling | `styles.css` | Tokens, page layout, responsive rules, overlays, reduced-motion styling, fallback |
 | App composition | `src/main.js` | Configuration, UI wiring, environment controller, overlays, contact, dynamic scene loading |
 | Environment state | `src/EnvironmentController.js`, `src/RealTimeClock.js`, `src/SimulationClock.js` | Mode/time state, weather snapshot, astronomy, smoothing |
@@ -37,8 +37,7 @@ The build is framework-free and has no npm dependencies. Three.js and SunCalc ar
 
 ```mermaid
 flowchart TD
-  Browser[Browser] --> Root[index.html redirect]
-  Root --> Page[under contruction.html]
+  Browser[Browser] --> Page[index.html]
   Page --> CSS[styles.css]
   Page --> Main[src/main.js]
   Main --> Config[src/config.js]

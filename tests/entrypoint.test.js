@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 
 const rootPage = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
-test('repository root opens the maintained landing page instead of a duplicate copy', () => {
-  assert.match(rootPage, /http-equiv="refresh"[^>]+under%20contruction\.html/i);
-  assert.match(rootPage, /href="\.\/under%20contruction\.html"/i);
+test('repository root directly serves the maintained landing page', () => {
+  assert.match(rootPage, /id="development-phases"/);
+  assert.match(rootPage, /id="contact-dialog"/);
   assert.match(rootPage, /rel="canonical" href="https:\/\/sahanpramuditha\.com\/"/i);
+  assert.doesNotMatch(rootPage, /http-equiv="refresh"|under%20contruction\.html/i);
 });

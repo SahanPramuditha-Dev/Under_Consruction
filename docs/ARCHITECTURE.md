@@ -7,8 +7,7 @@ The phase notes below are retained as a historical record and are not current ve
 
 ```mermaid
 flowchart TD
-  Browser[Browser] --> Root[index.html redirect]
-  Root --> Page[under contruction.html]
+  Browser[Browser] --> Page[index.html]
   Page --> CSS[styles.css]
   Page --> Main[src/main.js]
   Main --> Config[src/config.js]
@@ -58,7 +57,7 @@ The project is a static, framework-free landing page. It keeps the original two-
 
 | File | Responsibility |
 | --- | --- |
-| `under contruction.html` | Page metadata, import map, semantic content, and static fallback-capable entry point. |
+| `index.html` | Canonical page metadata, import map, semantic content, and static fallback-capable entry point. |
 | `styles.css` | Layout, responsive rules, motion preferences, canvas scrim, and static scene fallback. |
 | `src/main.js` | Sets the copyright year, loads Three.js and the scene module, and handles initialization failures. |
 | `src/scene.js` | Owns renderer and scene setup, procedural materials, building/site geometry, worker and crane animation, resize handling, and the render loop. |
@@ -119,7 +118,7 @@ The project is a static, framework-free landing page. It keeps the original two-
 - Procedural placement still uses `Math.random()`. Seeded generation and repeated-geometry optimization are planned for the performance/environment phases.
 - Three.js and fonts are external resources. Initialization errors have a fallback, but fully local dependency bundling and production packaging are not part of this phase.
 - `npm test` runs the Node.js test suite. `npm run build` recreates the static production site under `dist/`; source changes should be made in `src/`, the root HTML, and `styles.css`.
-- `index.html` redirects root-directory previews to `under contruction.html`; the build copies that maintained page to `dist/index.html`.
+- `index.html` is the canonical page source; the build injects public contact configuration and writes the production copy to `dist/index.html`.
 - `EnvironmentController` and `SimulationClock` are the runtime time sources. The former unused `src/simulation.js` implementation was removed so tests and documentation follow runtime behavior.
 - `ConstructionTimeline.js` and `scene.js` own the active construction sequence and task animation. The unused legacy `src/construction.js` task loop was removed to avoid implying a second runtime manager.
 - If an API response contains no weather code, precipitation, or cloud-cover measurement, the condition is marked unavailable instead of being inferred as clear.
