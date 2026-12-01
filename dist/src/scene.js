@@ -1132,6 +1132,7 @@ if (typeof canvas.addEventListener === 'function') {
 const isLowPowerDevice = (typeof navigator !== 'undefined') &&
   ((navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || /Mobi|Android/i.test(navigator.userAgent));
 const dayNightSystem = new DayNightSystem(THREE, {
+  scene,
   sun,
   moon,
   moonlight,
@@ -1144,7 +1145,28 @@ const dayNightSystem = new DayNightSystem(THREE, {
 const cloudSystem = new CloudSystem(clouds, cloudMaterial);
 const rainSystem = new RainSystem(THREE, scene, { isLowPower: isLowPowerDevice });
 const windSystem = new WindSystem([trees]);
-const atmosphericSystem = new AtmosphericSystem(scene, { sun, groundMaterial, puddles: [] });
+const puddleMat = new THREE.MeshStandardMaterial({
+  color: 0x1b242c,
+  roughness: 0.08,
+  metalness: 0.65,
+  transparent: true,
+  opacity: 0
+});
+const puddles = [
+  [-2.5, 5.2, 1.4, 0.9],
+  [3.8, 6.4, 1.8, 1.1],
+  [-6.2, 2.8, 1.2, 0.8],
+  [1.4, 8.2, 1.5, 0.85]
+].map(([px, pz, rx, rz]) => {
+  const m = new THREE.Mesh(new THREE.CircleGeometry(1, 20), puddleMat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(px, 0.015, pz);
+  m.scale.set(rx, rz, 1);
+  m.visible = false;
+  scene.add(m);
+  return m;
+});
+const atmosphericSystem = new AtmosphericSystem(scene, { sun, groundMaterial, puddles });
 const siteActivityController = new SiteActivityController();
 let lastActivityInfo = { factor: 1, state: 'active', label: 'Normal daytime construction' };
 

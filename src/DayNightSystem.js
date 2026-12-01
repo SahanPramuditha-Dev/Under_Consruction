@@ -1,6 +1,7 @@
 export class DayNightSystem {
   constructor(THREE, refs) {
     this.THREE = THREE;
+    this.scene = refs.scene ?? null;
     this.sun = refs.sun;
     this.moon = refs.moon;
     this.moonlight = refs.moonlight;
@@ -74,6 +75,9 @@ export class DayNightSystem {
         0.05 + dayFactor * 0.60 + golden * 0.05,
         0.09 + dayFactor * 0.55 - golden * 0.18
       );
+      if (this.scene?.fog) {
+        this.scene.fog.color.copy(horizon);
+      }
     }
 
     // Nighttime floodlights & office light
