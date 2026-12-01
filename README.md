@@ -41,17 +41,15 @@ Connect this GitHub repository to a new Cloudflare Pages project and use:
 
 The build produces a static site in `dist/`. Cloudflare Pages will deploy pushes to `main` automatically and can create preview deployments for pull requests.
 
-## Website progress milestones
+## Construction scene progression
 
-The website tracker marks **Planning** and **Foundation** complete, with **Development** currently in progress:
+The construction animation now plays its early stages on page load:
 
-- **Planning:** Define the portfolio's scope, content, visual direction, and delivery milestones.
-- **Foundation:** Establish the static page, styles, source-module structure, and local build/test workflow.
-- **Development:** Implement the portfolio experience and construction-site simulation.
-- **Refinement:** Polish responsive behavior, accessibility, performance, and overall usability.
-- **Launch:** Verify the finished site and make it publicly available.
+- **Planning (first 6 seconds):** A worker reviews plans and surveys the empty plot.
+- **Foundation (next 8 seconds):** Survey lines give way to formwork and reinforcement; the concrete slab grows into place.
+- **Development:** The existing timber frame, scaffolding, and roof assemble in sequence.
 
-These are website delivery milestones, not the construction simulation's in-scene activity or the technical phases in [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md).
+With reduced motion enabled, the scene skips the staged build and shows the completed development-stage structure. The page's progress tracker remains separate from this scene animation.
 
 ## Configuration
 
@@ -59,6 +57,7 @@ These are website delivery milestones, not the construction simulation's in-scen
 - `src/simulation.js` provides the simulation clock and Colombo real-time mode.
 - `src/scene.js` contains the Three.js scene and its render/interaction systems.
 - `styles.css` contains layout, responsive rules, and the settings panel.
+- `tests/construction.test.js` checks the Planning → Foundation → Development sequence.
 - `tests/simulation.test.js` checks clock progression, rollover, timezone behavior, and validation.
 
 The website's development tracker is separate from simulated construction activity.

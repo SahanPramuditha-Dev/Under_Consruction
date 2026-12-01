@@ -4,6 +4,13 @@ import { RainSystem } from './RainSystem.js';
 import { WindSystem } from './WindSystem.js';
 import { AtmosphericSystem } from './AtmosphericSystem.js';
 import { SiteActivityController } from './SiteActivityController.js';
+import {
+  DEVELOPMENT_START_SECONDS,
+  FOUNDATION_START_SECONDS,
+  PLANNING_END_SECONDS,
+  SLAB_START_SECONDS,
+  getConstructionPhase
+} from './ConstructionTimeline.js';
 
 export function initializeScene(THREE, reduceMotion, options = {}) {
 const { clock, envController, onTick = () => {}, onQuality = () => {} } = options;
@@ -278,8 +285,8 @@ function tubes(segments, radius, mat) {
 /* build-sequence registry: pieces drop softly into place on load */
 const pieces = [];
 const easeOut = p => 1 - Math.pow(1 - p, 3);
-function reg(m, start, mode = 'drop') {
-  m.userData.y0 = m.position.y; m.userData.start = start; m.userData.mode = mode;
+function reg(m, start, mode = 'drop', offset = DEVELOPMENT_START_SECONDS) {
+  m.userData.y0 = m.position.y; m.userData.start = start + offset; m.userData.mode = mode;
   m.userData.growOriginY = 0;
   if (mode === 'grow' && m.isMesh) {
     m.geometry.computeBoundingBox();
@@ -351,9 +358,36 @@ scene.add(trees, trunks);
 const house = new THREE.Group();
 scene.add(house);
 
+const planningLayout = new THREE.Group();
+const surveyCorners = [
+  [-5.7, -4.1], [5.7, -4.1], [5.7, 4.1], [-5.7, 4.1]
+];
+const surveyLine = new THREE.MeshStandardMaterial({ color: 0xe0bb70, roughness: 1 });
+surveyCorners.forEach(([x, z]) => box(.07, .65, .07, woodMats[2], x, .325, z, planningLayout));
+surveyCorners.forEach(([x, z], i) => {
+  const [nextX, nextZ] = surveyCorners[(i + 1) % surveyCorners.length];
+  between(V(x, .48, z), V(nextX, .48, nextZ), .025, .025, surveyLine, planningLayout);
+});
+scene.add(planningLayout);
+
+const foundationPrep = new THREE.Group();
+const formwork = new THREE.MeshStandardMaterial({ color: 0x805a3b, roughness: .95 });
+box(10.6, .3, .1, formwork, 0, .15, -3.8, foundationPrep);
+box(10.6, .3, .1, formwork, 0, .15, 3.8, foundationPrep);
+box(.1, .3, 7.6, formwork, -5.3, .15, 0, foundationPrep);
+box(.1, .3, 7.6, formwork, 5.3, .15, 0, foundationPrep);
+for (let z = -3.2; z <= 3.21; z += .8) {
+  between(V(-5.1, .2, z), V(5.1, .2, z), .025, .025, galv, foundationPrep);
+}
+for (let x = -4.8; x <= 4.81; x += .8) {
+  between(V(x, .2, -3.6), V(x, .2, 3.6), .025, .025, galv, foundationPrep);
+}
+foundationPrep.visible = false;
+scene.add(foundationPrep);
+
 const SLAB_H = .35;
 const slab = box(10.6, SLAB_H, 7.6, concrete, 0, SLAB_H / 2, 0, house);
-reg(slab, .1, 'grow');
+reg(slab, SLAB_START_SECONDS, 'grow', 0);
 
 const T = .045, DEP = .09;           // stud thickness / depth (≈ 2x4)
 
@@ -552,8 +586,8 @@ const props = new THREE.Group(); scene.add(props);
 
 // The worker uses the ground-floor framing as the reference for a short task cycle.
 const worker = new THREE.Group();
-const workerHome = V(.17, SLAB_H - .02, 2.55);
-const workerWork = V(.17, SLAB_H - .02, 3.68);
+const workerHome = V(.17, 0, 2.55);
+const workerWork = V(.17, 0, 3.68);
 worker.position.copy(workerHome);
 worker.scale.setScalar(1.1);
 scene.add(worker);
@@ -818,7 +852,7 @@ const grid = new THREE.GridHelper(16, 16, 0x4c9bd4, 0x285276);
 grid.position.y = .025;
 grid.visible = false;
 scene.add(grid);
-const sceneRoots = [sky, moon, grass, dirt, trees, trunks, house, scaff, crane, props, worker, rain, clouds, moonlight, stars];
+const sceneRoots = [sky, moon, grass, dirt, trees, trunks, house, scaff, crane, props, worker, rain, clouds, moonlight, stars, planningLayout, foundationPrep];
 function setSceneView(mode) {
   if (!['construction', 'blueprint', 'structure'].includes(mode)) return;
   if (viewMode === 'blueprint') {
@@ -852,7 +886,7 @@ function setSceneView(mode) {
       object.material = Array.isArray(original) ? wireMaterials : wireMaterials[0];
     });
   } else if (mode === 'structure') {
-    [grass, dirt, trees, trunks, crane, props, worker, rain, clouds, moon, moonlight, stars].forEach(root => { root.visible = false; });
+    [grass, dirt, trees, trunks, crane, props, worker, rain, clouds, moon, moonlight, stars, planningLayout, foundationPrep].forEach(root => { root.visible = false; });
   }
 }
 const qualitySettings = {
@@ -886,13 +920,17 @@ function frame(now = performance.now()) {
   interpolateEnvironment(clock?.hour ?? 16.5, delta);
   const t = elapsed;
   const sp = simulationRunning ? 1 : 0;
+  const constructionTime = reduceMotion ? DEVELOPMENT_START_SECONDS : t;
+  const constructionStage = getConstructionPhase(constructionTime);
+  planningLayout.visible = constructionStage === 'planning';
+  foundationPrep.visible = constructionStage === 'foundation' && constructionTime < SLAB_START_SECONDS;
   clouds.position.x = Math.sin(t * .008) * .8;
   const isNight = clock?.isNight ?? false;
   const hour = clock?.hour ?? 16.5;
   const daylightActivity = smoothBetween(5.5, 7, hour) * (1 - smoothBetween(17.5, 19, hour));
   const activityFactor = daylightActivity * (weatherMode === 'light-rain' ? .4 : 1);
 
-  updatePieces(reduceMotion ? 100 : t);
+  updatePieces(reduceMotion ? DEVELOPMENT_START_SECONDS + 30 : t);
 
   // gentle camera: slow intro push-in, then a subtle drift
   mouse.x += (mouse.tx - mouse.x) * .03;
@@ -900,7 +938,9 @@ function frame(now = performance.now()) {
   const intro = reduceMotion ? 1 : easeOut(Math.min(t / 5, 1));
 
   // The crane pauses, carries the load across, then lowers and raises it smoothly.
-  const cranePhase = reduceMotion || activityFactor < .08 ? 0 : t % 56;
+  const cranePhase = reduceMotion || constructionStage !== 'development' || activityFactor < .08
+    ? 0
+    : (t - DEVELOPMENT_START_SECONDS) % 56;
   const travelOut = smoothBetween(5, 10, cranePhase);
   const travelBack = smoothBetween(25, 34, cranePhase);
   const lowerLoad = smoothBetween(10, 15, cranePhase);
@@ -930,14 +970,25 @@ function frame(now = performance.now()) {
   bundle.visible = cranePhase >= 15 && cranePhase < 39 && activityFactor > 0;
   beacon.visible = isNight || reduceMotion || Math.sin(t * 1.2) > .2;
 
-  const phase = reduceMotion ? 1 : t % 56;
+  const phase = constructionStage === 'planning'
+    ? t
+    : constructionStage === 'foundation'
+      ? 10 + t - FOUNDATION_START_SECONDS
+      : 18 + (constructionTime - DEVELOPMENT_START_SECONDS) % 56;
   const walkTo = smoothBetween(3, 10, phase);
   const walkHome = smoothBetween(32, 38, phase);
-  const atWall = phase <= 31 ? walkTo : 1 - walkHome;
+  const pathProgress = constructionStage === 'planning'
+    ? smoothBetween(3, PLANNING_END_SECONDS, t) * .35
+    : constructionStage === 'foundation'
+      ? .35 + .65 * smoothBetween(FOUNDATION_START_SECONDS, FOUNDATION_START_SECONDS + 1.5, t)
+      : phase <= 31 ? walkTo : 1 - walkHome;
   const stepBack = smoothBetween(26, 27, phase) * (1 - smoothBetween(30, 31, phase)) * .16;
-  worker.position.x = blend(workerHome.x, workerWork.x, atWall);
-  worker.position.z = blend(workerHome.z, workerWork.z, atWall) + stepBack * .5;
-  worker.rotation.y = Math.PI * atWall;
+  const slabProgress = smoothBetween(SLAB_START_SECONDS, SLAB_START_SECONDS + 1.25, constructionTime);
+  worker.position.x = blend(workerHome.x, workerWork.x, pathProgress);
+  worker.position.y = blend(0, SLAB_H - .02, slabProgress);
+  worker.position.z = blend(workerHome.z, workerWork.z, pathProgress)
+    + (constructionStage === 'development' ? stepBack * .5 : 0);
+  worker.rotation.y = Math.PI * pathProgress;
 
   const walking = Math.max(
     smoothBetween(2.8, 3.4, phase) * (1 - smoothBetween(9.5, 10.2, phase)),
@@ -953,12 +1004,14 @@ function frame(now = performance.now()) {
   const walkProgress = phase < 31 ? walkTo : walkHome;
   const step = Math.sin(walkProgress * Math.PI * 4);
   const cycleVariation = Math.sin(Math.floor(t / 28) * 1.7);
-  currentWorkerTask = phase < 3 ? 'checking the plan' :
-    phase < 10 ? 'walking to the framing' :
-    phase < 21 ? 'measuring the studs' :
-    phase < 26 ? 'marking the timber' :
-    phase < 31 ? 'inspecting the work' :
-    phase < 38 ? 'returning to the plans' : 'reviewing the plans';
+  currentWorkerTask = constructionStage === 'planning'
+    ? phase < 3 ? 'reviewing the plans' : 'surveying the plot'
+    : constructionStage === 'foundation'
+      ? phase < 16 ? 'setting out the foundation' : 'preparing the concrete pour'
+      : phase < 21 ? 'measuring the studs' :
+        phase < 26 ? 'marking the timber' :
+          phase < 31 ? 'inspecting the work' :
+            phase < 38 ? 'returning to the plans' : 'reviewing the plans';
   worker.visible = activityFactor > .08;
 
   workerBody.position.y = Math.abs(step) * .025 * walking + Math.sin(t * .8) * .008 * (1 - walking) * activityFactor;
@@ -983,7 +1036,7 @@ function frame(now = performance.now()) {
   tapeBlade.position.z = .02 + .09 * measuring;
   pencil.visible = marking > .08;
   pencil.position.y = 1.13 + Math.sin(t * 7) * .012 * marking;
-  chalkMark.visible = phase >= 12.2;
+  chalkMark.visible = constructionStage === 'development' && phase >= 12.2;
 
   if (weatherMode === 'light-rain' && !isNight) {
     rain.visible = true;
@@ -1065,12 +1118,6 @@ function frame(now = performance.now()) {
     uiUpdateAt = now;
   }
   if (!reduceMotion && !document.hidden) frameRequest = requestAnimationFrame(frame);
-}
-canvas.classList.add('ready');
-if (reduceMotion) {
-  if (!document.hidden) frame(performance.now());
-} else if (!document.hidden) {
-  frameRequest = requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
@@ -1170,6 +1217,12 @@ const atmosphericSystem = new AtmosphericSystem(scene, { sun, groundMaterial, pu
 const siteActivityController = new SiteActivityController();
 let lastActivityInfo = { factor: 1, state: 'active', label: 'Normal daytime construction' };
 
+canvas.classList.add('ready');
+if (reduceMotion) {
+  if (!document.hidden) frame(performance.now());
+} else if (!document.hidden) {
+  frameRequest = requestAnimationFrame(frame);
+}
 onTick();
 return {
   setCamera,
