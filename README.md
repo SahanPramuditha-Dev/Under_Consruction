@@ -41,6 +41,18 @@ Connect this GitHub repository to a new Cloudflare Pages project and use:
 
 The build produces a static site in `dist/`. Cloudflare Pages will deploy pushes to `main` automatically and can create preview deployments for pull requests.
 
+## Website progress milestones
+
+The website tracker marks **Planning** and **Foundation** complete, with **Development** currently in progress:
+
+- **Planning:** Define the portfolio's scope, content, visual direction, and delivery milestones.
+- **Foundation:** Establish the static page, styles, source-module structure, and local build/test workflow.
+- **Development:** Implement the portfolio experience and construction-site simulation.
+- **Refinement:** Polish responsive behavior, accessibility, performance, and overall usability.
+- **Launch:** Verify the finished site and make it publicly available.
+
+These are website delivery milestones, not the construction simulation's in-scene activity or the technical phases in [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md).
+
 ## Configuration
 
 - `src/config.js` contains the confirmed portfolio/contact URLs, website development phase, and simulation defaults.
