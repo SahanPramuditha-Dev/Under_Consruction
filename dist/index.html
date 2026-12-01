@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sahan Pramuditha — Portfolio in Progress</title>
+<meta name="description" content="A new home for Sahan Pramuditha's projects, writing, and experiments is in progress." />
+<meta name="theme-color" content="#16120f" />
+<link rel="canonical" href="https://sahanpramuditha.com/" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Sahan Pramuditha — Portfolio in Progress" />
+<meta property="og:description" content="A new home for Sahan Pramuditha's projects, writing, and experiments is in progress." />
+<meta property="og:url" content="https://sahanpramuditha.com/" />
+<meta property="og:image" content="https://sahanpramuditha.com/social-preview.svg" />
+<meta property="og:image:type" content="image/svg+xml" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Sahan Pramuditha — Portfolio in Progress" />
+<meta name="twitter:description" content="A new home for Sahan Pramuditha's projects, writing, and experiments is in progress." />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="./styles.css" />
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "suncalc": "https://esm.sh/suncalc@1.9.0" } }
+</script>
+</head>
+<body>
+
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="scrim"></div>
+
+<div class="ui">
+  <header class="rise" style="animation-delay:.2s">
+    <a class="brand" href="https://sahanpramuditha.me" target="_blank" rel="noopener noreferrer"><span class="mark">SP</span>Sahan Pramuditha</a>
+    <details class="site-controls" id="site-controls">
+      <summary aria-label="Open scene settings">Scene settings</summary>
+      <div class="control-panel">
+        <p class="panel-title">Construction simulation</p>
+        <p class="sim-status" id="sim-status" aria-live="polite">Day 01 · 16:30 · Golden hour</p>
+        <p class="site-activity" id="site-activity">Site activity: preparing</p>
+        <div class="control-row">
+          <button type="button" id="sim-toggle" aria-pressed="false">Pause</button>
+          <button type="button" id="sim-reset">Reset</button>
+        </div>
+        <label for="sim-time">Time <output id="sim-time-label">16:30</output></label>
+        <input id="sim-time" type="range" min="0" max="23.9" step="0.1" value="16.5" />
+        <label for="sim-mode">Environment mode</label>
+        <select id="sim-mode">
+          <option value="LIVE" selected>Live (Colombo)</option>
+          <option value="TIME_LAPSE">Time-lapse (240s day)</option>
+          <option value="SANDBOX">Sandbox (Manual)</option>
+        </select>
+        <label for="sim-speed">Simulation speed</label>
+        <select id="sim-speed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="3">3×</option>
+          <option value="8">8×</option>
+        </select>
+        <label for="sim-weather">Weather (Sandbox)</label>
+        <select id="sim-weather">
+          <option value="clear">Clear</option>
+          <option value="cloudy">Partly cloudy</option>
+          <option value="overcast">Overcast</option>
+          <option value="rain">Rain</option>
+          <option value="storm">Thunderstorm</option>
+          <option value="fog">Fog</option>
+        </select>
+        <details class="env-status-panel">
+          <summary>Environmental telemetry</summary>
+          <dl class="env-telemetry">
+            <div><dt>Location</dt><dd id="env-location">Colombo, Sri Lanka</dd></div>
+            <div><dt>Local time</dt><dd id="env-time">—</dd></div>
+            <div><dt>Mode</dt><dd id="env-mode">LIVE</dd></div>
+            <div><dt>Temperature</dt><dd id="env-temp">Unavailable</dd></div>
+            <div><dt>Condition</dt><dd id="env-condition">Unavailable</dd></div>
+            <div><dt>Wind</dt><dd id="env-wind">Unavailable</dd></div>
+            <div><dt>Humidity</dt><dd id="env-humidity">Unavailable</dd></div>
+            <div><dt>Sunrise / Sunset</dt><dd id="env-sun-times">—</dd></div>
+            <div><dt>Site activity</dt><dd id="env-activity">Initializing</dd></div>
+            <div><dt>Weather updated</dt><dd id="env-updated">—</dd></div>
+            <div><dt>Data freshness</dt><dd id="env-freshness">Unavailable</dd></div>
+          </dl>
+        </details>
+        <label for="sim-camera">Camera</label>
+        <select id="sim-camera">
+          <option value="overview">Cinematic overview</option>
+          <option value="free">Free orbit</option>
+          <option value="ground">Ground level</option>
+          <option value="aerial">Aerial</option>
+          <option value="detail">Structure detail</option>
+        </select>
+        <label for="sim-view">View</label>
+        <select id="sim-view">
+          <option value="construction">Construction</option>
+          <option value="blueprint">Blueprint</option>
+          <option value="structure">Structure</option>
+        </select>
+        <label for="sim-quality">Graphics quality <output id="quality-status">Auto · medium</output></label>
+        <select id="sim-quality">
+          <option value="auto" selected>Auto</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+        <button type="button" id="sim-fullscreen">Enter fullscreen</button>
+      </div>
+    </details>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="eyebrow rise" style="animation-delay:.35s"><i></i>Building in progress</div>
+      <h1 class="rise" style="animation-delay:.5s">A new home for my work.</h1>
+      <p class="lead rise" style="animation-delay:.7s">I'm putting together a home for my projects, writing, and experiments. The frame is up; I'm taking my time with the details.</p>
+
+      <ol class="phases rise" id="development-phases" style="animation-delay:.95s" aria-label="Website development progress">
+        <li>Planning</li>
+        <li>Foundation</li>
+        <li>Development</li>
+        <li>Refinement</li>
+        <li>Launch</li>
+      </ol>
+
+      <div class="contact-action rise" style="animation-delay:.9s">
+        <a class="contact-link" href="mailto:hello@sahanpramuditha.com?subject=Website%20launch">Say hello</a>
+        <span class="contact-hint">For questions or a note while I build.</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rise" style="animation-delay:1.25s">
+    <nav class="social" aria-label="Contact">
+      <a id="portfolio-link" href="https://sahanpramuditha.me" target="_blank" rel="noopener noreferrer">Current portfolio</a>
+      <a id="email-link" href="mailto:hello@sahanpramuditha.com">Email</a>
+    </nav>
+    <span>© <span id="yr"></span> Sahan Pramuditha · Sri Lanka <span id="sim-day"></span></span>
+  </footer>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

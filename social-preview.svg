@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1">
+      <stop stop-color="#16120f"/>
+      <stop offset="1" stop-color="#3b2e26"/>
+    </linearGradient>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#3b4e68"/>
+      <stop offset="1" stop-color="#d9967a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <path d="M470 330 720 148l250 182v162H470Z" fill="#171716" stroke="#d7a45e" stroke-width="8"/>
+  <path d="m470 330 250-182 250 182M520 305v170m68-220v220m68-270v270m68-270v270m68-220v220m68-170v170m68-120v120" fill="none" stroke="#d7a45e" stroke-width="8"/>
+  <path d="M0 395h1200v235H0Z" fill="#241b16" opacity=".8"/>
+  <text x="74" y="106" fill="#f2b705" font-family="Inter,Arial,sans-serif" font-size="24" letter-spacing="4">SAHAN PRAMUDITHA</text>
+  <text x="74" y="224" fill="#f5f1ea" font-family="Inter,Arial,sans-serif" font-size="66" font-weight="600">A new home for</text>
+  <text x="74" y="302" fill="#f5f1ea" font-family="Inter,Arial,sans-serif" font-size="66" font-weight="600">my work.</text>
+  <text x="76" y="365" fill="#c7bdb0" font-family="Inter,Arial,sans-serif" font-size="25">Projects, writing and experiments — in progress.</text>
+</svg>
