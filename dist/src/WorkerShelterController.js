@@ -28,8 +28,7 @@ function routeToShelter(start, order) {
     route.push(point(start.x, 0, lane));
   }
   route.push(
-    point(-10.5, 0, lane),
-    point(-10.5, 0, 2.6),
+    point(-12.2, 0, lane),
     point(-12.2, 0, 2.6),
     point(-12.2, 0, .6),
     point(-13.3, 0, .6),
@@ -43,8 +42,7 @@ function routeFromOfficeToTask(target, order) {
   const route = [
     point(-12.2, 0, .6),
     point(-12.2, 0, 2.6),
-    point(-10.5, 0, 2.6),
-    point(-10.5, 0, lane)
+    point(-12.2, 0, lane)
   ];
   if (isInsideHouse(target)) {
     route.push(

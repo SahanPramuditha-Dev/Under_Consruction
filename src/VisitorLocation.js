@@ -42,6 +42,50 @@ export function getVisitorLocation(geolocation) {
   });
 }
 
+export async function getVisitorLocationName(location, fetchImpl = globalThis.fetch) {
+  const latitude = Number(location?.latitude);
+  const longitude = Number(location?.longitude);
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+    !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+    throw locationError('invalid-position', 'Cannot look up a name for invalid coordinates.');
+  }
+  if (typeof fetchImpl !== 'function') {
+    throw locationError('lookup-unavailable', 'Location name lookup is unavailable.');
+  }
+
+  const params = new URLSearchParams({
+    latitude: String(latitude),
+    longitude: String(longitude),
+    localityLanguage: 'en'
+  });
+  const controller = typeof AbortController === 'undefined' ? null : new AbortController();
+  const timeout = setTimeout(() => controller?.abort(), 5000);
+
+  try {
+    const response = await fetchImpl(
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?${params}`,
+      controller ? { signal: controller.signal } : undefined
+    );
+    if (!response.ok) {
+      throw locationError('lookup-failed', `Location name lookup failed with HTTP ${response.status}.`);
+    }
+
+    const result = await response.json();
+    const locality = [result?.city, result?.locality]
+      .find(value => typeof value === 'string' && value.trim());
+    if (!locality) {
+      throw locationError('lookup-not-found', 'No city or village was returned for this location.');
+    }
+
+    const country = typeof result.countryName === 'string' ? result.countryName.trim() : '';
+    return country && country.toLowerCase() !== locality.trim().toLowerCase()
+      ? `${locality.trim()}, ${country}`
+      : locality.trim();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export function visitorLocationErrorMessage(error) {
   if (error?.code === 'insecure-context') {
     return 'Location requires HTTPS or localhost. Colombo remains active.';

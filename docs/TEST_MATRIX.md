@@ -12,7 +12,7 @@
 | Site schedule | Preparation, daytime, reduced midday, wind-down, closure and severe-weather precedence | Current unit coverage passes legacy schedule; new prep/midday behavior is a known implementation gap |
 | Workers/crane/night | Day tasks are coordinated; construction assembly is daytime-gated; crane/load continuity; night security is weather-gated | Unit tests pass; a short live-night check showed quiet-site status; transitions and extended animation soak remain unverified |
 | Milestones | Five connected stages derive from development configuration and never reset with scene | Construction/timeline tests pass; browser states observed |
-| Settings/overlays | Modes, tabs, keyboard, Escape, outside click, focus restore, persistence, reset actions | Not end-to-end verified |
+| Settings/overlays | Modes, tabs, keyboard, Escape, outside click, focus restore, persistence, reset actions, orbit gestures | Orbit angle/zoom bounds have unit coverage; browser-level gesture flows remain unverified |
 | Responsive/accessibility | Desktop through mobile, zoom, safe areas, keyboard, reduced motion, contrast and focus | Not fully verified |
 | Contact UI/Worker | Validation, Turnstile failures, retries, acceptance, fixed addresses, safe escaping | Worker tests pass with mocks; browser form not exercised |
 | Production contact | Correct Cloudflare secrets, Pages public key, route, restricted binding and actual delivery | Owner blocked; no deployment or real email |

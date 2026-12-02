@@ -103,7 +103,7 @@ The building is the primary subject; the crane should remain recognizable where 
 
 The site should read as an organized, active work zone: define its boundary with temporary mesh fencing, retain a clear vehicle entrance and compact access track, and make safety signage and material staging easy to recognize without competing with the building.
 
-The overview uses aspect-aware framing with smoothed resize adjustment; the crane is deliberately secondary to the building and text-safe area. Rain is rendered as bounded line streaks rather than point sprites, and the same environment snapshot drives both rain and cloud motion. Overview, Aerial, Ground, Structural inspection, and a 390×844 mobile view have been sampled; Free orbit and additional mobile sizes remain to be verified in [BUG_REGISTER.md](BUG_REGISTER.md).
+The overview uses aspect-aware framing with smoothed resize adjustment; the crane is deliberately secondary to the building and text-safe area. Rain is rendered as bounded line streaks rather than point sprites, and the same environment snapshot drives both rain and cloud motion. Overview, Aerial, Ground, Structural inspection, and a 390×844 mobile view have been sampled. The default overview now supports bounded drag rotation and wheel/pinch zoom with on-screen zoom/reset controls; browser interaction and additional mobile sizes remain to be verified in [BUG_REGISTER.md](BUG_REGISTER.md).
 
 ## 8. Interface and design system
 

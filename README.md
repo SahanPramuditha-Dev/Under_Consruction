@@ -37,7 +37,7 @@ For the source page, serve the repository root over HTTP (ES modules are not sup
 python -m http.server 8000
 ```
 
-Open `http://localhost:8000/`; the root page redirects to the current source entry point.
+Open `http://localhost:8000/`; the root page serves the source directly.
 
 To preview the production output:
 
@@ -58,6 +58,10 @@ Requires Node.js 20 or newer. No npm dependencies are required.
 npm test
 npm run build
 ```
+
+## Explore the scene
+
+Use **Explore site** to open the architecture guide. The **Camera** menu offers **Overview**, **Ground level**, and **Structure** views, plus zoom and reset controls. On desktop, drag the model to orbit and scroll over it to zoom. On narrow portrait screens, the page shows a daylight preview until you select **Load interactive scene**. On touchscreens, select **Orbit model** to enable drag and pinch, then select **Stop orbiting** to return to page scrolling. **Settings → Scene → Free orbit** keeps the manual view without ambient drift.
 
 ## Deploy to Cloudflare Pages
 

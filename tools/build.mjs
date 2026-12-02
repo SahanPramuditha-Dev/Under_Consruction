@@ -35,5 +35,10 @@ copyFileSync(join(root, 'favicon.svg'), join(output, 'favicon.svg'));
 copyFileSync(join(root, 'robots.txt'), join(output, 'robots.txt'));
 copyFileSync(join(root, 'sitemap.xml'), join(output, 'sitemap.xml'));
 copyFileSync(join(root, 'social-preview.svg'), join(output, 'social-preview.svg'));
+mkdirSync(join(output, 'docs', 'screenshots'), { recursive: true });
+copyFileSync(
+  join(root, 'docs', 'screenshots', 'site-preview.webp'),
+  join(output, 'docs', 'screenshots', 'site-preview.webp')
+);
 cpSync(join(root, 'src'), join(output, 'src'), { recursive: true });
 console.log(`Static site built at ${output}`);

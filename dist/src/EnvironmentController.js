@@ -94,6 +94,12 @@ export class EnvironmentController {
       this.location.timezone === timezone) {
       return false;
     }
+    if (this.location.latitude === latitude &&
+      this.location.longitude === longitude &&
+      this.location.timezone === timezone) {
+      this.location.name = name;
+      return true;
+    }
 
     this.realTimeClock.setTimezone(timezone);
     this.location = { name, latitude, longitude, timezone };

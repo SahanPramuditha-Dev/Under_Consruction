@@ -50,9 +50,9 @@ export const simulationConfig = {
 };
 
 export const constructionPhases = [
-  { id: 'planning', label: 'Planning' },
+  { id: 'planning', label: 'Plan' },
   { id: 'foundation', label: 'Foundation' },
-  { id: 'development', label: 'Development' },
-  { id: 'refinement', label: 'Refinement' },
+  { id: 'development', label: 'Framing' },
+  { id: 'refinement', label: 'Finishing' },
   { id: 'launch', label: 'Launch' }
 ];

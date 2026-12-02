@@ -15,6 +15,13 @@ import { NightSceneActivity } from './NightSceneActivity.js';
 import { ARCHITECTURE_HOTSPOTS, isArchitectureHotspotAvailable } from './ArchitectureGuide.js';
 import { createWorkerShelterState, updateWorkerShelter } from './WorkerShelterController.js';
 import {
+  FREE_ORBIT_MAX_ELEVATION,
+  FREE_ORBIT_MIN_ELEVATION,
+  FREE_ORBIT_MIN_DISTANCE,
+  rotateCameraOrbit,
+  scaleCameraOrbitDistance
+} from './CameraOrbit.js';
+import {
   DEVELOPMENT_ANIMATION_DURATION_SECONDS,
   DEVELOPMENT_START_SECONDS,
   getConstructionAdvanceFactor,
@@ -74,23 +81,28 @@ const architectureProjectionVector = new THREE.Vector3();
 let architectureUpdateAt = 0;
 
 function updateArchitectureTargets(phase, constructionTime, now) {
-  if (!isArchitectureGuideEnabled() || now - architectureUpdateAt < 50) return;
+  if (!isArchitectureGuideEnabled() || (!reduceMotion && now - architectureUpdateAt < 50)) return;
   architectureUpdateAt = now;
   camera.updateMatrixWorld(true);
   const bounds = canvas.getBoundingClientRect();
   const projected = {};
   for (const hotspot of ARCHITECTURE_HOTSPOTS) {
     const point = architectureProjectionVector.copy(architectureVectors.get(hotspot.id)).project(camera);
+    const available = isArchitectureHotspotAvailable(hotspot.id, phase, constructionTime);
     projected[hotspot.id] = {
       x: bounds.left + (point.x + 1) * bounds.width / 2,
       y: bounds.top + (1 - point.y) * bounds.height / 2,
-      visible: isArchitectureHotspotAvailable(hotspot.id, phase, constructionTime) &&
+      available,
+      visible: available &&
         point.x >= -0.95 && point.x <= 0.95 &&
         point.y >= -0.9 && point.y <= 0.9 &&
         point.z >= -1 && point.z <= 1
     };
   }
-  onArchitectureTargets(projected);
+  const destination = cameraModes[cameraMode];
+  const settled = destination && camera.position.distanceToSquared(destination.position) < .04 &&
+    target.distanceToSquared(destination.target) < .04;
+  onArchitectureTargets(projected, settled ? cameraMode : null);
 }
 
 /* ------------------------------------------------------------------ */
@@ -114,15 +126,18 @@ const sky = new THREE.Mesh(
     fragmentShader: `uniform vec3 top, mid, horizon, ground, sunDir; varying vec3 vDir;
       void main(){
         float h = vDir.y;
-        vec3 c = mix(horizon, mid, smoothstep(-0.12, 0.3, h));
+        vec3 c = mix(horizon, mid, smoothstep(0.015, 0.42, h));
         c = mix(c, top, smoothstep(0.12, 0.78, h));
-        c = mix(ground, c, smoothstep(-0.3, -0.04, h));
+        c = mix(ground, c, smoothstep(-0.38, -0.065, h));
         float sunlight = smoothstep(-0.035, 0.12, sunDir.y);
         float s = max(dot(normalize(vDir), sunDir), 0.0);
         c += vec3(1.0, 0.62, 0.35) * pow(s, 6.0) * 0.35 * sunlight;
         c += vec3(1.0, 0.9, 0.7) * pow(s, 600.0) * 3.0 * sunlight;
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
+        // Match the distant ground fog at the skyline before tapering into the sky.
+        float fogBlend = 1.0 - smoothstep(0.025, 0.20, abs(h));
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, horizon, fogBlend);
         #include <colorspace_fragment>
       }`
   })
@@ -406,6 +421,7 @@ scene.add(dirt);
 const trunkGeo = new THREE.CylinderGeometry(.12, .16, 1, 5);
 const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3828, roughness: 1 });
 const trees = new THREE.Group();
+const treeCount = 94;
 const treeCanopyGeometry = new THREE.SphereGeometry(1, 8, 6);
 const canopyLayers = [
   { y: .62, width: .82, height: .22, color: 0x304b35, strength: .8 },
@@ -416,14 +432,14 @@ const canopyMeshes = canopyLayers.map(layer => {
   const mesh = new THREE.InstancedMesh(
     treeCanopyGeometry,
     new THREE.MeshStandardMaterial({ color: layer.color, roughness: 1, flatShading: true }),
-    140
+    treeCount
   );
   mesh.castShadow = false;
   mesh.receiveShadow = false;
   trees.add(mesh);
   return mesh;
 });
-const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, 140);
+const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCount);
 const windTargets = [];
 const canopyWindInstances = canopyMeshes.map(() => []);
 const trunkWindInstances = [];
@@ -431,11 +447,13 @@ const trunkWindInstances = [];
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
   const backX = -Math.sin(.72), backZ = -Math.cos(.72);
   const acrossX = Math.cos(.72), acrossZ = -Math.sin(.72);
-  for (let i = 0; i < 140; i++) {
-    const distance = rnd(58, 92), lateral = rnd(-72, 72);
+  const groveCenters = [-62, -39, -15, 18, 44, 68];
+  for (let i = 0; i < treeCount; i++) {
+    const distance = rnd(67, 112);
+    const lateral = groveCenters[i % groveCenters.length] + rnd(-9, 9);
     const x = backX * distance + acrossX * lateral;
     const z = backZ * distance + acrossZ * lateral;
-    const h = rnd(5, 10), w = h * rnd(.34, .48);
+    const h = rnd(3.8, 11.6), w = h * rnd(.32, .48);
     trunks.setMatrixAt(i, m4.compose(V(x, .6, z), q, V(1, 1.4, 1)));
     const phase = random() * Math.PI * 2;
     trunkWindInstances.push({ x, z, offsetY: .6, sx: 1, sy: 1.4, sz: 1, phase });
@@ -719,12 +737,12 @@ for (let row = 0; row < 6; row++) {
   });
 }
 
-  // Show the weatherproofing transition along the finished roof edge.
-  const roofMetal = new THREE.MeshStandardMaterial({ color: 0x687276, metalness: .48, roughness: .48 });
-  reg(box(3.9, .12, .08, woodMats[2], -3, PLATE + .02, 3.93, house), 3.8);
-  reg(box(3.9, .07, .18, roofShingles, -3, PLATE + RISE + .05, 0, house), 3.8);
-  reg(between(V(-4.9, PLATE - .08, 4.02), V(-1.1, PLATE - .08, 4.02), .075, .075, roofMetal, house), 3.8);
-  reg(between(V(-1.1, PLATE - .08, 4.02), V(-1.1, .22, 3.67), .07, .07, roofMetal, house), 3.8);
+// Install the roof trim after the decking and shingles can support it.
+const roofMetal = new THREE.MeshStandardMaterial({ color: 0x687276, metalness: .48, roughness: .48 });
+reg(box(3.9, .12, .08, woodMats[2], -3, PLATE + .02, 3.93, house), 9);
+reg(between(V(-4.9, PLATE - .08, 4.02), V(-1.1, PLATE - .08, 4.02), .075, .075, roofMetal, house), 9.1);
+reg(between(V(-1.1, PLATE - .08, 4.02), V(-1.1, .22, 3.67), .07, .07, roofMetal, house), 9.2);
+reg(box(3.9, .07, .18, roofShingles, -3, PLATE + RISE + .05, 0, house), 9.35);
 
 // Temporary guardrails protect the open upper-floor edges while the frame is unfinished.
 const upperGuardrailSegments = [];
@@ -844,7 +862,7 @@ function lattice(w, h, step) {
 const swap = (segs, sign) => segs.map(s => s.map(p => V(sign * p.y, p.x, p.z)));
 
 const MAST = 19;
-const crane = new THREE.Group(); crane.position.set(4, 0, -8); crane.scale.setScalar(.56); scene.add(crane);
+const crane = new THREE.Group(); crane.position.set(4, 0, -8); crane.scale.setScalar(.49); scene.add(crane);
 box(3, .5, 3, concrete, 0, .25, 0, crane);
 [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([x, z]) => box(.9, .6, .9, concrete, x * 1.05, .8, z * 1.05, crane));
 const mast = lattice(1.3, MAST, 1.3);
@@ -1445,8 +1463,8 @@ box(2.44, .45, 1.22, osb, -8.8, .35, -.8, props);
 });
 // sand pile
 const sand = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-  new THREE.MeshStandardMaterial({ color: 0xc8a676, roughness: 1 }));
-sand.scale.set(1.7, .75, 1.4); sand.position.set(9.3, 0, 4.4); sand.receiveShadow = sand.castShadow = true;
+  new THREE.MeshStandardMaterial({ color: 0x99815f, roughness: 1 }));
+sand.scale.set(1.5, .52, 1.16); sand.position.set(12.6, 0, -.4); sand.receiveShadow = sand.castShadow = true;
 props.add(sand);
 
 // cement mixer
@@ -1475,7 +1493,10 @@ const loo = box(1.15, 2.3, 1.15, new THREE.MeshStandardMaterial({ color: 0x2f6fb
 box(1.25, .12, 1.25, bandMat, 0, 1.2, 0, loo);
 const office = box(6, 2.6, 2.4, new THREE.MeshStandardMaterial({ color: 0x2f4a3a, roughness: .7 }), -14, 1.3, -1, props);
 office.rotation.y = Math.PI / 2;
-const siteSpots = [];
+const siteFill = new THREE.DirectionalLight(0xd7e1ed, 0);
+siteFill.position.set(12, 25, 7);
+scene.add(siteFill);
+const siteSpots = [{ light: siteFill, intensity: 1.32 }];
 const emissiveMaterials = [];
 const officeWindowMaterial = new THREE.MeshStandardMaterial({
   color: 0x80563b,
@@ -1593,12 +1614,16 @@ const christmasStar = new THREE.Mesh(
 );
 christmasStar.position.y = 3.35;
 christmasTree.add(christmasStar);
+const christmasGlow = new THREE.PointLight(0xffb364, 0, 4.8, 2);
+christmasGlow.position.set(0, 1.75, .4);
+christmasTree.add(christmasGlow);
 const updateChristmasTree = (snapshot, time, nightMix) => {
   const inSeason = isChristmasSeason(snapshot?.formattedDate);
   christmasTree.visible = inSeason;
   if (inSeason) {
     const shimmer = reduceMotion ? 0 : Math.sin(time * .55) * .08;
-    christmasLightMaterial.emissiveIntensity = 1.35 + nightMix * .65 + shimmer;
+    christmasLightMaterial.emissiveIntensity = 1.35 + nightMix * .85 + shimmer;
+    christmasGlow.intensity = nightMix * 3.5;
   }
 };
 
@@ -1632,7 +1657,7 @@ fence(-17, 9, -7.5, 9);
 fence(7.5, 9, 17, 9);
 
 const accessSignTexture = makeTex(512, (g, s) => {
-  g.fillStyle = '#e8d7ad';
+  g.fillStyle = '#c1b393';
   g.fillRect(0, 0, s, s);
   g.strokeStyle = '#252b2e';
   g.lineWidth = 18;
@@ -1645,13 +1670,13 @@ const accessSignTexture = makeTex(512, (g, s) => {
   g.font = '600 34px system-ui, sans-serif';
   g.fillText('PPE REQUIRED', s / 2, s * .72);
 });
-const accessSignX = 11.5;
-box(2.65, 1.35, .14, darkSteel, accessSignX, 1.65, 9.02, props);
+const accessSignX = 8.7;
+box(1.76, .9, .14, darkSteel, accessSignX, 1.45, 9.02, props);
 const accessSign = new THREE.Mesh(
-  new THREE.PlaneGeometry(2.48, 1.18),
+  new THREE.PlaneGeometry(1.62, .79),
   new THREE.MeshStandardMaterial({ map: accessSignTexture, roughness: .8 })
 );
-accessSign.position.set(accessSignX, 1.65, 9.1);
+accessSign.position.set(accessSignX, 1.45, 9.1);
 accessSign.castShadow = true;
 props.add(accessSign);
 
@@ -1728,9 +1753,9 @@ const wheelTrackMaterial = new THREE.MeshStandardMaterial({
   const spot = new THREE.SpotLight(0xffeccc, 0, 30, .65, .7, 1.6);
   spot.position.set(-4.5, 4.6, 8.5); spot.target.position.set(0, 1.5, 0);
   const spotSecondary = new THREE.SpotLight(0xffeccc, 0, 30, .58, .75, 1.6);
-  spotSecondary.position.set(-4.1, 4.6, 8.5);
-  spotSecondary.target.position.set(4, 1.5, -1);
-  siteSpots.push({ light: spot, intensity: 100 }, { light: spotSecondary, intensity: 70 });
+  spotSecondary.position.set(-4.1, 5.5, 8.5);
+  spotSecondary.target.position.set(4, 3.5, -1);
+  siteSpots.push({ light: spot, intensity: 86 }, { light: spotSecondary, intensity: 80 });
   scene.add(spot, spot.target, spotSecondary, spotSecondary.target);
 }
 
@@ -1843,34 +1868,119 @@ const floodlightInsects = createNightMotes(8, 0xffedc4, .1, () => ({
 /* ------------------------------------------------------------------ */
 /*  Camera framing, interaction, resize                                */
 /* ------------------------------------------------------------------ */
-const mouse = { x: 0, y: 0, tx: 0, ty: 0, dragging: false };
+const freeOrbit = {
+  azimuth: .72,
+  targetAzimuth: .72,
+  elevation: .28,
+  targetElevation: .28,
+  distance: 42,
+  targetDistance: 42,
+  pointers: new Map(),
+  pinchDistance: null,
+  dragging: false,
+  initialized: false,
+  maxDistance: 90
+};
 let cameraMode = 'overview', viewMode = 'construction';
-addEventListener('pointermove', e => {
-  if (cameraMode === 'free') {
-    if (mouse.dragging) {
-      mouse.tx = Math.max(-1, Math.min(1, mouse.tx + e.movementX / innerWidth));
-      mouse.ty = Math.max(-1, Math.min(1, mouse.ty + e.movementY / innerHeight));
-      if (reduceMotion) {
-        mouse.x = mouse.tx;
-        mouse.y = mouse.ty;
-        renderNow();
-      }
+let manualOrbitActive = false, overviewAmbientOffset = 0;
+let touchOrbitEnabled = false;
+const canOrbit = () => cameraMode === 'overview' || cameraMode === 'free';
+const syncOrbitInput = () => {
+  canvas.style.touchAction = canOrbit() && touchOrbitEnabled ? 'none' : '';
+  canvas.style.cursor = canOrbit() ? 'grab' : '';
+};
+const pointerDistance = pointers => {
+  const [first, second] = [...pointers.values()];
+  return first && second ? Math.hypot(first.x - second.x, first.y - second.y) : null;
+};
+const stopOrbitGesture = () => {
+  freeOrbit.pointers.clear();
+  freeOrbit.pinchDistance = null;
+  freeOrbit.dragging = false;
+};
+canvas.addEventListener('pointerdown', event => {
+  if (!canOrbit() || event.button !== 0 || freeOrbit.pointers.size >= 2) return;
+  if (event.pointerType === 'touch' && !touchOrbitEnabled) return;
+  if (cameraMode === 'overview') activateOverviewOrbit();
+  else initializeFreeOrbitFromCurrentView(false);
+  event.preventDefault();
+  freeOrbit.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  freeOrbit.dragging = freeOrbit.pointers.size === 1;
+  freeOrbit.pinchDistance = pointerDistance(freeOrbit.pointers);
+  canvas.setPointerCapture(event.pointerId);
+  canvas.style.cursor = freeOrbit.dragging ? 'grabbing' : 'grab';
+});
+canvas.addEventListener('pointermove', event => {
+  if (!['overview', 'free'].includes(cameraMode)) return;
+  const previous = freeOrbit.pointers.get(event.pointerId);
+  if (!previous) return;
+
+  freeOrbit.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (freeOrbit.pointers.size === 2) {
+    const distance = pointerDistance(freeOrbit.pointers);
+    if (distance > 0 && freeOrbit.pinchDistance > 0) {
+      freeOrbit.targetDistance = scaleCameraOrbitDistance(
+        freeOrbit.targetDistance,
+        freeOrbit.pinchDistance / distance,
+        FREE_ORBIT_MIN_DISTANCE,
+        freeOrbit.maxDistance
+      );
     }
-    return;
+    freeOrbit.pinchDistance = distance;
+  } else if (freeOrbit.dragging) {
+    const angles = rotateCameraOrbit(
+      freeOrbit.targetAzimuth,
+      freeOrbit.targetElevation,
+      event.clientX - previous.x,
+      event.clientY - previous.y,
+      innerHeight
+    );
+    freeOrbit.targetAzimuth = angles.azimuth;
+    freeOrbit.targetElevation = angles.elevation;
+  }
+
+  if (reduceMotion) {
+    freeOrbit.azimuth = freeOrbit.targetAzimuth;
+    freeOrbit.elevation = freeOrbit.targetElevation;
+    freeOrbit.distance = freeOrbit.targetDistance;
+    renderNow();
   }
 });
-canvas.addEventListener('pointerdown', event => {
-  if (cameraMode !== 'free') return;
-  mouse.dragging = true;
-  canvas.setPointerCapture(event.pointerId);
-});
-canvas.addEventListener('pointerup', () => { mouse.dragging = false; });
+const finishOrbitPointer = event => {
+  if (!freeOrbit.pointers.has(event.pointerId)) return;
+  freeOrbit.pointers.delete(event.pointerId);
+  freeOrbit.dragging = freeOrbit.pointers.size === 1;
+  freeOrbit.pinchDistance = pointerDistance(freeOrbit.pointers);
+  canvas.style.cursor = ['overview', 'free'].includes(cameraMode)
+    ? freeOrbit.dragging ? 'grabbing' : 'grab'
+    : '';
+};
+canvas.addEventListener('pointerup', finishOrbitPointer);
+canvas.addEventListener('pointercancel', finishOrbitPointer);
+canvas.addEventListener('lostpointercapture', finishOrbitPointer);
+canvas.addEventListener('wheel', event => {
+  if (!['overview', 'free'].includes(cameraMode)) return;
+  if (cameraMode === 'overview') activateOverviewOrbit();
+  else initializeFreeOrbitFromCurrentView(false);
+  event.preventDefault();
+  const deltaScale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
+  freeOrbit.targetDistance = scaleCameraOrbitDistance(
+    freeOrbit.targetDistance,
+    Math.exp(event.deltaY * deltaScale * .001),
+    FREE_ORBIT_MIN_DISTANCE,
+    freeOrbit.maxDistance
+  );
+  if (reduceMotion) {
+    freeOrbit.distance = freeOrbit.targetDistance;
+    renderNow();
+  }
+}, { passive: false });
 
 let portrait = false, radius = 42, radiusTarget = 42, cameraFramed = false;
 const sceneSafeSpan = aspect => {
   const progress = Math.max(0, Math.min(1, (aspect - 1.15) / .25));
   const eased = progress * progress * (3 - 2 * progress);
-  return 34 + eased * 16;
+  return 34 + eased * 11;
 };
 function resize() {
   const w = innerWidth, h = innerHeight, aspect = w / h;
@@ -1878,14 +1988,29 @@ function resize() {
   renderer.setSize(w, h);
   camera.aspect = aspect;
   camera.fov = 56;
-  camera.setViewOffset(w, h, portrait ? w * .12 : -w * .16, portrait ? h * .2 : 0, w, h);
+  camera.setViewOffset(w, h, portrait ? w * .08 : -w * .155, portrait ? h * .22 : h * .076, w, h);
   const halfFovTangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const viewDistance = Math.max(
     sceneSafeSpan(aspect) / (2 * aspect * halfFovTangent),
-    29.5 / (2 * halfFovTangent)
+    (portrait ? 29.5 : 27.5) / (2 * halfFovTangent)
   );
   radiusTarget = Math.sqrt(Math.max(1, viewDistance * viewDistance - 12 * 12));
   if (!cameraFramed) radius = radiusTarget;
+  freeOrbit.maxDistance = Math.max(90, Math.sqrt(radiusTarget * radiusTarget + 12 * 12) * 2.4);
+  if (freeOrbit.initialized) {
+    freeOrbit.targetDistance = scaleCameraOrbitDistance(
+      freeOrbit.targetDistance,
+      1,
+      FREE_ORBIT_MIN_DISTANCE,
+      freeOrbit.maxDistance
+    );
+    freeOrbit.distance = scaleCameraOrbitDistance(
+      freeOrbit.distance,
+      1,
+      FREE_ORBIT_MIN_DISTANCE,
+      freeOrbit.maxDistance
+    );
+  }
   camera.updateProjectionMatrix();
   if (reduceMotion && !document.hidden) renderer.render(scene, camera);
 }
@@ -1905,10 +2030,59 @@ const blend = (a, b, amount) => a + (b - a) * amount;
 const cameraModes = {
   ground: { position: V(12, 10, 26), target: V(1, 5, 0) },
   aerial: { position: V(8, 27, 34), target: V(2, 7.5, 0) },
-  detail: { position: V(15, 9, 16), target: V(0, 4.2, 0) }
+  detail: { position: V(15, 9, 16), target: V(0, 4.2, 0) },
+  'tour-foundation': { position: V(11, 9, 19), target: V(0, 2.2, 1) },
+  'tour-walls': { position: V(5, 9, 23), target: V(0, 3.1, 0) },
+  'tour-scaffolding': { position: V(19, 11, 11), target: V(3, 4, 0) },
+  'tour-roof': { position: V(12, 16, 19), target: V(-1.7, 6.4, 0) }
 };
 const overviewTarget = V(.5, 7.8, 0);
 const overviewPosition = V(0, 0, 0);
+const initializeFreeOrbitFromCurrentView = preserveAmbient => {
+  if (freeOrbit.initialized) return;
+  const offsetX = camera.position.x - target.x;
+  const offsetY = camera.position.y - target.y;
+  const offsetZ = camera.position.z - target.z;
+  const currentDistance = Math.hypot(offsetX, offsetY, offsetZ);
+  const hasFramedView = cameraFramed && currentDistance > FREE_ORBIT_MIN_DISTANCE;
+  const distance = hasFramedView ? currentDistance : Math.sqrt(radius * radius + 12 * 12);
+  const ambientOffset = preserveAmbient ? overviewAmbientOffset : 0;
+  freeOrbit.azimuth = hasFramedView
+    ? Math.atan2(offsetX, offsetZ) - ambientOffset
+    : .72 - ambientOffset;
+  freeOrbit.elevation = hasFramedView
+    ? Math.asin(Math.max(-1, Math.min(1, offsetY / distance)))
+    : Math.atan2(12, radius);
+  freeOrbit.elevation = Math.max(
+    FREE_ORBIT_MIN_ELEVATION,
+    Math.min(FREE_ORBIT_MAX_ELEVATION, freeOrbit.elevation)
+  );
+  freeOrbit.targetAzimuth = freeOrbit.azimuth;
+  freeOrbit.targetElevation = freeOrbit.elevation;
+  freeOrbit.distance = distance;
+  freeOrbit.targetDistance = distance;
+  freeOrbit.maxDistance = Math.max(90, Math.sqrt(radiusTarget * radiusTarget + 12 * 12) * 2.4);
+  freeOrbit.initialized = true;
+};
+const activateOverviewOrbit = () => {
+  if (cameraMode !== 'overview') return;
+  initializeFreeOrbitFromCurrentView(true);
+  manualOrbitActive = true;
+};
+const updateFreeOrbitCamera = (delta, ambientOffset = 0) => {
+  const orbitBlend = reduceMotion ? 1 : 1 - Math.exp(-delta * 9);
+  freeOrbit.azimuth += (freeOrbit.targetAzimuth - freeOrbit.azimuth) * orbitBlend;
+  freeOrbit.elevation += (freeOrbit.targetElevation - freeOrbit.elevation) * orbitBlend;
+  freeOrbit.distance += (freeOrbit.targetDistance - freeOrbit.distance) * orbitBlend;
+  target.lerp(overviewTarget, reduceMotion ? 1 : 1 - Math.exp(-delta * 1.8));
+  const azimuth = freeOrbit.azimuth + ambientOffset;
+  camera.position.set(
+    target.x + Math.sin(azimuth) * Math.cos(freeOrbit.elevation) * freeOrbit.distance,
+    target.y + Math.sin(freeOrbit.elevation) * freeOrbit.distance,
+    target.z + Math.cos(azimuth) * Math.cos(freeOrbit.elevation) * freeOrbit.distance
+  );
+  camera.lookAt(target);
+};
 const blueprintMaterials = [];
 let currentWorkerTask = 'reviewing the plans';
 let currentCraneTask = 'waiting';
@@ -1918,7 +2092,7 @@ const grid = new THREE.GridHelper(16, 16, 0x4c9bd4, 0x285276);
 grid.position.y = .025;
 grid.visible = false;
 scene.add(grid);
-const sceneRoots = [sky, moon, grass, dirt, trees, trunks, grassClumps, house, scaff, crane, props, worker, ...extraWorkers.map(record => record.group), clouds, moonlight, stars, nightAtmosphere, planningLayout, foundationPrep];
+const sceneRoots = [sky, moon, grass, dirt, trees, trunks, grassClumps, house, scaff, crane, props, worker, ...extraWorkers.map(record => record.group), clouds, moonlight, siteFill, stars, nightAtmosphere, planningLayout, foundationPrep];
 function setSceneView(mode) {
   if (!['construction', 'blueprint', 'structure'].includes(mode)) return;
   if (viewMode === 'blueprint') {
@@ -1952,7 +2126,7 @@ function setSceneView(mode) {
       object.material = Array.isArray(original) ? wireMaterials : wireMaterials[0];
     });
   } else if (mode === 'structure') {
-    [grass, dirt, trees, trunks, grassClumps, crane, props, worker, clouds, moon, moonlight, stars, nightAtmosphere, planningLayout, foundationPrep].forEach(root => { root.visible = false; });
+    [grass, dirt, trees, trunks, grassClumps, crane, props, worker, clouds, moon, moonlight, siteFill, stars, nightAtmosphere, planningLayout, foundationPrep].forEach(root => { root.visible = false; });
     extraWorkers.forEach(record => { record.group.visible = false; });
   }
   nightAtmosphere.visible = environmentalEffectsEnabled && mode === 'construction';
@@ -1991,6 +2165,7 @@ let previousConstructionWorkEligible = false;
 const cranePose = { trolleyX: 5.5, cableDepth: 8, slewRotation: -2.55 };
 updatePieces(constructionElapsed, false);
 let lastFrameAt = performance.now(), frameRequest = 0, uiUpdateAt = 0;
+let initialFrameRendered = false;
 function frame(now = performance.now()) {
   const delta = Math.min(Math.max((now - lastFrameAt) / 1000, 0), .05);
   if (scenePaused && !reduceMotion && now - lastPausedRenderAt < 100) {
@@ -2042,8 +2217,7 @@ function frame(now = performance.now()) {
     constructionElapsed += delta * constructionAdvanceFactor;
   }
   const t = elapsed;
-  const sp = simulationRunning ? 1 : 0;
-  const rainFactor = environmentSnapshot?.smoothed?.rainFactor ?? 0;
+    const rainFactor = environmentSnapshot?.smoothed?.rainFactor ?? 0;
   const overcastFactor = environmentSnapshot?.smoothed?.overcastFactor ?? 0;
   const nightVisualFactor = dayNightSystem.nightMix;
   updateNightMotes(fireflies, t, nightVisualFactor * (1 - overcastFactor * .36), rainFactor, true);
@@ -2062,10 +2236,6 @@ function frame(now = performance.now()) {
     );
   lastNightState = nightState;
   updatePieces(constructionTime, !reduceMotion);
-
-  // Keep the framing settled; only the configured ambient orbit affects overview.
-  mouse.x += (mouse.tx - mouse.x) * .03;
-  mouse.y += (mouse.ty - mouse.y) * .03;
 
   const craneState = craneActivityController.update({
     shift: siteShift,
@@ -2419,37 +2589,39 @@ function frame(now = performance.now()) {
   if (cameraMode === 'overview') {
     const cameraBlend = cameraFramed && !reduceMotion ? 1 - Math.exp(-delta * 3.2) : 1;
     radius += (radiusTarget - radius) * cameraBlend;
-    const ang = .72 + Math.sin(t * .025 * sp) * .045 * Number(ambientCameraMovement);
-    overviewPosition.set(
-      Math.sin(ang) * radius,
-      overviewTarget.y + 12,
-      Math.cos(ang) * radius
-    );
-    if (cameraFramed) camera.position.lerp(overviewPosition, cameraBlend);
-    else camera.position.copy(overviewPosition);
-    target.lerp(overviewTarget, cameraBlend);
+    overviewAmbientOffset = Math.sin(t * .025) * .045 * Number(ambientCameraMovement);
+    if (manualOrbitActive) {
+      updateFreeOrbitCamera(delta, overviewAmbientOffset);
+    } else {
+      const ang = .72 + overviewAmbientOffset;
+      overviewPosition.set(
+        Math.sin(ang) * radius,
+        overviewTarget.y + 12,
+        Math.cos(ang) * radius
+      );
+      if (cameraFramed) camera.position.lerp(overviewPosition, cameraBlend);
+      else camera.position.copy(overviewPosition);
+      target.lerp(overviewTarget, cameraBlend);
+      camera.lookAt(target);
+    }
     cameraFramed = true;
-    camera.lookAt(target);
   } else if (cameraMode === 'free') {
-    const azimuth = .72 + mouse.x * 1.8;
-    const elevation = .28 + mouse.y * .55;
-    const orbitRadius = Math.sqrt(radius * radius + 12 * 12);
-    target.lerp(overviewTarget, reduceMotion ? 1 : 1 - Math.exp(-delta * 1.8));
-    camera.position.set(
-      target.x + Math.sin(azimuth) * Math.cos(elevation) * orbitRadius,
-      target.y + Math.sin(elevation) * orbitRadius,
-      target.z + Math.cos(azimuth) * Math.cos(elevation) * orbitRadius
-    );
-    camera.lookAt(target);
+    updateFreeOrbitCamera(delta);
   } else {
     const desired = cameraModes[cameraMode];
-    camera.position.lerp(desired.position, 1 - Math.exp(-delta * 1.8));
-    target.lerp(desired.target, reduceMotion ? 1 : 1 - Math.exp(-delta * 1.8));
+    const cameraSpeed = cameraMode.startsWith('tour-') ? 5.4 : 1.8;
+    const cameraBlend = reduceMotion || scenePaused ? 1 : 1 - Math.exp(-delta * cameraSpeed);
+    camera.position.lerp(desired.position, cameraBlend);
+    target.lerp(desired.target, cameraBlend);
     camera.lookAt(target);
   }
 
   updateArchitectureTargets(constructionStage, constructionTime, now);
   renderer.render(scene, camera);
+  if (!initialFrameRendered) {
+    initialFrameRendered = true;
+    canvas.classList.add('ready');
+  }
   if (!scenePaused) qualityFrameCount += 1;
   if (!scenePaused && now - qualitySampleAt >= 1000) {
     const fps = qualityFrameCount * 1000 / (now - qualitySampleAt);
@@ -2494,6 +2666,19 @@ const renderNow = () => {
   if (reduceMotion || scenePaused) frame(performance.now());
   else renderer.render(scene, camera);
 };
+const zoomCamera = scale => {
+  if (!['overview', 'free'].includes(cameraMode)) return;
+  if (cameraMode === 'overview') activateOverviewOrbit();
+  else initializeFreeOrbitFromCurrentView(false);
+  freeOrbit.targetDistance = scaleCameraOrbitDistance(
+    freeOrbit.targetDistance,
+    scale,
+    FREE_ORBIT_MIN_DISTANCE,
+    freeOrbit.maxDistance
+  );
+  if (reduceMotion) freeOrbit.distance = freeOrbit.targetDistance;
+  renderNow();
+};
 const setReducedMotion = enabled => {
   const nextValue = Boolean(enabled);
   if (reduceMotion === nextValue) return;
@@ -2509,8 +2694,20 @@ const setReducedMotion = enabled => {
 };
 const setCamera = mode => {
   if (mode === 'overview' || mode === 'free' || cameraModes[mode]) {
+    if (mode !== cameraMode) stopOrbitGesture();
+    if (mode === 'free') {
+      if (cameraMode === 'overview' && manualOrbitActive) {
+        freeOrbit.azimuth += overviewAmbientOffset;
+        freeOrbit.targetAzimuth += overviewAmbientOffset;
+      }
+      initializeFreeOrbitFromCurrentView(false);
+      manualOrbitActive = false;
+    } else {
+      manualOrbitActive = false;
+      freeOrbit.initialized = false;
+    }
     cameraMode = mode;
-    canvas.style.touchAction = mode === 'free' ? 'none' : '';
+    syncOrbitInput();
   }
   renderNow();
 };
@@ -2557,7 +2754,11 @@ const resetScene = () => {
   clock?.reset();
   if (reduceMotion && clock) clock.paused = true;
   craneActivityController.reset();
-  cameraMode = 'overview';
+  freeOrbit.initialized = false;
+  freeOrbit.azimuth = freeOrbit.targetAzimuth = .72;
+  freeOrbit.elevation = freeOrbit.targetElevation = .28;
+  stopOrbitGesture();
+  setCamera('overview');
   if (envController?.mode === 'SANDBOX') envController.setSandboxWeather('clear');
   camera.position.set(0, 8, 30);
   target.copy(overviewTarget);
@@ -2682,11 +2883,16 @@ if (reduceMotion) {
 } else if (!document.hidden) {
   frameRequest = requestAnimationFrame(frame);
 }
-canvas.classList.add('ready');
 onTick();
 return {
   setCamera,
   setCameraMode: setCamera,
+  setTouchOrbitEnabled(enabled) {
+    touchOrbitEnabled = enabled;
+    if (!enabled) stopOrbitGesture();
+    syncOrbitInput();
+  },
+  zoomCamera,
   setWeather,
   setView,
   setViewMode: setView,

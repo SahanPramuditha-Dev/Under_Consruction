@@ -5,7 +5,11 @@ import { EnvironmentStatus } from './EnvironmentStatus.js';
 import { ContactForm } from './ContactForm.js';
 import { DEFAULT_SETTINGS, SettingsPanel } from './SettingsPanel.js';
 import { ArchitectureGuide } from './ArchitectureGuide.js';
-import { getVisitorLocation, visitorLocationErrorMessage } from './VisitorLocation.js';
+import {
+  getVisitorLocation,
+  getVisitorLocationName,
+  visitorLocationErrorMessage
+} from './VisitorLocation.js';
 
 document.getElementById('yr').textContent = new Date().getFullYear();
 
@@ -37,10 +41,11 @@ function renderDevelopmentMilestone() {
   const activeIndex = constructionPhases.findIndex(
     phase => phase.id === developmentStatus.currentPhase
   );
-  const timelineWidth = activeIndex <= 0
-    ? 0
-    : activeIndex / (constructionPhases.length - 1) * 80;
-  phaseList.style.setProperty('--timeline-line-width', `${timelineWidth}%`);
+
+  const phaseCount = document.getElementById('phase-count');
+  phaseCount.textContent = activeIndex >= 0
+    ? `${activeIndex} of ${phaseItems.length} complete`
+    : '';
 
   phaseItems.forEach((item, index) => {
     const state = index < activeIndex
@@ -60,19 +65,35 @@ renderDevelopmentMilestone();
 
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 const settingsPanel = new SettingsPanel(document.getElementById('site-controls'));
+const sceneToolbar = document.getElementById('scene-camera-controls');
+const exploreButton = document.getElementById('scene-explore');
+const touchOrbitButton = document.getElementById('scene-touch-orbit');
+const orbitHint = document.getElementById('scene-camera-hint');
+const staticTourButton = document.getElementById('read-scene-tour');
+const architectureSettingsButton = document.getElementById('architecture-toggle');
 const architectureGuide = new ArchitectureGuide({
   root: document.getElementById('architecture-layer'),
-  markers: document.getElementById('architecture-markers'),
+  marker: document.getElementById('architecture-marker'),
   detail: document.getElementById('architecture-detail'),
-  toggle: document.getElementById('architecture-toggle'),
+  toggle: architectureSettingsButton,
   exit: document.getElementById('architecture-exit'),
-  close: document.getElementById('architecture-detail-close'),
-  settingsSummary: document.querySelector('#site-controls > summary'),
-  hero: document.querySelector('.hero')
+  overview: document.querySelector('.hero'),
+  toolbar: sceneToolbar,
+  previewEntry: staticTourButton,
+  onStop: (id, staticTour) => {
+    if (staticTour) return 0;
+    queueMicrotask(() => {
+      if (architectureGuide.enabled && architectureGuide.activeId === id) {
+        applyCameraMode(`tour-${id}`);
+      }
+    });
+  },
+  onExit: () => applyCameraMode(settingsPanel.settings.camera)
 });
 architectureGuide.bind();
 const savedSettings = settingsPanel.settings;
 let reduceMotion = savedSettings.reducedMotion ?? motionPreference.matches;
+document.documentElement.classList.toggle('reduce-motion', reduceMotion);
 let pausedBeforeReducedMotion = false;
 let hasMotionOverride = typeof savedSettings.reducedMotion === 'boolean';
 const reduceMotionInput = document.getElementById('sim-reduced-motion');
@@ -103,9 +124,11 @@ const ui = {
   resetSimulation: document.getElementById('sim-reset-simulation')
 };
 
+const previewHour = 16.5;
 const envSummaryLabel = document.getElementById('env-summary-label');
 const environmentPopover = document.getElementById('environment-popover');
-const heroSiteActivity = document.getElementById('hero-site-activity');
+let activityFade;
+const siteActivityStatus = document.getElementById('scene-site-activity');
 const envStatus = new EnvironmentStatus({
   location: document.getElementById('env-location'),
   time: document.getElementById('env-time'),
@@ -118,7 +141,7 @@ const envStatus = new EnvironmentStatus({
   sunset: document.getElementById('env-sunset'),
   cloudCover: document.getElementById('env-cloud-cover'),
   visibility: document.getElementById('env-visibility'),
-  activity: document.getElementById('env-activity'),
+
   updated: document.getElementById('env-updated'),
   freshness: document.getElementById('env-freshness')
 });
@@ -172,9 +195,22 @@ locationAction.addEventListener('click', async () => {
     envController.setLocation(visitorLocation);
     usingVisitorLocation = true;
     locationAction.disabled = false;
-    syncLocationAction('Using your device location for local time, daylight and weather. Coordinates are not saved by this site.');
+    syncLocationAction('Using device location. Looking up your city or village…');
     updateUi();
     if (reduceMotion) sceneControls?.renderNow();
+
+    try {
+      visitorLocation.name = await getVisitorLocationName(visitorLocation);
+      if (requestId !== locationRequestId || !usingVisitorLocation) return;
+      envController.setLocation(visitorLocation);
+      syncLocationAction(`Using ${visitorLocation.name} for local time, daylight and weather. Coordinates are sent to the weather and geocoding providers; this site does not store them.`);
+      updateUi();
+      if (reduceMotion) sceneControls?.renderNow();
+    } catch (error) {
+      if (requestId !== locationRequestId || !usingVisitorLocation) return;
+      syncLocationAction('City or village lookup failed; device location is still active. Coordinates may be sent to weather and geocoding providers; this site does not store them.');
+      console.warn('Visitor locality could not be resolved.', error);
+    }
   } catch (error) {
     locationAction.disabled = false;
     syncLocationAction('Your location could not be applied. Colombo remains active.');
@@ -217,22 +253,27 @@ function updateUi() {
     label: 'Initializing site status'
   };
   const activitySummary = getSiteActivitySummary(activity);
-  if (heroSiteActivity.textContent !== activitySummary.label) {
-    heroSiteActivity.textContent = activitySummary.label;
+  if (siteActivityStatus.textContent !== activitySummary.label) {
+    siteActivityStatus.textContent = activitySummary.label;
+    activityFade?.cancel();
+    if (!reduceMotion) activityFade = siteActivityStatus.animate([{ opacity: .65 }, { opacity: 1 }], 150);
   }
-  if (heroSiteActivity.dataset.state !== activitySummary.state) {
-    heroSiteActivity.dataset.state = activitySummary.state;
+  if (siteActivityStatus.dataset.state !== activitySummary.state) {
+    siteActivityStatus.dataset.state = activitySummary.state;
   }
   ui.activity.textContent = activity.label;
 
   environmentPopover.dataset.mode = snapshot.mode.toLowerCase();
   environmentPopover.dataset.freshness = snapshot.freshness ?? 'unavailable';
   if (envSummaryLabel) {
+    const condition = snapshot.weather?.conditionLabel;
+    const afternoonPreview = snapshot.mode === 'SANDBOX' &&
+      Number(ui.time.value) === previewHour && envController.sandboxState.weatherPreset === 'clear';
     envSummaryLabel.textContent = snapshot.mode === 'LIVE'
-      ? `LIVE · ${snapshot.freshness === 'live' ? 'WEATHER' : snapshot.freshness?.toUpperCase() ?? 'UNAVAILABLE'}`
+      ? `${snapshot.locationName?.split(',')[0] || 'Live'} · ${condition || 'Weather unavailable'}`
       : snapshot.mode === 'TIME_LAPSE'
-        ? 'TIME-LAPSE · SIMULATED'
-        : 'MANUAL · SANDBOX';
+        ? 'Time-lapse · Simulated time'
+        : afternoonPreview ? 'Preview · Clear afternoon' : `Sandbox · ${condition || 'Manual weather'}`;
   }
   envStatus.render(snapshot, activity);
 }
@@ -275,6 +316,8 @@ function applyReducedMotion(enabled) {
     envController.setPaused(false);
   }
   reduceMotion = enabled;
+  if (enabled) activityFade?.cancel();
+  document.documentElement.classList.toggle('reduce-motion', enabled);
   envControls.reduceMotion = enabled;
   sceneControls?.setReducedMotion(enabled);
   updateUi();
@@ -301,11 +344,64 @@ scenePauseButton.addEventListener('click', () => {
   syncScenePauseButton();
 });
 
-function resetCamera() {
-  settingsPanel.set('camera', 'overview');
-  settingsPanel.syncControls();
-  sceneControls?.setCameraMode('overview');
+function applyCameraMode(mode) {
+  const canOrbit = mode === 'overview' || mode === 'free';
+  sceneControls?.setCameraMode(mode);
+  if (!canOrbit) setTouchOrbit(false);
+  touchOrbitButton.disabled = !canOrbit;
+  orbitHint.hidden = !canOrbit;
+  for (const button of sceneToolbar.querySelectorAll('[data-camera-action^="zoom"]')) {
+    button.disabled = !canOrbit;
+  }
 }
+
+function chooseCamera(mode) {
+  settingsPanel.set('camera', mode);
+  settingsPanel.syncControls();
+  applyCameraMode(mode);
+}
+
+function resetCamera() {
+  setTouchOrbit(false);
+  chooseCamera('overview');
+}
+
+function setTouchOrbit(enabled) {
+  sceneControls?.setTouchOrbitEnabled(enabled);
+  touchOrbitButton.setAttribute('aria-pressed', String(enabled));
+  touchOrbitButton.textContent = enabled ? 'Stop orbiting' : 'Orbit model';
+}
+
+touchOrbitButton.addEventListener('click', () => {
+  setTouchOrbit(touchOrbitButton.getAttribute('aria-pressed') !== 'true');
+});
+
+function openArchitecture(trigger, staticTour = false) {
+  settingsPanel.details.open = false;
+  architectureGuide.setEnabled(true, trigger, staticTour);
+  sceneControls?.renderNow();
+}
+
+exploreButton.addEventListener('click', () => openArchitecture(exploreButton));
+staticTourButton.addEventListener('click', () => openArchitecture(staticTourButton, true));
+
+sceneToolbar.addEventListener('click', event => {
+  const action = event.target.closest('[data-camera-action]')?.dataset.cameraAction;
+  if (action === 'zoom-in') sceneControls?.zoomCamera(.82);
+  else if (action === 'zoom-out') sceneControls?.zoomCamera(1 / .82);
+});
+
+document.getElementById('afternoon-preview').addEventListener('click', () => {
+  envController.setMode('SANDBOX');
+  envController.setSandboxHour(previewHour);
+  envController.setSandboxWeather('clear');
+  settingsPanel.set('mode', 'SANDBOX');
+  settingsPanel.set('hour', previewHour);
+  settingsPanel.set('weather', 'clear');
+  settingsPanel.syncControls();
+  updateUi();
+  sceneControls?.renderNow();
+});
 
 function resetSimulation() {
   if (envController.mode === 'LIVE') return;
@@ -337,7 +433,7 @@ function restoreDefaults() {
   reduceMotionInput.checked = motionPreference.matches;
   applyReducedMotion(motionPreference.matches);
   sceneControls?.setPaused(false);
-  sceneControls?.setCameraMode('overview');
+  resetCamera();
   sceneControls?.setViewMode('construction');
   sceneControls?.setQuality('auto');
   sceneControls?.setDynamicShadows(true);
@@ -351,7 +447,7 @@ function restoreDefaults() {
 
 settingsPanel.bind({
   onSettingChange: (setting, value) => {
-    if (setting === 'camera') sceneControls?.setCameraMode(value);
+    if (setting === 'camera') applyCameraMode(value);
     else if (setting === 'view') sceneControls?.setViewMode(value);
     else if (setting === 'quality') sceneControls?.setQuality(value);
     else if (setting === 'dynamicShadows') sceneControls?.setDynamicShadows(value);
@@ -366,15 +462,7 @@ settingsPanel.bind({
   onResetCamera: resetCamera,
   onResetSimulation: resetSimulation,
   onRestoreDefaults: restoreDefaults,
-  onToggleArchitecture: () => {
-    const enabled = !architectureGuide.enabled;
-    architectureGuide.setEnabled(enabled);
-    if (enabled) {
-      settingsPanel.details.open = false;
-      architectureGuide.exit.focus();
-    }
-    sceneControls?.renderNow();
-  }
+  onToggleArchitecture: () => openArchitecture(settingsPanel.details.querySelector('summary'))
 });
 
 for (const details of popovers) {
@@ -422,7 +510,7 @@ setInterval(() => {
   if (sceneControls?.isPaused?.()) updateUi();
 }, 1000);
 
-(async () => {
+async function initializeInteractiveScene() {
   const [THREE, suncalc] = await Promise.all([
     import('three'),
     import('suncalc').catch(() => null)
@@ -435,19 +523,55 @@ setInterval(() => {
     envController,
     onTick: updateUi,
     isArchitectureGuideEnabled: () => architectureGuide.enabled,
-    onArchitectureTargets: targets => architectureGuide.update(targets)
+    onArchitectureTargets: (targets, settledMode) => architectureGuide.update(targets, settledMode)
   });
   architectureGuide.setAvailable(true);
-  sceneControls.setCameraMode(savedSettings.camera);
-  sceneControls.setViewMode(savedSettings.view);
-  sceneControls.setQuality(savedSettings.quality);
-  sceneControls.setDynamicShadows(savedSettings.dynamicShadows);
-  sceneControls.setEnvironmentalEffects(savedSettings.environmentalEffects);
-  sceneControls.setAmbientCameraMovement(savedSettings.ambientCamera);
+  applyCameraMode(settingsPanel.settings.camera);
+  sceneToolbar.hidden = false;
+  exploreButton.hidden = false;
+  sceneControls.setViewMode(settingsPanel.settings.view);
+  sceneControls.setQuality(settingsPanel.settings.quality);
+  sceneControls.setDynamicShadows(settingsPanel.settings.dynamicShadows);
+  sceneControls.setEnvironmentalEffects(settingsPanel.settings.environmentalEffects);
+  sceneControls.setAmbientCameraMovement(settingsPanel.settings.ambientCamera);
   scenePauseButton.disabled = false;
   syncScenePauseButton();
   updateUi();
-})().catch(error => {
-  console.error('3D scene failed to initialize.', error);
-  ui.activity.textContent = 'Site activity: static fallback view';
-});
+}
+
+const scenePreview = document.getElementById('scene-preview');
+const loadSceneButton = document.getElementById('load-scene');
+const previewStatus = document.getElementById('scene-preview-status');
+
+async function loadInteractiveScene() {
+  loadSceneButton.disabled = true;
+  previewStatus.textContent = 'Loading scene…';
+  try {
+    await initializeInteractiveScene();
+    const moveFocus = !scenePreview.hidden;
+    if (architectureGuide.enabled && architectureGuide.staticTour) {
+      architectureGuide.setEnabled(false);
+      openArchitecture(exploreButton);
+    }
+    scenePreview.hidden = true;
+    if (moveFocus && !architectureGuide.enabled) exploreButton.focus({ preventScroll: true });
+  } catch (error) {
+    console.error('3D scene failed to initialize.', error);
+    ui.activity.textContent = 'Site activity: static fallback view';
+    showScenePreview();
+    previewStatus.textContent = 'Interactive 3D unavailable.';
+    loadSceneButton.disabled = false;
+  }
+}
+
+function showScenePreview() {
+  const previewPhoto = document.getElementById('scene-preview-photo');
+  if (!previewPhoto.hasAttribute('src')) previewPhoto.src = previewPhoto.dataset.src;
+  scenePreview.hidden = false;
+}
+
+loadSceneButton.addEventListener('click', loadInteractiveScene);
+const narrowPortrait = matchMedia('(max-width: 700px) and (max-aspect-ratio: 6 / 5)').matches;
+const lowPowerDevice = Number(navigator.hardwareConcurrency) > 0 && navigator.hardwareConcurrency <= 4;
+if (narrowPortrait || lowPowerDevice) showScenePreview();
+else loadInteractiveScene();

@@ -4,7 +4,7 @@
 
 ## Time, modes, and schedule
 
-Live mode defaults to Colombo's wall time and honestly labeled provider/cache/unavailable weather. A visitor may explicitly choose “Use my location”; only then does the browser request geolocation permission and update live time, weather, astronomy, and scene lighting to the visitor's coordinates and device timezone. The request uses a fresh browser fix rather than a cached position. Coordinates are sent to the configured weather provider but are not stored by the site. Denial or failure leaves Colombo active and explains the likely permission or device issue; the visitor can switch back at any time. Time-lapse uses a simulated clock in the active location's timezone and separately labeled provider weather. Sandbox uses a manual time and weather preset. A manual time change updates environment targets but never fast-forwards animation.
+Live mode defaults to Colombo's wall time and honestly labeled provider/cache/unavailable weather. A visitor may explicitly choose “Use my location”; only then does the browser request geolocation permission and update live time, weather, astronomy, and scene lighting to the visitor's coordinates and device timezone. The request uses a fresh browser fix rather than a cached position. Coordinates are sent to the configured weather provider and to BigDataCloud for city/locality lookup; they are not stored by this site. A failed locality lookup leaves device location active with a generic label and an explanatory message. Denial or geolocation failure leaves Colombo active and explains the likely permission or device issue; the visitor can switch back at any time. Time-lapse uses a simulated clock in the active location's timezone and separately labeled provider weather. Sandbox uses a manual time and weather preset. A manual time change updates environment targets but never fast-forwards animation.
 
 The target work schedule is 05:30–08:00 preparation/arrivals; 08:00–12:00 normal work; 12:00–13:00 reduced light activity; 13:00–17:30 normal work; 17:30–18:30 wind-down; 18:30–05:30 site closure. During closure there is no regular construction, crane lift, or material delivery; a quiet security patrol may occur when conditions permit. Severe simulated weather restricts outdoor animation. These are illustrative scene rules, not safety advice.
 
@@ -65,6 +65,7 @@ Rain and storm factors reduce or suspend outdoor activity. The shift state is ev
 - Settings are grouped into Environment, Scene, and Display tabs.
 - Preferences are validated and persisted in local storage under `construction-site-settings-v1`.
 - Camera modes, construction/blueprint/structure views, graphics quality, dynamic shadows, environmental effects, ambient camera movement, and reduced motion are implemented controls.
+- The default overview supports drag-to-orbit and wheel or two-finger pinch zoom; on-screen controls provide zoom and reset. Free orbit keeps manual control without ambient drift, with eased distance and elevation limits.
 - Scene pause freezes the visual simulation; Live local time is still read from the real clock.
 - Reset camera, reset simulation, and restore defaults are separate actions. Restoring settings does not reset website milestones.
 - Browser-level keyboard, focus, touch, reduced-motion, and responsive behavior still need verification; see the test matrix.

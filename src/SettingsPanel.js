@@ -1,6 +1,6 @@
 const STORAGE_KEY = 'construction-site-settings-v1';
 const MODES = new Set(['LIVE', 'TIME_LAPSE', 'SANDBOX']);
-const CAMERAS = new Set(['overview', 'aerial', 'ground', 'detail', 'free']);
+const CAMERAS = new Set(['overview', 'aerial', 'ground', 'detail', 'free', 'tour-roof', 'tour-scaffolding']);
 const VIEWS = new Set(['construction', 'blueprint', 'structure']);
 const QUALITIES = new Set(['auto', 'low', 'medium', 'high']);
 const SPEEDS = new Set(['0.5', '1', '3', '8']);

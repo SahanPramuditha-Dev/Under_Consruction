@@ -13,10 +13,10 @@ export class DayNightSystem {
     this.siteLights = refs.siteLights ?? [];
     this.emissiveMaterials = refs.emissiveMaterials ?? [];
     this.daySkyColor = new THREE.Color(0xc9d9f0);
-    this.nightSkyColor = new THREE.Color(0x34445e);
+    this.nightSkyColor = new THREE.Color(0x63758f);
     this.overcastSkyColor = new THREE.Color(0x727c87);
     this.dayGroundColor = new THREE.Color(0x74624d);
-    this.nightGroundColor = new THREE.Color(0x252b34);
+    this.nightGroundColor = new THREE.Color(0x424855);
     this.overcastGroundColor = new THREE.Color(0x55585a);
     this.nightMix = 0;
     this.initialized = false;
@@ -49,7 +49,7 @@ export class DayNightSystem {
 
     const sunIntensity = Math.max(0, dayFactor * (3.1 - overcast * 2.1));
     this.sun.intensity = sunIntensity;
-    this.sun.castShadow = dayFactor > 0.08 && overcast < 0.92;
+    this.sun.castShadow = dayFactor > 0.08;
     this.sun.color.setRGB(
       1.0,
       0.78 + dayFactor * 0.2 - golden * 0.15,
@@ -65,7 +65,9 @@ export class DayNightSystem {
       this.stars.visible = celestialVisible && this.stars.material.opacity > 0.02;
     }
 
-    this.hemisphere.intensity = Math.max(0.12, 0.2 + dayFactor * 0.78 - overcast * 0.08);
+    const nightFill = 0.57 - overcast * 0.04;
+    const dayFill = 0.98 - overcast * 0.08;
+    this.hemisphere.intensity = nightFill + (dayFill - nightFill) * dayFactor;
     this.hemisphere.color.lerpColors(this.nightSkyColor, this.daySkyColor, dayFactor);
     this.hemisphere.color.lerp(this.overcastSkyColor, overcast * 0.25);
     this.hemisphere.groundColor.lerpColors(this.nightGroundColor, this.dayGroundColor, dayFactor);
@@ -79,17 +81,17 @@ export class DayNightSystem {
       top.setRGB(
         0.018 + dayFactor * 0.22 + overcast * 0.02,
         0.03 + dayFactor * 0.34 + overcast * 0.025,
-        0.075 + dayFactor * 0.58 + overcast * 0.04
+        0.052 + dayFactor * 0.603 + overcast * 0.025 + dayFactor * overcast * 0.015
       );
       mid.setRGB(
         0.023 + dayFactor * 0.35 + golden * 0.2 + overcast * 0.04,
         0.035 + dayFactor * 0.39 + golden * 0.06 + overcast * 0.04,
-        0.075 + dayFactor * 0.51 - golden * 0.08 + overcast * 0.05
+        0.055 + dayFactor * 0.53 - golden * 0.08 + overcast * 0.03 + dayFactor * overcast * 0.02
       );
       horizon.setRGB(
         0.015 + dayFactor * 0.58 + golden * 0.2 + overcast * 0.04,
         0.022 + dayFactor * 0.5 + golden * 0.05 + overcast * 0.04,
-        0.05 + dayFactor * 0.45 - golden * 0.12 + overcast * 0.045
+        0.04 + dayFactor * 0.46 - golden * 0.12 + overcast * 0.027 + dayFactor * overcast * 0.018
       );
       ground.setRGB(
         0.012 + dayFactor * 0.2 + overcast * 0.025,

@@ -3,19 +3,19 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Sahan Pramuditha — Portfolio in Progress</title>
-<meta name="description" content="A new platform for Sahan Pramuditha's engineering projects, research, products and experiments is taking shape." />
+<title>Sahan Pramuditha · Under Construction</title>
+<meta name="description" content="A new home for Sahan Pramuditha's engineering projects, research, writing and experiments is under construction." />
 <meta name="theme-color" content="#16120f" />
 <link rel="canonical" href="https://sahanpramuditha.com/" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="Sahan Pramuditha — Portfolio in Progress" />
-<meta property="og:description" content="A new platform for Sahan Pramuditha's engineering projects, research, products and experiments is taking shape." />
+<meta property="og:title" content="Sahan Pramuditha · Under Construction" />
+<meta property="og:description" content="A new home for Sahan Pramuditha's engineering projects, research, writing and experiments is under construction." />
 <meta property="og:url" content="https://sahanpramuditha.com/" />
 <meta property="og:image" content="https://sahanpramuditha.com/social-preview.svg" />
 <meta property="og:image:type" content="image/svg+xml" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Sahan Pramuditha — Portfolio in Progress" />
-<meta name="twitter:description" content="A new platform for Sahan Pramuditha's engineering projects, research, products and experiments is taking shape." />
+<meta name="twitter:title" content="Sahan Pramuditha · Under Construction" />
+<meta name="twitter:description" content="A new home for Sahan Pramuditha's engineering projects, research, writing and experiments is under construction." />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -33,17 +33,7 @@
 <canvas id="scene" aria-hidden="true"></canvas>
 <div class="scrim"></div>
 <div class="architecture-layer" id="architecture-layer" hidden>
-  <div class="architecture-markers" id="architecture-markers" role="group" aria-label="Building architecture hotspots"></div>
-  <button class="architecture-exit" id="architecture-exit" type="button">Exit architecture guide</button>
-  <section class="architecture-detail" id="architecture-detail" aria-live="polite" aria-labelledby="architecture-detail-title" hidden>
-    <button class="architecture-detail-close" id="architecture-detail-close" type="button" aria-label="Close architecture details">
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>
-    </button>
-    <p class="architecture-detail-eyebrow">Digital architecture</p>
-    <h2 id="architecture-detail-title"></h2>
-    <p class="architecture-detail-platform" id="architecture-detail-platform"></p>
-    <p class="architecture-detail-description" id="architecture-detail-description"></p>
-  </section>
+  <span class="architecture-hotspot" id="architecture-marker" aria-hidden="true" hidden></span>
 </div>
 
 <div class="ui">
@@ -54,9 +44,9 @@
     </a>
     <div class="header-actions">
       <details class="environment-popover" id="environment-popover">
-        <summary aria-label="Open live environmental information" aria-controls="environment-panel">
+        <summary aria-label="Site conditions" aria-controls="environment-panel">
           <span class="status-dot" aria-hidden="true"></span>
-          <span id="env-summary-label">LIVE · ENVIRONMENT</span>
+          <span id="env-summary-label">Colombo · Site conditions</span>
         </summary>
         <section class="environment-panel" id="environment-panel" aria-label="Environmental information">
           <div class="popover-heading">
@@ -77,7 +67,7 @@
             <div><dt>Sunset</dt><dd id="env-sunset">Unavailable</dd></div>
             <div><dt>Cloud cover</dt><dd id="env-cloud-cover">Unavailable</dd></div>
             <div><dt>Visibility</dt><dd id="env-visibility">Unavailable</dd></div>
-            <div><dt>Simulated site activity</dt><dd id="env-activity">Initializing</dd></div>
+            <div><dt>Simulated site activity</dt><dd id="env-activity"><span class="site-activity-status" id="scene-site-activity" role="status">Checking site activity</span></dd></div>
             <div><dt>Last successful update</dt><dd id="env-updated">Unavailable</dd></div>
           </dl>
           <div class="location-control">
@@ -152,6 +142,8 @@
               </fieldset>
               <p class="settings-mode-note" id="mode-description">Using the selected location's local time and available live weather.</p>
 
+              <button class="control-button afternoon-preview" id="afternoon-preview" type="button">Clear afternoon preview</button>
+
               <label class="range-control simulation-time-control" id="sim-time-control" for="sim-time" hidden>
                 <span><span id="sim-time-title">Simulated site time</span><output id="sim-time-label">16:30</output></span>
                 <input id="sim-time" data-setting="hour" type="range" min="0" max="23.9" step="0.1" value="16.5" />
@@ -187,7 +179,7 @@
                 </div>
                 <div class="choice-grid camera-grid">
                   <button class="choice-card" type="button" data-setting-choice="camera" data-value="overview" aria-pressed="true">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 5-7 4 4 3-5 6 8H3Z"/><circle cx="17" cy="6" r="2"/></svg><span><strong>Overview</strong><small>Cinematic site framing</small></span><i aria-hidden="true">✓</i>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 5-7 4 4 3-5 6 8H3Z"/><circle cx="17" cy="6" r="2"/></svg><span><strong>Overview</strong><small>Cinematic view; drag or scroll to explore</small></span><i aria-hidden="true">✓</i>
                   </button>
                   <button class="choice-card" type="button" data-setting-choice="camera" data-value="aerial" aria-pressed="false">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 5-8 5-8-5 8-5Zm-8 9 8 5 8-5m-16 5 8 5 8-5"/></svg><span><strong>Aerial</strong><small>Elevated site plan</small></span><i aria-hidden="true">✓</i>
@@ -198,8 +190,10 @@
                   <button class="choice-card" type="button" data-setting-choice="camera" data-value="detail" aria-pressed="false">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V4m0 16h16M8 16l3-5 3 2 5-7"/><circle cx="19" cy="6" r="2"/></svg><span><strong>Structural inspection</strong><small>Focus on the frame</small></span><i aria-hidden="true">✓</i>
                   </button>
+                  <button class="choice-card" type="button" data-setting-choice="camera" data-value="tour-roof" aria-pressed="false"><span><strong>Roof</strong><small>Elevated framing view</small></span><i aria-hidden="true">✓</i></button>
+                  <button class="choice-card" type="button" data-setting-choice="camera" data-value="tour-scaffolding" aria-pressed="false"><span><strong>Scaffold</strong><small>Side view of the access platforms</small></span><i aria-hidden="true">✓</i></button>
                   <button class="choice-card" type="button" data-setting-choice="camera" data-value="free" aria-pressed="false">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5m4-2v5l4 2"/></svg><span><strong>Free orbit</strong><small>Drag to look around</small></span><i aria-hidden="true">✓</i>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5m4-2v5l4 2"/></svg><span><strong>Free orbit</strong><small>Manual camera with ambient drift off</small></span><i aria-hidden="true">✓</i>
                   </button>
                 </div>
               </div>
@@ -225,6 +219,18 @@
                 <span><strong>Ambient camera movement</strong><small>Subtle motion in the overview view.</small></span>
                 <input type="checkbox" id="ambient-camera" data-setting="ambientCamera" checked />
               </label>
+              <div class="scene-camera-tools" id="scene-camera-controls" role="group" aria-label="Camera movement" hidden>
+              <p class="scene-camera-hint" id="scene-camera-hint">Drag to orbit · scroll to zoom</p>
+              <div class="scene-camera-buttons">
+                <button class="control-button scene-camera-button" type="button" data-camera-action="zoom-in" aria-label="Zoom in" title="Zoom in">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+                <button class="control-button scene-camera-button" type="button" data-camera-action="zoom-out" aria-label="Zoom out" title="Zoom out">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg>
+                </button>
+              </div>
+              <button class="control-button scene-touch-orbit" id="scene-touch-orbit" type="button" aria-pressed="false">Orbit model</button>
+              </div>
               <button class="control-button reset-camera-button" id="sim-reset-camera" data-settings-action="onResetCamera" type="button">Reset camera</button>
             </section>
 
@@ -264,37 +270,61 @@
 
   <main>
     <section class="hero">
-      <div class="eyebrow rise" style="animation-delay:.35s"><i></i>Currently under development</div>
-      <h1 class="hero-title" aria-label="A new digital home is taking shape.">
-        <span class="hero-title-word" aria-hidden="true" style="--word-index:0">A</span>
-        <span class="hero-title-word" aria-hidden="true" style="--word-index:1">new</span>
-        <span class="hero-title-word" aria-hidden="true" style="--word-index:2">digital</span>
-        <span class="hero-title-word" aria-hidden="true" style="--word-index:3">home</span>
-        <span class="hero-title-word" aria-hidden="true" style="--word-index:4">is</span>
-        <span class="hero-title-word" aria-hidden="true" style="--word-index:5">taking</span>
-        <span class="hero-title-word" aria-hidden="true" style="--word-index:6">shape.</span>
-      </h1>
-      <p class="lead rise" style="animation-delay:.95s">A new platform for my engineering projects, research, products and experiments. Built with purpose, currently under development.</p>
+      <div class="eyebrow"><i></i>Under construction</div>
+      <h1 class="hero-title"><span class="hero-line"><span>A new home</span></span> <span class="hero-line"><span>for <span class="hero-title-accent">my work.</span></span></span></h1>
+      <p class="lead">I’m building a home for my engineering projects, research, writing, and experiments.</p>
+      <p class="current-work">In the works <span>pyNetScope, a Python networking tool.</span></p>
 
-      <div class="phase-context rise" style="animation-delay:1.2s">
-        <span class="phase-context-label" id="website-roadmap-label">Website roadmap</span>
-        <span class="site-activity-status" id="hero-site-activity" data-state="initializing" role="status" aria-live="polite" aria-atomic="true">Checking site activity</span>
+      <div class="phase-context">
+        <span class="phase-context-label" id="website-roadmap-label">Website progress</span>
+        <span class="phase-count" id="phase-count"></span>
       </div>
-      <ol class="phases rise" id="development-phases" style="animation-delay:1.25s" aria-labelledby="website-roadmap-label">
+      <ol class="phases" id="development-phases" aria-labelledby="website-roadmap-label">
       </ol>
 
-      <div class="contact-action rise" style="animation-delay:1.4s">
+      <div class="contact-action">
         <a class="button button-primary" id="hero-portfolio-link" href="https://sahanpramuditha.me" target="_blank" rel="noopener noreferrer">
-          Visit current portfolio
+          Visit current site
           <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 12 12 4M5 4h7v7"/></svg>
         </a>
-        <a class="button button-secondary" id="hero-contact-link" href="mailto:hello@sahanpramuditha.com" aria-haspopup="dialog" aria-controls="contact-dialog">Get in touch</a>
+        <a class="button button-secondary" id="hero-contact-link" href="mailto:hello@sahanpramuditha.com" aria-haspopup="dialog" aria-controls="contact-dialog">Say hello</a>
+      </div>
+      <button class="scene-explore" id="scene-explore" type="button" aria-controls="architecture-detail" hidden>Explore the 3D build <span aria-hidden="true">↗</span></button>
+    </section>
+
+    <section class="architecture-detail" id="architecture-detail" aria-labelledby="architecture-detail-title" hidden>
+      <button class="architecture-exit" id="architecture-exit" type="button">← Back to overview</button>
+      <div class="architecture-stop" aria-live="polite" aria-atomic="true">
+        <p class="architecture-detail-eyebrow" id="architecture-progress"></p>
+        <h2 id="architecture-detail-title"></h2>
+        <p class="architecture-detail-platform" id="architecture-detail-platform"></p>
+        <p class="architecture-detail-description" id="architecture-detail-description"></p>
+      </div>
+      <div class="architecture-navigation" role="group" aria-label="Tour stops">
+        <button class="control-button" id="architecture-previous" type="button">Previous</button>
+        <button class="control-button" id="architecture-next" type="button">Next stop</button>
       </div>
     </section>
+
+    <div class="scene-preview" id="scene-preview" hidden>
+      <div class="scene-preview-image">
+        <img id="scene-preview-photo" data-src="./docs/screenshots/site-preview.webp" width="1358" height="788" alt="Daylight view of the timber frame and construction crane">
+      </div>
+      <div class="scene-preview-actions">
+        <button class="button button-secondary" id="read-scene-tour" type="button">Explore the build</button>
+        <button class="button button-secondary" id="load-scene" type="button">Load interactive scene</button>
+        <span id="scene-preview-status" role="status"></span>
+      </div>
+    </div>
+
   </main>
 
-  <footer class="rise" style="animation-delay:1.65s">
-    <span>© <span id="yr"></span> Sahan Pramuditha</span>
+  <footer>
+    <span>© <span id="yr"></span> Sahan Pramuditha <span class="footer-location">· Sri Lanka</span></span>
+    <nav class="footer-links" aria-label="Social and contact links">
+      <a href="https://github.com/SahanPramuditha-Dev" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://www.linkedin.com/in/sahan-pramuditha" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+    </nav>
   </footer>
 </div>
 
