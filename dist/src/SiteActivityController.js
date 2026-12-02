@@ -1,4 +1,8 @@
-export const CRANE_CYCLE_SECONDS = 56;
+export const CRANE_CYCLE_SECONDS = 42;
+const CRANE_PHASE_SCALE = CRANE_CYCLE_SECONDS / 56;
+const CRANE_CARRY_START_SECONDS = 15 * CRANE_PHASE_SCALE;
+const CRANE_CARRY_END_SECONDS = 39 * CRANE_PHASE_SCALE;
+const CRANE_SETTLE_SECONDS = 44 * CRANE_PHASE_SCALE;
 
 export function getSiteShift(hour) {
   const normalizedHour = ((hour % 24) + 24) % 24;
@@ -25,12 +29,12 @@ export function isSiteWorkActive(shift, activityFactor) {
 
 export class CraneActivityController {
   constructor() {
-    this.phase = 44;
+    this.phase = CRANE_SETTLE_SECONDS;
     this.active = false;
   }
 
   reset() {
-    this.phase = 44;
+    this.phase = CRANE_SETTLE_SECONDS;
     this.active = false;
   }
 
@@ -45,21 +49,23 @@ export class CraneActivityController {
         this.active = true;
       }
       this.phase = (this.phase + delta) % CRANE_CYCLE_SECONDS;
-    } else if (this.active && this.phase >= 15 && this.phase < 44) {
-      this.phase = Math.min(44, this.phase + delta);
-      finishing = this.phase < 44;
+    } else if (this.active && this.phase >= CRANE_CARRY_START_SECONDS && this.phase < CRANE_SETTLE_SECONDS) {
+      this.phase = Math.min(CRANE_SETTLE_SECONDS, this.phase + delta);
+      finishing = this.phase < CRANE_SETTLE_SECONDS;
       if (!finishing) this.active = false;
     } else {
-      this.phase = 44;
+      this.phase = CRANE_SETTLE_SECONDS;
       this.active = false;
     }
 
     return {
-      phase: this.active ? this.phase : 44,
+      phase: this.active ? this.phase : CRANE_SETTLE_SECONDS,
       motion: this.active ? (canWork ? activityFactor : 1) : 0,
       active: this.active,
       finishing,
-      carryingLoad: this.active && this.phase >= 15 && this.phase < 39
+      carryingLoad: this.active &&
+        this.phase >= CRANE_CARRY_START_SECONDS &&
+        this.phase < CRANE_CARRY_END_SECONDS
     };
   }
 }

@@ -20,7 +20,7 @@ function lerp(a, b, t) {
 export class EnvironmentController {
   constructor(options = {}) {
     const cfg = options.config ?? environmentConfig;
-    this.location = cfg.location;
+    this.location = { ...cfg.location };
     this.mode = cfg.defaultMode ?? 'LIVE';
     this.paused = false;
 
@@ -75,6 +75,41 @@ export class EnvironmentController {
     this.weatherService.stopAutoRefresh();
   }
 
+  setLocation(location) {
+    const latitude = Number(location?.latitude);
+    const longitude = Number(location?.longitude);
+    const timezone = location?.timezone;
+    const name = typeof location?.name === 'string' ? location.name.trim() : '';
+
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+      latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+      throw new RangeError('Environment location coordinates are invalid');
+    }
+    if (!name || typeof timezone !== 'string' || !timezone.trim()) {
+      throw new TypeError('Environment location name and timezone are required');
+    }
+    if (this.location.name === name &&
+      this.location.latitude === latitude &&
+      this.location.longitude === longitude &&
+      this.location.timezone === timezone) {
+      return false;
+    }
+
+    this.realTimeClock.setTimezone(timezone);
+    this.location = { name, latitude, longitude, timezone };
+    this.simulationClock.timezone = timezone;
+    this.astronomy.latitude = latitude;
+    this.astronomy.longitude = longitude;
+
+    const astroDate = this._getTargetDateForAstronomy();
+    this._astroData = this.astronomy.compute(astroDate, true);
+    this._lastAstroDate = astroDate;
+
+    this.weatherService.setLocation(this.location);
+    void this.weatherService.fetchCurrentWeather();
+    return true;
+  }
+
   setMode(mode) {
     if (!['LIVE', 'TIME_LAPSE', 'SANDBOX'].includes(mode)) {
       throw new Error(`Unsupported environment mode: ${mode}`);
@@ -124,7 +159,7 @@ export class EnvironmentController {
   _getTargetDateForAstronomy() {
     const now = this.realTimeClock.getDate();
     if (this.mode === 'LIVE') return now;
-    // Construct a Date representing the simulated hour on today's Colombo date
+    // Construct a Date representing the simulated hour on the active location's date
     const currentHour = this.realTimeClock.getHour(now);
     const diffHours = this.simulationClock.hour - currentHour;
     return new Date(now.getTime() + diffHours * 3600 * 1000);

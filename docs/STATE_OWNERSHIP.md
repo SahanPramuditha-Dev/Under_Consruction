@@ -6,11 +6,11 @@ This matrix defines the intended single source of truth. Current implementation 
 | --- | --- | --- | --- |
 | Website milestone | `developmentStatus` in `src/config.js` | `src/main.js` timeline | Scene progress and reset actions never write it |
 | Environment mode | `EnvironmentController` | Settings, environment snapshot, scene | Only `LIVE`, `TIME_LAPSE`, and `SANDBOX` are valid |
-| Reference location | `environmentConfig.location` | Real clock, weather request, astronomy, telemetry | One configured Colombo location and timezone |
-| Live time | `RealTimeClock` | Environment snapshot, telemetry, astronomy | Reads current wall clock in `Asia/Colombo`; never paused |
+| Environment location | `environmentConfig.location` plus explicit session choice in `EnvironmentController` | Real clock, weather request, astronomy, telemetry, scene | Colombo is the default; visitor coordinates are requested on explicit action and never persisted by the site |
+| Live time | `RealTimeClock` | Environment snapshot, telemetry, astronomy | Reads the active location's wall clock (default `Asia/Colombo`); never paused |
 | Simulated time and speed | `SimulationClock` owned by `EnvironmentController` | Snapshot, astronomy, activity policy | Used only for time-lapse/sandbox; manual changes do not advance animation |
 | Weather data and freshness | `WeatherService` + `WeatherCache` | Environment snapshot, telemetry | Provider data, cached/stale data, unavailable, and manual presets remain distinguishable |
-| Astronomical data | `AstronomicalSystem` | Environment snapshot and day/night renderer | Derived from the active mode's time and configured coordinates |
+| Astronomical data | `AstronomicalSystem` | Environment snapshot and day/night renderer | Derived from the active mode's time and active location coordinates |
 | Smoothed weather/environment | `EnvironmentController.current` | Environment visual systems | Derived values; not an independent editable source |
 | Environmental rendering targets | Proposed `EnvironmentResolver` seam; currently split between `EnvironmentController`, `DayNightSystem`, and `AtmosphericSystem` | Sky, fog, lights, ground, rain, clouds | Consolidate target calculation and ensure one writer per Three.js property |
 | Site schedule and weather eligibility | Proposed shared site-activity policy; currently `SiteActivityController` plus `NightSceneActivity` | Worker, crane, delivery, patrol | One policy must govern site closure and transition windows |

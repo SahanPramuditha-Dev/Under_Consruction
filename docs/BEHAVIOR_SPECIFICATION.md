@@ -4,7 +4,7 @@
 
 ## Time, modes, and schedule
 
-Live mode uses current `Asia/Colombo` wall time and honestly labeled provider/cache/unavailable weather. Time-lapse uses a simulated clock and speed while retaining separately labeled provider weather when available. Sandbox uses a manual time and weather preset. A manual time change updates environment targets but never fast-forwards animation.
+Live mode defaults to Colombo's wall time and honestly labeled provider/cache/unavailable weather. A visitor may explicitly choose “Use my location”; only then does the browser request geolocation permission and update live time, weather, astronomy, and scene lighting to the visitor's coordinates and device timezone. The request uses a fresh browser fix rather than a cached position. Coordinates are sent to the configured weather provider but are not stored by the site. Denial or failure leaves Colombo active and explains the likely permission or device issue; the visitor can switch back at any time. Time-lapse uses a simulated clock in the active location's timezone and separately labeled provider weather. Sandbox uses a manual time and weather preset. A manual time change updates environment targets but never fast-forwards animation.
 
 The target work schedule is 05:30–08:00 preparation/arrivals; 08:00–12:00 normal work; 12:00–13:00 reduced light activity; 13:00–17:30 normal work; 17:30–18:30 wind-down; 18:30–05:30 site closure. During closure there is no regular construction, crane lift, or material delivery; a quiet security patrol may occur when conditions permit. Severe simulated weather restricts outdoor animation. These are illustrative scene rules, not safety advice.
 
@@ -28,14 +28,14 @@ The following notes describe an earlier implementation snapshot and are retained
 
 ## Time, weather, and activity
 
-- **Live:** `RealTimeClock` reads the current time in `Asia/Colombo`. `AstronomicalSystem` supplies the sun/moon data used by the scene. The weather service fetches current provider data and may display cached/stale values; unavailable fields remain labeled unavailable.
-- **Time-lapse:** `SimulationClock` advances the simulated Colombo day using `environmentConfig.timeLapse` and the selected speed. Weather remains provider-derived when available; the UI distinguishes simulated time from live weather.
+- **Live:** `RealTimeClock` reads the current time in the active environment timezone (`Asia/Colombo` by default). `AstronomicalSystem` supplies sun/moon data for the active coordinates. The weather service fetches current provider data and may display cached/stale values; unavailable fields remain labeled unavailable.
+- **Time-lapse:** `SimulationClock` advances the simulated day in the active location's timezone using `environmentConfig.timeLapse` and the selected speed. Weather remains provider-derived when available; the UI distinguishes simulated time from live weather.
 - **Sandbox:** the user selects a manual hour and a named weather preset. The UI labels these values manual/simulated.
 - The scene interpolates weather state over time. Rain, cloud cover, visibility/fog, and ground wetness consume the normalized weather state. Wind affects clouds, rain, tree and grass instances, the site pennant, and the puddle surface response.
 
 ## Site shift
 
-| Colombo local time | Behavior |
+| Active location local time (Colombo by default) | Behavior |
 | --- | --- |
 | 08:00–17:30 | Normal construction activity. |
 | 17:30–18:30 | Activity eases down; crane/material loads remain visible while the work factor is active. |

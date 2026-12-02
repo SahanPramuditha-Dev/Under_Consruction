@@ -6,12 +6,14 @@ import { AtmosphericSystem } from './AtmosphericSystem.js';
 import { isChristmasSeason } from './SeasonalDecorations.js';
 import {
   CraneActivityController,
+  CRANE_CYCLE_SECONDS,
   getSiteShift,
   isSiteWorkActive,
   SiteActivityController
 } from './SiteActivityController.js';
 import { NightSceneActivity } from './NightSceneActivity.js';
 import { ARCHITECTURE_HOTSPOTS, isArchitectureHotspotAvailable } from './ArchitectureGuide.js';
+import { createWorkerShelterState, updateWorkerShelter } from './WorkerShelterController.js';
 import {
   DEVELOPMENT_ANIMATION_DURATION_SECONDS,
   DEVELOPMENT_START_SECONDS,
@@ -547,6 +549,29 @@ scene.add(foundationPrep);
 const SLAB_H = .35;
 const slab = box(10.6, SLAB_H, 7.6, concrete, 0, SLAB_H / 2, 0, house);
 reg(slab, SLAB_START_SECONDS, 'grow', 0);
+const anchorMetal = new THREE.MeshStandardMaterial({ color: 0x7d8587, metalness: .68, roughness: .36 });
+const anchorNuts = new THREE.MeshStandardMaterial({ color: 0x596165, metalness: .72, roughness: .32 });
+function addAnchorBolt(x, z) {
+  const anchor = new THREE.Group();
+  anchor.position.set(x, 0, z);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, .17, 8), anchorMetal);
+  rod.position.y = SLAB_H + .045;
+  const washer = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .018, 8), anchorMetal);
+  washer.position.y = SLAB_H + .012;
+  const nut = new THREE.Mesh(new THREE.CylinderGeometry(.037, .037, .035, 6), anchorNuts);
+  nut.position.y = SLAB_H + .055;
+  anchor.add(rod, washer, nut);
+  house.add(anchor);
+  reg(anchor, SLAB_START_SECONDS, 'drop', 0);
+}
+[-4.2, -2.1, 2.1, 4.2].forEach(x => {
+  addAnchorBolt(x, 3.63);
+  addAnchorBolt(x, -3.63);
+});
+[-2.7, -.9, .9, 2.7].forEach(z => {
+  addAnchorBolt(5.12, z);
+  addAnchorBolt(-5.12, z);
+});
 
 const T = .045, DEP = .09;           // stud thickness / depth (≈ 2x4)
 
@@ -595,6 +620,25 @@ function sheathe(g, a, b, y0, y1, start) {
   const m = box(b - a - .006, y1 - y0, .012, osb, (a + b) / 2, (y0 + y1) / 2, DEP / 2 + .008, g);
   reg(m, start);
 }
+const windowFrame = new THREE.MeshStandardMaterial({ color: 0x303940, metalness: .48, roughness: .42 });
+const windowGlass = new THREE.MeshStandardMaterial({ color: 0x718c98, metalness: .28, roughness: .2 });
+const siding = new THREE.MeshStandardMaterial({ color: 0xb9ad96, roughness: .88 });
+const doorFinish = new THREE.MeshStandardMaterial({ color: 0x35434a, roughness: .62 });
+const doorHardware = new THREE.MeshStandardMaterial({ color: 0xb78a45, metalness: .58, roughness: .38 });
+function installWindow(g, a, b, bottom, top, start) {
+  const width = b - a, height = top - bottom, centerX = (a + b) / 2;
+  const faceZ = DEP / 2 + .035, glassZ = DEP / 2 + .014;
+  const rail = .055, paneHeight = height - rail * 2;
+  const pieces = [
+    box(rail, height, .045, windowFrame, a + rail / 2, (bottom + top) / 2, faceZ, g),
+    box(rail, height, .045, windowFrame, b - rail / 2, (bottom + top) / 2, faceZ, g),
+    box(width, rail, .045, windowFrame, centerX, bottom + rail / 2, faceZ, g),
+    box(width, rail, .045, windowFrame, centerX, top - rail / 2, faceZ, g),
+    box(width - rail * 2, paneHeight, .018, windowGlass, centerX, (bottom + top) / 2, glassZ, g),
+    box(.035, paneHeight, .035, windowFrame, centerX, (bottom + top) / 2, faceZ + .018, g)
+  ];
+  pieces.forEach((piece, i) => reg(piece, start + (i === 4 ? .12 : i * .025)));
+}
 
 // Ground floor (wall top = 3.05)
 const F1 = SLAB_H, H1 = 2.7;
@@ -617,6 +661,12 @@ const DECK = JY + .24;
   if (i === 4 && j === 0) return;
   reg(box(1.21, .018, 2.32, osb, x, DECK + .009, z, house), 3.9 + i * .12 + j * .05);
 }));
+[1.71, 2.93, 4.15].forEach((x, i) => {
+  [-2.33, 0, 2.33].forEach((z, j) => {
+    if (x === 4.15 && z === 2.33) return;
+    reg(box(1.21, .018, 2.32, osb, x, DECK + .009, z, house), 4.65 + i * .18 + j * .08);
+  });
+});
 
 // Compact interior stair run links the slab to the partly decked upper floor.
 const stairX = 2.45, stairStartZ = 1.85, stairRise = (DECK - F1) / 10;
@@ -645,10 +695,102 @@ for (let x = -4.95; x <= -1.3; x += .6, r++) {
 }
 reg(box(4.2, .24, .045, wood(), -3.15, PLATE + RISE + .02, 0, house), 6.2);
 
+// A small sheathed roof section makes the transition from framing to weatherproofing legible.
+const roofAngle = Math.atan2(RISE, 3.5 + OH);
+const roofDeckY = PLATE + RISE / 2 + .02;
+const roofDeckZ = (3.5 + OH) / 2;
+let roofPanelIndex = 0;
+for (let x = -4.5; x <= -1.5; x += 1, roofPanelIndex++) {
+  const roofPanel = box(.94, .06, 3.95, osb, x, roofDeckY, roofDeckZ, house);
+  roofPanel.rotation.x = roofAngle;
+  reg(roofPanel, 7.35 + roofPanelIndex * .12);
+}
+const roofShingles = new THREE.MeshStandardMaterial({ color: 0x4c555b, roughness: .92 });
+const shingleColumns = [-4.45, -3.8, -3.15, -2.5, -1.85];
+for (let row = 0; row < 6; row++) {
+  const z = 3.55 - row * .55;
+  const y = roofDeckY - Math.tan(roofAngle) * (z - roofDeckZ) + .045;
+  const offset = row % 2 ? .32 : 0;
+  shingleColumns.forEach((x, column) => {
+    if (row % 2 && column === 0) return;
+    const shingle = box(.61, .025, .5, roofShingles, x + offset, y, z, house);
+    shingle.rotation.x = roofAngle;
+    reg(shingle, 7.8 + row * .045 + column * .012);
+  });
+}
+
+  // Show the weatherproofing transition along the finished roof edge.
+  const roofMetal = new THREE.MeshStandardMaterial({ color: 0x687276, metalness: .48, roughness: .48 });
+  reg(box(3.9, .12, .08, woodMats[2], -3, PLATE + .02, 3.93, house), 3.8);
+  reg(box(3.9, .07, .18, roofShingles, -3, PLATE + RISE + .05, 0, house), 3.8);
+  reg(between(V(-4.9, PLATE - .08, 4.02), V(-1.1, PLATE - .08, 4.02), .075, .075, roofMetal, house), 3.8);
+  reg(between(V(-1.1, PLATE - .08, 4.02), V(-1.1, .22, 3.67), .07, .07, roofMetal, house), 3.8);
+
+// Temporary guardrails protect the open upper-floor edges while the frame is unfinished.
+const upperGuardrailSegments = [];
+const upperFloorEdge = 5.0;
+const upperRailTop = DECK + 1.05;
+const upperRailMid = DECK + .52;
+[-3.38, 3.38].forEach(z => {
+  upperGuardrailSegments.push(
+    [V(1.2, upperRailMid, z), V(4.88, upperRailMid, z)],
+    [V(1.2, upperRailTop, z), V(4.88, upperRailTop, z)]
+  );
+  for (let x = 1.2; x <= 4.9; x += 1.2) {
+    upperGuardrailSegments.push([V(x, DECK, z), V(x, upperRailTop, z)]);
+  }
+});
+upperGuardrailSegments.push(
+  [V(upperFloorEdge, upperRailMid, -3.38), V(upperFloorEdge, upperRailMid, 3.38)],
+  [V(upperFloorEdge, upperRailTop, -3.38), V(upperFloorEdge, upperRailTop, 3.38)]
+);
+for (let z = -3.38; z <= 3.39; z += 1.2) {
+  upperGuardrailSegments.push([V(upperFloorEdge, DECK, z), V(upperFloorEdge, upperRailTop, z)]);
+}
+reg(tubes(upperGuardrailSegments, .035, galv), 8.05);
+
 // OSB sheathing on visible faces
-sheathe(front1, 0, .95, 0, H1, 7.2); sheathe(front1, 2.55, 4.4, 0, H1, 7.35);
+sheathe(front1, 0, .95, 0, H1, 7.2); sheathe(front1, 2.55, 4.4, 0, H1, 3.35);
 sheathe(right1, 0, 2.45, 0, H1, 7.5); sheathe(right1, 4.05, 6.5, 0, H1, 7.65);
 sheathe(right1, 2.45, 4.05, 0, .85, 7.8);
+
+// Finish a small section early so the house reads clearly even when weather pauses construction.
+installWindow(front1, 1, 2.5, .9, 2.1, 3.45);
+installWindow(front1, 7, 9, .9, 2.1, 3.6);
+for (let y = .18, row = 0; y < H1 - .08; y += .19, row++) {
+  reg(box(1.78, .2, .035, siding, 3.47, y, DEP / 2 + .035, front1), 3.65 + row * .015);
+}
+[2.58, 4.37].forEach(x =>
+  reg(box(.065, H1, .05, windowFrame, x, H1 / 2, DEP / 2 + .045, front1), 3.82));
+const windowFlashing = new THREE.MeshStandardMaterial({ color: 0x8c999b, metalness: .55, roughness: .4 });
+[[1.75, 1.5], [8, 2]].forEach(([centerX, width]) => {
+  reg(box(width + .12, .045, .09, windowFlashing, centerX, 2.14, DEP / 2 + .07, front1), 3.82);
+  reg(box(width + .08, .045, .11, windowFlashing, centerX, .85, DEP / 2 + .08, front1), 3.82);
+});
+
+// A partially finished entry gives the framed opening a clear, readable purpose.
+const doorX = 4.95, doorZ = DEP / 2 + .045;
+[
+  box(.055, 2.08, .05, windowFrame, 4.48, 1.04, doorZ, front1),
+  box(.055, 2.08, .05, windowFrame, 5.42, 1.04, doorZ, front1),
+  box(.99, .055, .05, windowFrame, doorX, 2.07, doorZ, front1),
+  box(.84, 1.96, .035, doorFinish, doorX, 1.01, doorZ - .012, front1),
+  box(.24, .58, .018, windowGlass, doorX - .18, 1.59, doorZ + .01, front1),
+  box(.025, .24, .04, doorHardware, doorX + .27, 1.05, doorZ + .025, front1)
+].forEach((piece, i) => reg(piece, 3.7 + i * .035));
+reg(box(.96, .045, .16, windowFlashing, doorX, .035, doorZ + .04, front1), 3.8);
+
+// Exposed meter and conduit make the unfinished utility rough-in readable.
+const serviceMeter = box(.42, .56, .12, windowFrame, 5.3, 1.32, .13, right1);
+const meterFace = new THREE.Mesh(new THREE.CylinderGeometry(.105, .105, .035, 16), windowFlashing);
+meterFace.rotation.x = Math.PI / 2;
+meterFace.position.set(5.3, 1.38, .21);
+meterFace.castShadow = true;
+right1.add(meterFace);
+reg(serviceMeter, 3.8);
+reg(meterFace, 3.8);
+reg(between(V(5.3, .25, .16), V(5.3, 1.02, .16), .045, .045, roofMetal, right1), 3.8);
+reg(between(V(5.3, 1.61, .16), V(5.3, 2.25, .16), .045, .045, roofMetal, right1), 3.8);
 
 // Ladder leaning on the front
 const ladder = new THREE.Group(); house.add(ladder);
@@ -676,6 +818,12 @@ const scaff = new THREE.Group(); scene.add(scaff);
   scaff.add(tubes(seg, .024, galv));
   [2.1, 4.1].forEach(y => { for (let i = 0; i < 4; i++) box(.22, .04, 7.6, wood(), 5.62 + i * .25, y + .05, 0, scaff); });
   X.forEach(x => Z.forEach(z => box(.16, .02, .16, darkSteel, x, .01, z, scaff)));
+  [2.1, 4.1].forEach(y => box(.08, .14, 7.2, craneYellow, 6.4, y + .08, 0, scaff));
+  between(V(5.72, .25, 3.35), V(5.72, 4.12, 3.35), .055, .065, galv, scaff);
+  between(V(6.18, .25, 3.35), V(6.18, 4.12, 3.35), .055, .065, galv, scaff);
+  for (let y = .55; y < 4.1; y += .42) {
+    box(.52, .035, .07, galv, 5.95, y, 3.35, scaff);
+  }
 }
 reg(scaff, 2.0, 'grow');
 
@@ -701,10 +849,33 @@ box(3, .5, 3, concrete, 0, .25, 0, crane);
 [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([x, z]) => box(.9, .6, .9, concrete, x * 1.05, .8, z * 1.05, crane));
 const mast = lattice(1.3, MAST, 1.3);
 crane.add(tubes(mast.chords, .07, craneYellow), tubes(mast.braces, .035, craneYellow));
+const mastLadderSegments = [];
+for (let y = .55; y <= MAST - .3; y += 1.3) {
+  mastLadderSegments.push([V(-.22, y, .69), V(.22, y, .69)]);
+}
+crane.add(tubes([
+  [V(-.22, .45, .69), V(-.22, MAST - .2, .69)],
+  [V(.22, .45, .69), V(.22, MAST - .2, .69)],
+  ...mastLadderSegments
+], .025, darkSteel));
+const mastCollarSegments = [];
+[.12, MAST - .22].forEach(y => {
+  mastCollarSegments.push(
+    [V(-.65, y, -.65), V(.65, y, -.65)],
+    [V(.65, y, -.65), V(.65, y, .65)],
+    [V(.65, y, .65), V(-.65, y, .65)],
+    [V(-.65, y, .65), V(-.65, y, -.65)]
+  );
+});
+crane.add(tubes(mastCollarSegments, .055, darkSteel));
 
 const slew = new THREE.Group(); slew.position.y = MAST; crane.add(slew);
-const turntable = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, .4, 24), darkSteel);
-turntable.position.y = .2; turntable.castShadow = true; slew.add(turntable);
+const turntableBase = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.12, .2, 24), craneYellow);
+turntableBase.position.y = .1; turntableBase.castShadow = true; slew.add(turntableBase);
+const slewBearing = new THREE.Mesh(new THREE.CylinderGeometry(.94, .94, .26, 24), darkSteel);
+slewBearing.position.y = .3; slewBearing.castShadow = true; slew.add(slewBearing);
+const turntable = new THREE.Mesh(new THREE.CylinderGeometry(.78, .78, .25, 24), galv);
+turntable.position.y = .48; turntable.castShadow = true; slew.add(turntable);
 
 const jibL = lattice(1.0, 17, 1.4), cJib = lattice(1.0, 5.5, 1.4);
 const jibGroup = new THREE.Group(); jibGroup.position.y = .9; slew.add(jibGroup);
@@ -716,20 +887,157 @@ const apexL = lattice(.9, 4, 1.0);
 const apex = new THREE.Group(); apex.position.y = .5; jibGroup.add(apex);
 apex.add(tubes(apexL.chords, .05, craneYellow), tubes(apexL.braces, .025, craneYellow));
 jibGroup.add(tubes([[V(0, 4.5, 0), V(12, .5, 0)], [V(0, 4.5, 0), V(-5, .5, 0)]], .022, darkSteel));
-for (let i = 0; i < 3; i++) box(.8, 1.6, 1.3, concrete, -3.4 - i * .85, -.2, 0, jibGroup);
-const cab = box(1.5, 1.5, 1.5, craneYellow, 1.2, -.9, 1.2, jibGroup);
-box(.04, .9, 1.2, glass, .76, .15, 0, cab);
-box(1.2, .9, .04, glass, 0, .15, .76, cab);
+for (let i = 0; i < 3; i++) {
+  const counterweightX = -3.4 - i * .85;
+  box(.8, 1.6, 1.3, concrete, counterweightX, -.2, 0, jibGroup);
+  box(.46, .22, .045, craneYellow, counterweightX, -.2, .67, jibGroup);
+  [-.12, .12].forEach(offset =>
+    box(.035, .22, .018, darkSteel, counterweightX + offset, -.2, .698, jibGroup));
+}
+const cab = new THREE.Group();
+cab.position.set(1.2, -.9, 1.2);
+jibGroup.add(cab);
+box(1.45, .14, 1.45, craneYellow, 0, -.68, 0, cab);
+box(1.5, .13, 1.5, craneYellow, 0, .72, 0, cab);
+[-.69, .69].forEach(x => [-.69, .69].forEach(z => box(.1, 1.28, .1, darkSteel, x, .03, z, cab)));
+box(.035, 1.02, 1.27, glass, .72, .03, 0, cab);
+box(.035, 1.02, 1.27, glass, -.72, .03, 0, cab);
+box(1.27, 1.02, .035, glass, 0, .03, .72, cab);
+box(1.27, 1.02, .035, glass, 0, .03, -.72, cab);
+[-.69, .69].forEach(x => {
+  box(.08, .08, 1.5, craneYellow, x, -.53, 0, cab);
+  box(.08, .08, 1.5, craneYellow, x, .59, 0, cab);
+});
+[-.69, .69].forEach(z => {
+  box(1.5, .08, .08, craneYellow, 0, -.53, z, cab);
+  box(1.5, .08, .08, craneYellow, 0, .59, z, cab);
+});
+box(.48, .48, .48, darkSteel, -.25, -.36, -.23, cab);
+box(.32, .06, .46, craneYellow, -.25, -.08, -.23, cab);
+box(.5, .08, .55, darkSteel, -.25, -.62, -.23, cab);
+const cabRoofLight = new THREE.Mesh(new THREE.BoxGeometry(.32, .08, .2), new THREE.MeshBasicMaterial({ color: 0xffc64a }));
+cabRoofLight.position.set(.35, .81, .48);
+cab.add(cabRoofLight);
+const cabVestMaterial = new THREE.MeshStandardMaterial({ color: 0xe7a91b, roughness: .8 });
+const cabSkinMaterial = new THREE.MeshStandardMaterial({ color: 0xb87951, roughness: .8 });
+const cabHelmetMaterial = new THREE.MeshStandardMaterial({ color: 0xf0b51b, roughness: .55 });
+const cabOperator = new THREE.Group();
+cabOperator.position.set(-.25, -.08, -.2);
+cab.add(cabOperator);
+box(.26, .38, .18, cabVestMaterial, 0, 0, 0, cabOperator);
+const cabOperatorHead = new THREE.Mesh(new THREE.SphereGeometry(.11, 10, 8), cabSkinMaterial);
+cabOperatorHead.position.set(0, .26, .015);
+cabOperator.add(cabOperatorHead);
+const cabOperatorHelmet = new THREE.Mesh(
+  new THREE.SphereGeometry(.13, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+  cabHelmetMaterial
+);
+cabOperatorHelmet.position.set(0, .3, .015);
+cabOperator.add(cabOperatorHelmet);
+box(.3, .035, .22, cabHelmetMaterial, 0, .29, .015, cabOperator);
+[-1, 1].forEach(side => {
+  const operatorArm = new THREE.Mesh(new THREE.CylinderGeometry(.035, .045, .24, 8), cabVestMaterial);
+  operatorArm.position.set(side * .14, -.04, .1);
+  operatorArm.rotation.x = -.55;
+  cabOperator.add(operatorArm);
+});
 
-const trolley = box(.9, .35, 1.1, darkSteel, 8, -.7, 0, jibGroup);
-trolley.castShadow = true;
+const jibWalkway = new THREE.InstancedMesh(
+  new THREE.BoxGeometry(.72, .065, .72),
+  darkSteel,
+  21
+);
+const walkwayMatrix = new THREE.Matrix4();
+for (let i = 0; i < 21; i++) {
+  walkwayMatrix.makeTranslation(1.1 + i * .72, -.78, 0);
+  jibWalkway.setMatrixAt(i, walkwayMatrix);
+}
+jibWalkway.castShadow = jibWalkway.receiveShadow = true;
+jibGroup.add(jibWalkway);
+const walkwayRails = [];
+[-.4, .4].forEach(z => {
+  walkwayRails.push([V(.75, -.14, z), V(16.2, -.14, z)]);
+  for (let x = 1; x <= 16; x += 1.5) {
+    walkwayRails.push([V(x, -.78, z), V(x, -.14, z)]);
+  }
+});
+jibGroup.add(tubes(walkwayRails, .025, galv));
+const hoistMotor = box(1.65, .85, 1.05, darkSteel, 3.2, -.02, 0, jibGroup);
+box(1.25, .12, 1.1, craneYellow, 3.2, .47, 0, jibGroup);
+const hoistDrum = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, 1.2, 16), galv);
+hoistDrum.rotation.x = Math.PI / 2;
+hoistDrum.position.set(3.2, -.02, 0);
+hoistDrum.castShadow = true;
+jibGroup.add(hoistDrum);
+for (let i = -4; i <= 4; i++) {
+  const groove = new THREE.Mesh(new THREE.TorusGeometry(.325, .012, 6, 14), darkSteel);
+  groove.position.set(3.2, -.02, i * .12);
+  groove.castShadow = true;
+  jibGroup.add(groove);
+}
+const trolley = new THREE.Group();
+box(1.15, .2, .95, darkSteel, 0, -.72, 0, trolley);
+box(.72, .18, .72, craneYellow, 0, -.54, 0, trolley);
+for (const x of [-.42, .42]) {
+  for (const z of [-.46, .46]) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .12, 12), galv);
+    wheel.rotation.x = Math.PI / 2;
+    wheel.position.set(x, -.43, z);
+    wheel.castShadow = true;
+    trolley.add(wheel);
+  }
+}
+jibGroup.add(trolley);
 const cableGeo = new THREE.CylinderGeometry(.018, .018, 1, 5); cableGeo.translate(0, -.5, 0);
-const cable = new THREE.Mesh(cableGeo, darkSteel); jibGroup.add(cable);
+const cable = new THREE.Mesh(cableGeo, darkSteel);
+cable.userData.offset = 0;
+jibGroup.add(cable);
+const cableLines = [cable];
+[-.13, .13].forEach(offset => {
+  const line = new THREE.Mesh(cableGeo, darkSteel);
+  line.userData.offset = offset;
+  jibGroup.add(line);
+  cableLines.push(line);
+});
 
 const hook = new THREE.Group(); jibGroup.add(hook);
-box(.45, .55, .3, craneYellow, 0, 0, 0, hook);
+box(.58, .34, .42, darkSteel, 0, .02, 0, hook);
+[-.2, .2].forEach(x => {
+  box(.09, .42, .5, craneYellow, x, .02, 0, hook);
+  const sheave = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .12, 16), galv);
+  sheave.rotation.x = Math.PI / 2;
+  sheave.position.set(x, .03, .31);
+  sheave.castShadow = true;
+  hook.add(sheave);
+});
+const hookWarning = new THREE.MeshStandardMaterial({ color: 0xe9b52e, roughness: .7 });
+[-.2, .2].forEach(x => box(.055, .045, .38, hookWarning, x, .22, 0, hook));
+const liftingHook = new THREE.Mesh(
+  new THREE.TorusGeometry(.25, .045, 8, 18, Math.PI * 1.55),
+  darkSteel
+);
+liftingHook.rotation.z = Math.PI / 2;
+liftingHook.position.set(0, -.31, 0);
+liftingHook.castShadow = true;
+hook.add(liftingHook);
+const hookTip = new THREE.Mesh(new THREE.SphereGeometry(.055, 8, 6), craneYellow);
+hookTip.position.set(.23, -.17, 0);
+hook.add(hookTip);
 const bundle = new THREE.Group(); bundle.position.y = -1.6; hook.add(bundle);
 for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) box(4.8, .09, .14, wood(), 0, j * .095, i * .145 - .22, bundle);
+const liftingSling = new THREE.MeshStandardMaterial({ color: 0xd65a31, roughness: .78 });
+const tagLineMaterial = new THREE.MeshStandardMaterial({ color: 0x3c4746, roughness: .9 });
+[-1.45, 1.45].forEach(x => {
+  const slingPoints = [
+    V(x, .34, -.32), V(x, -.12, -.32),
+    V(x, -.12, .32), V(x, .34, .32), V(x, .34, -.32)
+  ];
+  for (let i = 0; i < slingPoints.length - 1; i++) {
+    between(slingPoints[i], slingPoints[i + 1], .028, .028, liftingSling, bundle);
+  }
+});
+[-2.2, 2.2].forEach(x =>
+  between(V(x, .08, 0), V(x, -.62, .06), .022, .022, tagLineMaterial, bundle));
 [-1.6, 1.6].forEach(x => {
   box(.06, .32, .62, darkSteel, x, .1, 0, bundle);
   between(V(0, -.25, 0), V(x, -1.3, 0), .025, .025, darkSteel, hook);
@@ -737,6 +1045,17 @@ for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) box(4.8, .09, .14, wood(
 
 const beacon = new THREE.Mesh(new THREE.SphereGeometry(.12, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff3b2f }));
 beacon.position.set(0, 4.6, 0); apex.add(beacon);
+const tipMarkerMaterial = new THREE.MeshStandardMaterial({
+  color: 0xff4b3b,
+  emissive: 0xc9231e,
+  emissiveIntensity: .35,
+  roughness: .35
+});
+[-5.1, 16.65].forEach(x => {
+  const marker = new THREE.Mesh(new THREE.SphereGeometry(.11, 10, 8), tipMarkerMaterial);
+  marker.position.set(x, .55, 0);
+  jibGroup.add(marker);
+});
 const beaconLight = new THREE.PointLight(0xff3028, 0, 14, 2);
 beaconLight.position.copy(beacon.position);
 apex.add(beaconLight);
@@ -745,11 +1064,86 @@ apex.add(beaconLight);
 /*  Site props                                                         */
 /* ------------------------------------------------------------------ */
 const props = new THREE.Group(); scene.add(props);
+const accessRamp = new THREE.Group();
+accessRamp.position.set(-.05, .22, 4.5);
+accessRamp.rotation.x = .22;
+props.add(accessRamp);
+box(1.35, .1, 1.4, woodMats[0], 0, 0, 0, accessRamp);
+[-.42, -.14, .14, .42].forEach(z =>
+  box(1.27, .025, .09, woodMats[1], 0, .06, z, accessRamp));
+[-.66, .66].forEach(x =>
+  box(.09, .12, 1.42, woodMats[2], x, -.015, 0, accessRamp));
 
-// The worker uses the ground-floor framing as the reference for a short task cycle.
+const drainageGravel = new THREE.MeshStandardMaterial({ color: 0x716c63, roughness: 1 });
+const drainageStones = new THREE.MeshStandardMaterial({ color: 0x999187, roughness: .98 });
+box(1.05, .045, 7.1, drainageGravel, 7.35, .025, 0, props);
+const drainagePipe = between(V(7.35, .1, -3.3), V(7.35, .1, 3.3), .055, .055, darkSteel, props);
+drainagePipe.castShadow = false;
+const drainStoneMesh = new THREE.InstancedMesh(
+  new THREE.IcosahedronGeometry(.075, 0),
+  drainageStones,
+  22
+);
+const drainStoneTransform = new THREE.Object3D();
+for (let index = 0; index < 22; index++) {
+  drainStoneTransform.position.set(
+    6.92 + random() * .86,
+    .075,
+    -3.15 + random() * 6.3
+  );
+  drainStoneTransform.rotation.set(random(), random() * Math.PI, random());
+  const scale = .65 + random() * .65;
+  drainStoneTransform.scale.set(scale, scale * .72, scale);
+  drainStoneTransform.updateMatrix();
+  drainStoneMesh.setMatrixAt(index, drainStoneTransform.matrix);
+}
+drainStoneMesh.instanceMatrix.needsUpdate = true;
+props.add(drainStoneMesh);
+[-3.05, 3.05].forEach(z => {
+  const cleanout = new THREE.Mesh(
+    new THREE.CylinderGeometry(.075, .075, .28, 10),
+    anchorMetal
+  );
+  cleanout.position.set(7.35, .16, z);
+  cleanout.castShadow = true;
+  props.add(cleanout);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .045, 10), craneYellow);
+  cap.position.set(7.35, .32, z);
+  props.add(cap);
+});
+
+const cableReel = new THREE.Group();
+cableReel.position.set(8.8, 0, -3.35);
+props.add(cableReel);
+[-.24, .24].forEach(x => {
+  const flange = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .1, 18), craneYellow);
+  flange.rotation.z = Math.PI / 2;
+  flange.position.set(x, .58, 0);
+  flange.castShadow = true;
+  cableReel.add(flange);
+});
+const reelCore = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, .42, 16), darkSteel);
+reelCore.rotation.z = Math.PI / 2;
+reelCore.position.set(0, .58, 0);
+cableReel.add(reelCore);
+const coiledCable = new THREE.Mesh(
+  new THREE.TorusGeometry(.26, .025, 8, 24),
+  new THREE.MeshStandardMaterial({ color: 0x262b2c, roughness: .85 })
+);
+coiledCable.rotation.y = Math.PI / 2;
+coiledCable.position.set(.31, .58, 0);
+cableReel.add(coiledCable);
+[-1, 1].forEach(side => {
+  const leg = box(.08, .55, .1, darkSteel, side * .34, .27, 0, cableReel);
+  leg.rotation.z = side * -.18;
+});
+box(.52, .68, .28, new THREE.MeshStandardMaterial({ color: 0x4a6570, roughness: .7 }), 8.05, .34, -3.35, props);
+box(.3, .25, .02, doorHardware, 8.05, .42, -3.2, props);
+
+// The framing worker stays inside the slab and works along the front wall.
 const worker = new THREE.Group();
-const workerHome = V(.17, 0, 2.55);
-const workerWork = V(.17, 0, 3.68);
+const workerHome = V(.17, 0, 1.4);
+const workerWork = V(.17, 0, 3.2);
 worker.position.copy(workerHome);
 worker.scale.setScalar(1.1);
 scene.add(worker);
@@ -759,10 +1153,32 @@ const workPants = new THREE.MeshStandardMaterial({ color: 0x343b43, roughness: .
 const skin = new THREE.MeshStandardMaterial({ color: 0xb87951, roughness: .8 });
 const hardhat = new THREE.MeshStandardMaterial({ color: 0xf0b51b, roughness: .55 });
 const bootMat = new THREE.MeshStandardMaterial({ color: 0x292522, roughness: .9 });
+const gloveMat = new THREE.MeshStandardMaterial({ color: 0x343a3b, roughness: .92 });
+const toolPouchMat = new THREE.MeshStandardMaterial({ color: 0x5d4935, roughness: .9 });
+const safetyFrame = new THREE.MeshStandardMaterial({ color: 0x353d40, metalness: .28, roughness: .42 });
+const safetyLens = new THREE.MeshStandardMaterial({
+  color: 0x9eb7bc,
+  metalness: .12,
+  roughness: .24,
+  transparent: true,
+  opacity: .62
+});
+const helmetLampMat = new THREE.MeshStandardMaterial({
+  color: 0xffe6a8,
+  emissive: 0xffb94d,
+  emissiveIntensity: .35,
+  roughness: .4
+});
 const workerBody = new THREE.Group(); worker.add(workerBody);
 box(.42, .55, .25, workwear, 0, 1.12, 0, workerBody);
 box(.34, .045, .27, workwearTrim, 0, 1.17, .135, workerBody);
 box(.34, .045, .27, workwearTrim, 0, 1.02, .135, workerBody);
+[-.12, .12].forEach(x => box(.035, .46, .018, workwearTrim, x, 1.12, .142, workerBody));
+between(V(-.14, 1.34, -.14), V(.14, 1.08, -.14), .035, .022, workwearTrim, workerBody);
+between(V(.14, 1.34, -.14), V(-.14, 1.08, -.14), .035, .022, workwearTrim, workerBody);
+box(.46, .065, .29, darkSteel, 0, .82, 0, workerBody);
+box(.13, .16, .08, toolPouchMat, -.16, .83, .17, workerBody);
+box(.12, .12, .08, toolPouchMat, .15, .83, .17, workerBody);
 const legPivots = [];
 [-1, 1].forEach(side => {
   const leg = new THREE.Group();
@@ -771,14 +1187,26 @@ const legPivots = [];
   trousers.position.y = -.29; trousers.castShadow = true; leg.add(trousers);
   const boot = new THREE.Mesh(new THREE.BoxGeometry(.16, .12, .28), bootMat);
   boot.position.set(0, -.7, .045); boot.castShadow = true; leg.add(boot);
+  box(.17, .035, .3, darkSteel, 0, -.77, .045, leg);
+  box(.18, .13, .045, toolPouchMat, 0, -.4, .12, leg);
+  box(.15, .045, .09, darkSteel, 0, -.68, .16, leg);
 });
 const headPivot = new THREE.Group();
 headPivot.position.set(0, 1.55, 0); workerBody.add(headPivot);
 const workerHead = new THREE.Mesh(new THREE.SphereGeometry(.14, 16, 12), skin);
 workerHead.castShadow = true; headPivot.add(workerHead);
+[-1, 1].forEach(side => {
+  box(.11, .075, .025, safetyFrame, side * .058, .005, .125, headPivot);
+  box(.085, .05, .012, safetyLens, side * .058, .005, .143, headPivot);
+});
+box(.035, .025, .025, safetyFrame, 0, .005, .137, headPivot);
+between(V(-.11, .005, .12), V(-.16, .005, -.015), .018, .018, safetyFrame, headPivot);
+between(V(.11, .005, .12), V(.16, .005, -.015), .018, .018, safetyFrame, headPivot);
 const helmetDome = new THREE.Mesh(new THREE.SphereGeometry(.18, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), hardhat);
 helmetDome.position.y = .08; helmetDome.castShadow = true; headPivot.add(helmetDome);
 box(.38, .035, .25, hardhat, 0, .06, .015, headPivot);
+box(.24, .025, .025, workwearTrim, 0, .15, .08, headPivot);
+box(.1, .055, .045, helmetLampMat, 0, .13, .18, headPivot);
 const armPivots = [], elbowPivots = [];
 [-1, 1].forEach(side => {
   const arm = new THREE.Group();
@@ -789,7 +1217,7 @@ const armPivots = [], elbowPivots = [];
   elbow.position.y = -.32; arm.add(elbow); elbowPivots.push(elbow);
   const forearm = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, .3, 8), workwear);
   forearm.position.y = -.15; forearm.castShadow = true; elbow.add(forearm);
-  const hand = new THREE.Mesh(new THREE.SphereGeometry(.055, 8, 6), skin);
+  const hand = new THREE.Mesh(new THREE.SphereGeometry(.06, 8, 6), gloveMat);
   hand.position.set(0, -.31, .02); hand.castShadow = true; elbow.add(hand);
 });
 const clipboard = new THREE.Group(); worker.add(clipboard);
@@ -807,8 +1235,16 @@ const tapeBlade = new THREE.Mesh(new THREE.BoxGeometry(.015, .018, .18), workwea
 tapeBlade.position.set(.28, 1.09, .11); workerTool.add(tapeBlade);
 const pencil = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .18, 6), darkSteel);
 pencil.position.set(.28, 1.13, .12); pencil.rotation.x = Math.PI / 2; workerTool.add(pencil);
+const hammer = new THREE.Group();
+hammer.position.set(0, -.31, .035);
+elbowPivots[1].add(hammer);
+const hammerHandle = new THREE.Mesh(new THREE.BoxGeometry(.045, .25, .045), woodMats[0]);
+hammerHandle.position.y = .07;
+hammerHandle.castShadow = true;
+hammer.add(hammerHandle);
+box(.23, .075, .085, darkSteel, .04, .21, 0, hammer);
 const chalkMark = new THREE.Mesh(new THREE.BoxGeometry(.035, .09, .012), workwearTrim);
-chalkMark.position.set(.47, 1.55, 3.552); chalkMark.visible = false; scene.add(chalkMark);
+chalkMark.position.set(.47, 1.55, 3.44); chalkMark.visible = false; scene.add(chalkMark);
 
 const extraWorkers = [];
 const createWorker = ({ role, vestColor, hardhatColor, pantsColor, home, scale = 1 }) => {
@@ -827,6 +1263,8 @@ const createWorker = ({ role, vestColor, hardhatColor, pantsColor, home, scale =
   box(.44, .58, .26, vest, 0, 1.12, 0, body);
   box(.36, .045, .28, workwearTrim, 0, 1.17, .135, body);
   box(.36, .045, .28, workwearTrim, 0, 1.02, .135, body);
+  between(V(-.14, 1.34, -.14), V(.14, 1.08, -.14), .035, .022, workwearTrim, body);
+  between(V(.14, 1.34, -.14), V(-.14, 1.08, -.14), .035, .022, workwearTrim, body);
 
   const legs = [];
   [-1, 1].forEach(side => {
@@ -838,18 +1276,39 @@ const createWorker = ({ role, vestColor, hardhatColor, pantsColor, home, scale =
     trouser.position.y = -.29; trouser.castShadow = true; leg.add(trouser);
     const boot = new THREE.Mesh(new THREE.BoxGeometry(.17, .12, .29), boots);
     boot.position.set(0, -.7, .045); boot.castShadow = true; leg.add(boot);
+    box(.18, .035, .31, darkSteel, 0, -.77, .045, leg);
+    box(.19, .13, .045, toolPouchMat, 0, -.4, .12, leg);
+    box(.16, .045, .09, darkSteel, 0, -.68, .17, leg);
   });
 
   const head = new THREE.Group();
   head.position.set(0, 1.55, 0); body.add(head);
   const face = new THREE.Mesh(new THREE.SphereGeometry(.14, 14, 10), skinMat);
   face.castShadow = true; head.add(face);
+  [-1, 1].forEach(side => {
+    box(.11, .075, .025, safetyFrame, side * .058, .005, .125, head);
+    box(.085, .05, .012, safetyLens, side * .058, .005, .143, head);
+  });
+  box(.035, .025, .025, safetyFrame, 0, .005, .137, head);
+  between(V(-.11, .005, .12), V(-.16, .005, -.015), .018, .018, safetyFrame, head);
+  between(V(.11, .005, .12), V(.16, .005, -.015), .018, .018, safetyFrame, head);
   const helmetDome = new THREE.Mesh(
     new THREE.SphereGeometry(.18, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
     helmet
   );
   helmetDome.position.y = .08; helmetDome.castShadow = true; head.add(helmetDome);
   box(.38, .035, .25, helmet, 0, .06, .015, head);
+  box(.24, .025, .025, workwearTrim, 0, .15, .08, head);
+  box(.1, .055, .045, helmetLampMat, 0, .13, .18, head);
+
+  [-.12, .12].forEach(x => box(.035, .46, .018, workwearTrim, x, 1.12, .142, body));
+  box(.46, .065, .29, darkSteel, 0, .82, 0, body);
+  box(.13, .16, .08, toolPouchMat, -.16, .83, .17, body);
+  box(.12, .12, .08, toolPouchMat, .15, .83, .17, body);
+  if (role === 'supervisor') {
+    box(.12, .18, .07, darkSteel, .2, 1.31, .14, body);
+    box(.035, .035, .025, workwearTrim, .2, 1.35, .18, body);
+  }
 
   const arms = [];
   [-1, 1].forEach(side => {
@@ -857,6 +1316,10 @@ const createWorker = ({ role, vestColor, hardhatColor, pantsColor, home, scale =
     arm.position.set(side * .26, 1.34, 0); body.add(arm); arms.push(arm);
     const upper = new THREE.Mesh(new THREE.CylinderGeometry(.065, .075, .32, 8), vest);
     upper.position.y = -.17; upper.castShadow = true; arm.add(upper);
+    const glove = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), gloveMat);
+    glove.position.set(0, -.37, .035);
+    glove.castShadow = true;
+    arm.add(glove);
   });
 
   let flashlight = null, flashlightLight = null;
@@ -893,6 +1356,10 @@ const createWorker = ({ role, vestColor, hardhatColor, pantsColor, home, scale =
   if (load) {
     load.position.set(.02, 1.15, .48); workerGroup.add(load);
     box(.62, .08, .24, woodMats[0], 0, 0, 0, load);
+    box(.62, .075, .22, woodMats[1], 0, .09, 0, load);
+    box(.62, .075, .22, woodMats[0], 0, .18, 0, load);
+    const loadBand = new THREE.MeshStandardMaterial({ color: 0xd65a31, roughness: .8 });
+    [-.22, .22].forEach(x => box(.035, .28, .26, loadBand, x, .09, 0, load));
   }
 
   const record = {
@@ -917,17 +1384,51 @@ createWorker({
   vestColor: 0xf2eee2,
   hardhatColor: 0xf0b51b,
   pantsColor: 0x30383e,
-  home: V(-6, 0, 9),
+  home: V(-4.2, 0, 2.2),
   scale: 1.15
 });
+const materialHome = V(-8.8, 0, 4.8);
+const materialApproach = V(-.05, .26, 4.55);
+const materialDrop = V(3.2, SLAB_H - .02, 1.4);
+const materialApproachProgress = .66;
 createWorker({
   role: 'material',
   vestColor: 0xd98227,
   hardhatColor: 0xe0dfd3,
   pantsColor: 0x26313a,
-  home: V(6, 0, 9),
+  home: materialHome,
   scale: 1.1
 });
+const shelterCrew = [
+  {
+    role: 'framing',
+    group: worker,
+    body: workerBody,
+    head: headPivot,
+    arms: armPivots,
+    legs: legPivots,
+    elbows: elbowPivots,
+    clipboard,
+    tools: workerTool,
+    hammer
+  },
+  ...extraWorkers.map(record => ({
+    role: record.role,
+    group: record.group,
+    body: record.body,
+    head: record.head,
+    arms: record.arms,
+    legs: record.legs,
+    clipboard: record.clipboard,
+    load: record.load,
+    flashlight: record.flashlight,
+    flashlightLight: record.flashlightLight
+  }))
+].map((record, order) => ({
+  ...record,
+  order,
+  shelter: createWorkerShelterState()
+}));
 
 // lumber stack
 for (let l = 0; l < 5; l++) {
@@ -963,7 +1464,7 @@ props.add(sand);
 // traffic cones
 const coneMat = new THREE.MeshStandardMaterial({ color: 0xff5a1a, roughness: .6 });
 const bandMat = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: .4 });
-[[1.6, 6.6], [3.4, 6.9], [5.2, 6.7], [-1, 6.8]].forEach(([x, z]) => {
+[[1.6, 6.6], [3.4, 6.9], [5.2, 6.7], [-1, 6.8], [-3.6, 9.3], [3.6, 9.3]].forEach(([x, z]) => {
   const c = new THREE.Group(); c.position.set(x, 0, z); props.add(c);
   box(.36, .03, .36, darkSteel, 0, .015, 0, c);
   const cone = new THREE.Mesh(new THREE.ConeGeometry(.14, .6, 16), coneMat); cone.position.y = .33; cone.castShadow = true; c.add(cone);
@@ -1106,7 +1607,8 @@ officeLight.position.set(-14, 2.1, .2);
 siteSpots.push({ light: officeLight, intensity: 6 });
 scene.add(officeLight);
 
-// temporary fencing
+// Temporary site fencing keeps a clear, vehicle-width entrance to the work area.
+const fenceBaseMaterial = new THREE.MeshStandardMaterial({ color: 0x6b6b6b, roughness: .9 });
 function fence(x1, z1, x2, z2) {
   const L = Math.hypot(x2 - x1, z2 - z1), n = Math.round(L / 3.5);
   const ang = -Math.atan2(z2 - z1, x2 - x1);
@@ -1115,13 +1617,70 @@ function fence(x1, z1, x2, z2) {
     new THREE.MeshStandardMaterial({ map: t, alphaTest: .5, transparent: true, side: THREE.DoubleSide, metalness: .5, roughness: .5 }));
   mesh.position.set((x1 + x2) / 2, 1.1, (z1 + z2) / 2); mesh.rotation.y = ang; mesh.castShadow = true;
   props.add(mesh);
+  between(V(x1, .18, z1), V(x2, .18, z2), .045, .045, galv, props);
+  between(V(x1, 2.02, z1), V(x2, 2.02, z2), .045, .045, galv, props);
   for (let i = 0; i <= n; i++) {
     const x = x1 + (x2 - x1) * i / n, z = z1 + (z2 - z1) * i / n;
     box(.05, 2.1, .05, galv, x, 1.1, z, props);
-    box(.6, .15, .22, new THREE.MeshStandardMaterial({ color: 0x6b6b6b, roughness: .9 }), x, .075, z, props).rotation.y = ang;
+    box(.6, .15, .22, fenceBaseMaterial, x, .075, z, props).rotation.y = ang;
   }
 }
-fence(-17, -12, 17, -12); fence(-17, -12, -17, 9);
+fence(-17, -12, 17, -12);
+fence(-17, -12, -17, 9);
+fence(17, -12, 17, 9);
+fence(-17, 9, -7.5, 9);
+fence(7.5, 9, 17, 9);
+
+const accessSignTexture = makeTex(512, (g, s) => {
+  g.fillStyle = '#e8d7ad';
+  g.fillRect(0, 0, s, s);
+  g.strokeStyle = '#252b2e';
+  g.lineWidth = 18;
+  g.strokeRect(10, 10, s - 20, s - 20);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#252b2e';
+  g.font = '700 58px system-ui, sans-serif';
+  g.fillText('SITE ACCESS', s / 2, s * .43);
+  g.font = '600 34px system-ui, sans-serif';
+  g.fillText('PPE REQUIRED', s / 2, s * .72);
+});
+const accessSignX = 11.5;
+box(2.65, 1.35, .14, darkSteel, accessSignX, 1.65, 9.02, props);
+const accessSign = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.48, 1.18),
+  new THREE.MeshStandardMaterial({ map: accessSignTexture, roughness: .8 })
+);
+accessSign.position.set(accessSignX, 1.65, 9.1);
+accessSign.castShadow = true;
+props.add(accessSign);
+
+const accessRoadTexture = makeTex(256, (g, s) => {
+  g.fillStyle = '#655747';
+  g.fillRect(0, 0, s, s);
+  speckle(g, s, 4200, ['#42392f', '#9c896d', '#b6a181'], 1, 4, .08, .22);
+});
+const accessRoad = new THREE.Mesh(
+  new THREE.PlaneGeometry(7.2, 15),
+  new THREE.MeshStandardMaterial({ map: accessRoadTexture, roughness: 1 })
+);
+accessRoad.rotation.x = -Math.PI / 2;
+accessRoad.position.set(0, .025, 16.5);
+accessRoad.receiveShadow = true;
+props.add(accessRoad);
+const wheelTrackMaterial = new THREE.MeshStandardMaterial({
+  color: 0x342e27,
+  roughness: 1,
+  transparent: true,
+  opacity: .2,
+  depthWrite: false
+});
+[-1.2, 1.2].forEach(x => {
+  const track = new THREE.Mesh(new THREE.PlaneGeometry(.3, 13.8), wheelTrackMaterial);
+  track.rotation.x = -Math.PI / 2;
+  track.position.set(x, .033, 16.5);
+  props.add(track);
+});
 
 // A small safety pennant catches the same weather-driven wind as the vegetation.
 {
@@ -1513,7 +2072,7 @@ function frame(now = performance.now()) {
     activityFactor,
     weatherRestricted: lastActivityInfo.weatherRestricted
   }, animationDelta);
-  const cranePhase = craneState.phase;
+  const cranePhase = craneState.phase * (56 / CRANE_CYCLE_SECONDS);
   const craneMotion = craneState.motion;
 
   const travelOut = smoothBetween(5, 10, cranePhase);
@@ -1538,7 +2097,7 @@ function frame(now = performance.now()) {
     cranePhase < 34 ? 'carrying materials' :
     cranePhase < 39 ? 'placing the load' :
     cranePhase < 44 ? 'retracting the hook' : 'returning to standby';
-  const targetSlewRotation = -2.55 + .15 * (travelOut - travelBack) * craneMotion;
+  const targetSlewRotation = -2.55 + .2 * (travelOut - travelBack) * craneMotion;
   const targetTrolleyX = craneState.active
     ? 5.5 + 6 * (travelOut - travelBack) * craneMotion
     : 1.8;
@@ -1555,11 +2114,13 @@ function frame(now = performance.now()) {
   cranePose.slewRotation += (targetSlewRotation - cranePose.slewRotation) * cranePoseBlend;
   slew.rotation.y = cranePose.slewRotation;
   trolley.position.x = cranePose.trolleyX;
-  cable.position.set(cranePose.trolleyX, -.9, 0);
-  cable.scale.y = cranePose.cableDepth - .9;
+  cableLines.forEach(line => {
+    line.position.set(cranePose.trolleyX + line.userData.offset, -.9, 0);
+    line.scale.y = cranePose.cableDepth - .9;
+  });
   hook.position.set(cranePose.trolleyX, -cranePose.cableDepth, 0);
-  hook.rotation.y = Math.sin(t * .75) * .025 * travelling;
-  hook.rotation.z = Math.sin(t * 1.1 + .6) * .035 * travelling;
+  hook.rotation.y = Math.sin(t * .75) * .035 * travelling;
+  hook.rotation.z = Math.sin(t * 1.1 + .6) * .045 * travelling;
   bundle.visible = craneState.carryingLoad;
   const beaconNightFactor = smoothBetween(.16, .8, nightVisualFactor);
   const beaconPhase = ((t % 2.8) + 2.8) % 2.8;
@@ -1570,6 +2131,7 @@ function frame(now = performance.now()) {
       : 0;
   beacon.visible = beaconNightFactor < .05 || beaconPulse > .08;
   beaconLight.intensity = beaconNightFactor * beaconPulse * 3.2;
+  tipMarkerMaterial.emissiveIntensity = .25 + beaconNightFactor * beaconPulse * 1.6;
 
   patrolVehicle.position.x = nightState.vehicle.x;
   patrolVehicle.rotation.y = nightState.vehicle.heading;
@@ -1587,44 +2149,47 @@ function frame(now = performance.now()) {
     ? t
     : constructionStage === 'foundation'
       ? 10 + t - FOUNDATION_START_SECONDS
-      : 18 + (constructionTime - DEVELOPMENT_START_SECONDS) % 56;
-  const walkTo = smoothBetween(3, 10, phase);
-  const walkHome = smoothBetween(32, 38, phase);
+      : (constructionTime - DEVELOPMENT_START_SECONDS) % 42;
+  const walkTo = smoothBetween(0, 4, phase);
+  const walkHome = smoothBetween(29, 34, phase);
   const pathProgress = constructionStage === 'planning'
     ? smoothBetween(3, PLANNING_END_SECONDS, t) * .35
     : constructionStage === 'foundation'
       ? .35 + .65 * smoothBetween(FOUNDATION_START_SECONDS, FOUNDATION_START_SECONDS + 1.5, t)
-      : phase <= 31 ? walkTo : 1 - walkHome;
-  const stepBack = smoothBetween(26, 27, phase) * (1 - smoothBetween(30, 31, phase)) * .16;
+      : phase <= 28 ? walkTo : 1 - walkHome;
+  const stepBack = smoothBetween(25, 26, phase) * (1 - smoothBetween(28, 29, phase)) * .1;
   const slabProgress = smoothBetween(SLAB_START_SECONDS, SLAB_START_SECONDS + 1.25, constructionTime);
   worker.position.x = blend(workerHome.x, workerWork.x, pathProgress);
   worker.position.y = blend(0, SLAB_H - .02, slabProgress);
   worker.position.z = blend(workerHome.z, workerWork.z, pathProgress)
     + (constructionStage === 'development' ? stepBack * .5 : 0);
-  worker.rotation.y = Math.PI * pathProgress;
+  worker.rotation.y = 0;
 
   const walking = activityFactor * Math.max(
-    smoothBetween(2.8, 3.4, phase) * (1 - smoothBetween(9.5, 10.2, phase)),
-    smoothBetween(31.7, 32.5, phase) * (1 - smoothBetween(37.5, 38.4, phase))
+    smoothBetween(0, 1, phase) * (1 - smoothBetween(3.2, 4.2, phase)),
+    smoothBetween(28.5, 29.5, phase) * (1 - smoothBetween(33, 34, phase))
   );
   const reading = activityFactor * Math.max(
-    smoothBetween(0, .5, phase) * (1 - smoothBetween(2.4, 3.1, phase)),
-    smoothBetween(42, 43, phase) * (1 - smoothBetween(49, 50, phase))
+    smoothBetween(34, 35, phase) * (1 - smoothBetween(38, 39, phase))
   );
-  const measuring = activityFactor * smoothBetween(9.5, 10.5, phase) * (1 - smoothBetween(20.8, 21.5, phase));
-  const marking = activityFactor * smoothBetween(21, 22, phase) * (1 - smoothBetween(25, 26, phase));
-  const inspecting = activityFactor * smoothBetween(25.5, 26.5, phase) * (1 - smoothBetween(30.5, 31.5, phase));
-  const walkProgress = phase < 31 ? walkTo : walkHome;
+  const measuring = activityFactor * smoothBetween(5, 6, phase) * (1 - smoothBetween(12, 13, phase));
+  const marking = activityFactor * smoothBetween(12, 13, phase) * (1 - smoothBetween(18, 19, phase));
+  const hammering = activityFactor * smoothBetween(18, 19, phase) * (1 - smoothBetween(25, 26, phase));
+  const inspecting = activityFactor * smoothBetween(25, 26, phase) * (1 - smoothBetween(29, 30, phase));
+  const walkProgress = phase < 29 ? walkTo : walkHome;
   const step = Math.sin(walkProgress * Math.PI * 4);
   const cycleVariation = Math.sin(Math.floor(t / 28) * 1.7);
   currentWorkerTask = constructionStage === 'planning'
     ? phase < 3 ? 'reviewing the plans' : 'surveying the plot'
     : constructionStage === 'foundation'
       ? phase < 16 ? 'setting out the foundation' : 'preparing the concrete pour'
-      : phase < 21 ? 'measuring the studs' :
-        phase < 26 ? 'marking the timber' :
-          phase < 31 ? 'inspecting the work' :
-            phase < 38 ? 'returning to the plans' : 'reviewing the plans';
+      : phase < 6 ? 'moving to the wall frame' :
+        phase < 12 ? 'measuring the wall studs' :
+          phase < 18 ? 'marking the cut and fixing points' :
+            phase < 25 ? 'fastening the timber frame' :
+              phase < 29 ? 'checking the wall alignment' :
+                phase < 34 ? 'returning to the workbench' :
+                  phase < 39 ? 'checking the next measurements' : 'preparing the next task';
   worker.visible = viewMode === 'construction' && isSiteWorkActive(siteShift, activityFactor);
 
   workerBody.position.y = Math.abs(step) * .025 * walking + Math.sin(t * .8) * .008 * (1 - walking) * activityFactor;
@@ -1633,11 +2198,13 @@ function frame(now = performance.now()) {
   headPivot.rotation.x = .22 * reading + .08 * inspecting + Math.sin(t * .45) * .012 * (1 - walking);
   headPivot.rotation.y = .035 * measuring + cycleVariation * .015 * reading;
   armPivots[0].rotation.x = -.35 * reading - .62 * measuring - .25 * marking - .12 * inspecting + step * .14 * walking;
-  armPivots[1].rotation.x = -.28 * reading - .82 * measuring - .72 * marking - .08 * inspecting - step * .14 * walking;
+  armPivots[1].rotation.x = -.28 * reading - .82 * measuring - .72 * marking - .08 * inspecting -
+    .82 * hammering + (Math.sin(t * 9) * .28 - step * .14) * Math.max(walking, hammering);
   armPivots[0].rotation.z = .16 * reading + .08 * measuring - .1 * walking * step;
   armPivots[1].rotation.z = -.08 * measuring + .12 * marking + .1 * walking * step;
   elbowPivots[0].rotation.x = -.45 * reading - .35 * measuring - .18 * inspecting;
-  elbowPivots[1].rotation.x = -.35 * reading - .28 * measuring - .72 * marking;
+  elbowPivots[1].rotation.x = -.35 * reading - .28 * measuring - .72 * marking -
+    .4 * hammering + Math.sin(t * 9) * .18 * hammering;
   legPivots[0].rotation.x = step * .32 * walking;
   legPivots[1].rotation.x = -step * .32 * walking;
   clipboard.visible = reading > .01;
@@ -1649,7 +2216,10 @@ function frame(now = performance.now()) {
   tapeBlade.position.z = .02 + .09 * measuring;
   pencil.visible = marking > .08;
   pencil.position.y = 1.13 + Math.sin(t * 7) * .012 * marking;
-  chalkMark.visible = constructionStage === 'development' && phase >= 12.2;
+  hammer.visible = hammering > .08;
+  hammer.rotation.x = Math.sin(t * 9) * .38 * hammering;
+  chalkMark.visible = constructionStage === 'development' &&
+    constructionTime >= DEVELOPMENT_START_SECONDS + 12.2;
 
   extraWorkers.forEach(record => {
     const isSupervisor = record.role === 'supervisor';
@@ -1699,37 +2269,57 @@ function frame(now = performance.now()) {
                 : 'supervisor standing watch';
         return;
       }
-      const patrol = smoothBetween(0, 1, (Math.sin(t * .18 - .8) + 1) / 2);
+      const patrolPhase = t * .18 - .8;
+      const patrol = smoothBetween(0, 1, (Math.sin(patrolPhase) + 1) / 2);
       const reducedPatrol = patrol * (siteShift === 'wrap_up' ? activityFactor : 1);
+      const patrolWalking = Math.abs(Math.cos(patrolPhase)) * activityFactor;
+      const patrolStep = Math.sin(t * 4.8);
       record.group.position.x = record.home.x + reducedPatrol * 3.4;
-      record.group.position.z = record.home.z + Math.sin(t * .12) * .45 * activityFactor;
+      record.group.position.y = (SLAB_H - .02) * slabProgress;
+      record.group.position.z = record.home.z + Math.sin(t * .12) * .35 * activityFactor;
       record.group.rotation.y = -.35 + reducedPatrol * .7;
-      record.body.position.y = Math.sin(t * .75) * .008 * activityFactor;
+      record.body.position.y = Math.abs(patrolStep) * .025 * patrolWalking;
+      record.body.rotation.x = .035 * patrolWalking;
       record.head.rotation.y = Math.sin(t * .32) * .18 * activityFactor;
-      record.arms[0].rotation.x = (-.42 + Math.sin(t * .55) * .08) * activityFactor;
-      record.arms[1].rotation.x = (-.38 + Math.sin(t * .48) * .06) * activityFactor;
-      record.legs[0].rotation.x = Math.sin(t * .9) * .04 * activityFactor;
-      record.legs[1].rotation.x = -Math.sin(t * .9) * .04 * activityFactor;
+      record.arms[0].rotation.x = (-.42 + patrolStep * .14 * patrolWalking) * activityFactor;
+      record.arms[1].rotation.x = (-.38 - patrolStep * .12 * patrolWalking) * activityFactor;
+      record.legs[0].rotation.x = patrolStep * .28 * patrolWalking;
+      record.legs[1].rotation.x = -patrolStep * .28 * patrolWalking;
       record.clipboard.visible = true;
-      const taskPhase = t % 48;
-      currentSupervisorTask = taskPhase < 16
-        ? 'supervisor reviewing the site'
-        : taskPhase < 34
+      const taskPhase = t % 42;
+      const inspecting = smoothBetween(10, 13, taskPhase) * (1 - smoothBetween(22, 25, taskPhase));
+      record.head.rotation.y += Math.sin(t * .55) * .28 * inspecting;
+      record.body.rotation.x += .035 * inspecting;
+      currentSupervisorTask = taskPhase < 10
+        ? 'supervisor walking the framing'
+        : taskPhase < 25
           ? 'supervisor inspecting framing'
-          : 'supervisor checking materials';
+          : taskPhase < 34
+            ? 'supervisor checking materials'
+            : 'supervisor returning across the worksite';
     } else {
       const deliveryPhase = t % 42;
-      const loadOut = smoothBetween(4, 11, deliveryPhase);
-      const returnTrip = smoothBetween(28, 36, deliveryPhase);
-      const progress = deliveryPhase < 11
+      const loadOut = smoothBetween(4, 15, deliveryPhase);
+      const returnTrip = smoothBetween(27, 39, deliveryPhase);
+      const progress = deliveryPhase < 15
         ? loadOut
-        : deliveryPhase < 28
+        : deliveryPhase < 27
           ? 1
           : 1 - returnTrip;
       const carriedProgress = progress * activityFactor;
-      record.group.position.x = blend(record.home.x, .3, carriedProgress);
-      record.group.position.z = blend(record.home.z, 3.2, carriedProgress);
-      record.group.rotation.y = progress < .5 ? -.2 : .75;
+      const firstRouteLeg = carriedProgress < materialApproachProgress;
+      const routeProgress = firstRouteLeg
+        ? carriedProgress / materialApproachProgress
+        : (carriedProgress - materialApproachProgress) / (1 - materialApproachProgress);
+      const routeStart = firstRouteLeg ? record.home : materialApproach;
+      const routeEnd = firstRouteLeg ? materialApproach : materialDrop;
+      record.group.position.set(
+        blend(routeStart.x, routeEnd.x, routeProgress),
+        blend(routeStart.y, firstRouteLeg ? routeEnd.y : (SLAB_H - .02) * slabProgress, routeProgress),
+        blend(routeStart.z, routeEnd.z, routeProgress)
+      );
+      const routeHeading = Math.atan2(routeEnd.x - routeStart.x, routeEnd.z - routeStart.z);
+      record.group.rotation.y = deliveryPhase >= 27 ? routeHeading + Math.PI : routeHeading;
       record.body.position.y = Math.abs(Math.sin(progress * Math.PI * 4)) * .018 * activityFactor;
       record.legs[0].rotation.x = Math.sin(progress * Math.PI * 8) * .22 * activityFactor;
       record.legs[1].rotation.x = -Math.sin(progress * Math.PI * 8) * .22 * activityFactor;
@@ -1737,16 +2327,94 @@ function frame(now = performance.now()) {
       record.arms[1].rotation.x = -.55 * activityFactor;
       record.head.rotation.y = .12 * activityFactor;
       record.load.visible = isSiteWorkActive(siteShift, activityFactor) &&
-        deliveryPhase >= 4 && deliveryPhase < 26;
+        deliveryPhase >= 4 && deliveryPhase < 27;
       currentMaterialTask = deliveryPhase < 4
         ? 'material handler holding for dispatch'
-        : deliveryPhase < 18
+        : deliveryPhase < 15
           ? 'material handler moving timber'
-          : deliveryPhase < 26
+          : deliveryPhase < 27
             ? 'material handler unloading'
             : 'material handler returning';
     }
   });
+
+  const shelterCrewActive = shelterCrew.some(actor => actor.shelter.phase !== 'working');
+  const shelterRequired = lastActivityInfo.state === 'sheltered' ||
+    (shelterCrewActive && !isSiteWorkActive(siteShift, activityFactor));
+  shelterCrew.forEach(actor => {
+    const position = actor.group.position;
+    const previousPosition = { x: position.x, y: position.y, z: position.z };
+    const phase = updateWorkerShelter(
+      actor.shelter,
+      position,
+      position,
+      shelterRequired,
+      animationDelta,
+      actor.order
+    );
+    if (phase === 'working') {
+      const active = isSiteWorkActive(siteShift, activityFactor);
+      actor.group.visible = viewMode === 'construction' && (
+        active || (actor.role === 'supervisor' && nightState.guard.visible)
+      );
+      return;
+    }
+
+    actor.group.visible = viewMode === 'construction';
+    const dx = position.x - previousPosition.x;
+    const dz = position.z - previousPosition.z;
+    const walking = phase === 'evacuating' || phase === 'returning';
+    const step = walking ? Math.sin(t * 7 + actor.order * .8) : 0;
+    if (Math.abs(dx) + Math.abs(dz) > .001) {
+      actor.group.rotation.y = Math.atan2(dx, dz);
+    } else if (phase === 'sheltered') {
+      actor.group.rotation.y = Math.PI / 2;
+    }
+    actor.body.position.y = Math.abs(step) * .025;
+    actor.body.rotation.x = walking ? .025 : 0;
+    actor.body.rotation.y = 0;
+    actor.head.rotation.x = walking ? .025 : 0;
+    actor.head.rotation.y = walking ? 0 : Math.sin(t * .28 + actor.order) * .06;
+    actor.arms.forEach((arm, index) => {
+      arm.rotation.x = walking
+        ? -.12 + (index === 0 ? step : -step) * .14
+        : -.08;
+      arm.rotation.y = 0;
+      arm.rotation.z = 0;
+    });
+    actor.legs.forEach((leg, index) => {
+      leg.rotation.x = walking ? (index === 0 ? step : -step) * .3 : 0;
+    });
+    actor.elbows?.forEach(elbow => {
+      elbow.rotation.set(0, 0, 0);
+    });
+    if (actor.clipboard) actor.clipboard.visible = false;
+    if (actor.tools) actor.tools.visible = false;
+    if (actor.hammer) actor.hammer.visible = false;
+    if (actor.load) actor.load.visible = false;
+    if (actor.flashlight) actor.flashlight.visible = false;
+    if (actor.flashlightLight) actor.flashlightLight.intensity = 0;
+
+    const task = phase === 'sheltered'
+      ? 'waiting in the site office'
+      : phase === 'returning'
+        ? 'returning to the work area'
+        : 'walking to the site office';
+    if (actor.role === 'framing') currentWorkerTask = `worker ${task}`;
+    if (actor.role === 'supervisor') currentSupervisorTask = `supervisor ${task}`;
+    if (actor.role === 'material') currentMaterialTask = `material handler ${task}`;
+  });
+
+  const crewAtOffice = shelterCrew.some(actor =>
+    actor.shelter.phase !== 'working' &&
+    actor.group.position.x >= -15.2 && actor.group.position.x <= -12.8 &&
+    actor.group.position.z >= -4 && actor.group.position.z <= 2
+  );
+  if (crewAtOffice && viewMode === 'construction') {
+    officeSilhouette.visible = true;
+    officeWindowMaterial.emissiveIntensity = Math.max(officeWindowMaterial.emissiveIntensity, .75);
+    officeLight.intensity = Math.max(officeLight.intensity, 2.4);
+  }
 
   if (cameraMode === 'overview') {
     const cameraBlend = cameraFramed && !reduceMotion ? 1 - Math.exp(-delta * 3.2) : 1;

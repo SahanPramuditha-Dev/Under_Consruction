@@ -47,6 +47,7 @@ export class EnvironmentControls {
     const isLive = snapshot.mode === 'LIVE';
     const isSandbox = snapshot.mode === 'SANDBOX';
     const isTimeLapse = snapshot.mode === 'TIME_LAPSE';
+    const locationName = snapshot.locationName ?? 'Colombo, Sri Lanka';
 
     for (const option of this.el.modeOptions ?? []) {
       option.checked = option.value === snapshot.mode;
@@ -70,21 +71,21 @@ export class EnvironmentControls {
 
     if (this.el.status) {
       this.el.status.textContent = isLive
-        ? `Live · Colombo · ${snapshot.formattedTime}`
+        ? `Live · ${locationName} · ${snapshot.formattedTime}`
         : isTimeLapse
           ? `Simulated · ${snapshot.formattedTime} · ${snapshot.phase}`
           : `Manual · ${snapshot.formattedTime} · ${snapshot.phase}`;
     }
     if (this.el.modeDescription) {
       this.el.modeDescription.textContent = isLive
-        ? 'Using actual Colombo local time and available live weather.'
+        ? `Using actual ${locationName} local time and available live weather.`
         : isTimeLapse
-          ? 'Time, daylight and activity are simulated. Weather follows live conditions.'
+          ? `Time, daylight and activity are simulated. Weather follows live conditions for ${locationName}.`
           : 'Time and weather are manually selected for this scene.';
     }
     if (this.el.currentTime) {
       this.el.currentTime.textContent = isLive
-        ? `Colombo · ${snapshot.formattedTime}`
+        ? `${locationName} · ${snapshot.formattedTime}`
         : `${isTimeLapse ? 'Time-lapse' : 'Sandbox'} · ${snapshot.formattedTime}`;
     }
   }

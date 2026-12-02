@@ -28,7 +28,7 @@ The finished site provides:
 
 1. Clear identity, an accurate coming-soon message, and the portfolio/contact actions.
 2. The real-time construction-site scene, readable in day, night, and supported weather.
-3. Live Colombo reference time and actual available weather, with freshness and unavailable values represented honestly.
+3. Live time and actual available weather for the modeled Colombo site by default, with an explicit optional visitor-location mode and honest freshness/unavailable states.
 4. Live, time-lapse, and sandbox modes with clear distinctions between observed and simulated values.
 5. A connected five-stage website milestone timeline driven only by the actual website development configuration.
 6. Accessible scene settings, responsive layouts, reduced-motion behavior, and a static fallback if WebGL or remote dependencies fail.
@@ -40,11 +40,11 @@ Do not invent milestone percentages, API measurements, completed construction wo
 
 The state owner for each domain is defined in [STATE_OWNERSHIP.md](STATE_OWNERSHIP.md). In summary:
 
-- `RealTimeClock` is the wall-clock source for `Asia/Colombo`; pausing visuals never freezes it.
+- `RealTimeClock` is the wall-clock source for the active environment timezone, defaulting to `Asia/Colombo`; pausing visuals never freezes it.
 - `SimulationClock` owns time-lapse and sandbox hours. Changing manual time must not advance animation by the same time difference.
 - Frame elapsed time, construction-animation elapsed time, and interface transition time are separate domains and use frame-rate-independent updates.
 - `WeatherService` and `WeatherCache` own fetched data, retry/fallback behavior, timestamps, and freshness.
-- Astronomical values derive from the active mode's date/time and configured Colombo coordinates.
+- Astronomical values derive from the active mode's date/time and configured coordinates, or session-only visitor coordinates after explicit browser permission.
 - Environmental lighting and weather effects derive from one environment snapshot. Scene systems must not independently invent a competing weather or lighting state.
 - `developmentStatus.currentPhase` in `src/config.js` owns the real website milestone. Scene animation, environment changes, replay, and resets never write it.
 
@@ -52,15 +52,15 @@ The state owner for each domain is defined in [STATE_OWNERSHIP.md](STATE_OWNERSH
 
 | Mode | Time source | Weather source | Required label |
 | --- | --- | --- | --- |
-| Live | Current `Asia/Colombo` wall clock | Current provider data, cache, or unavailable state | Live time; weather freshness shown separately |
-| Time-lapse | Configurable simulated Colombo day and speed | Provider data when available, clearly distinguished from simulated time | Simulated time; actual/cached weather is not called simulated |
+| Live | Current active-location wall clock (Colombo unless the visitor opts in) | Current provider data, cache, or unavailable state for the active location | Live time; weather freshness shown separately |
+| Time-lapse | Configurable simulated day in the active location's timezone | Provider data when available, clearly distinguished from simulated time | Simulated time; actual/cached weather is not called simulated |
 | Sandbox | User-selected simulated hour | Explicit manual preset | Manual/simulated time and weather |
 
 If actual weather is unavailable, the interface must not display fallback values as observations. The scene may retain a conservative visual fallback, but its source and uncertainty must remain separate from telemetry.
 
 ## 5. Site activity and animation behavior
 
-The following Colombo-local schedule is the target policy. The current implementation does not yet include every interval; see [CURRENT_SYSTEM_AUDIT.md](CURRENT_SYSTEM_AUDIT.md).
+The following active-location-local schedule is the target policy (Colombo by default). The current implementation does not yet include every interval; see [CURRENT_SYSTEM_AUDIT.md](CURRENT_SYSTEM_AUDIT.md).
 
 | Local time | Target behavior |
 | --- | --- |
@@ -101,6 +101,8 @@ Seasonal decorations remain small, site-appropriate, and date-bounded. A single 
 
 The building is the primary subject; the crane should remain recognizable where the viewport allows. Frame against the building and text-safe region rather than the entire terrain. Preserve the existing site composition and avoid excessive effects.
 
+The site should read as an organized, active work zone: define its boundary with temporary mesh fencing, retain a clear vehicle entrance and compact access track, and make safety signage and material staging easy to recognize without competing with the building.
+
 The overview uses aspect-aware framing with smoothed resize adjustment; the crane is deliberately secondary to the building and text-safe area. Rain is rendered as bounded line streaks rather than point sprites, and the same environment snapshot drives both rain and cloud motion. Overview, Aerial, Ground, Structural inspection, and a 390×844 mobile view have been sampled; Free orbit and additional mobile sizes remain to be verified in [BUG_REGISTER.md](BUG_REGISTER.md).
 
 ## 8. Interface and design system
@@ -108,6 +110,8 @@ The overview uses aspect-aware framing with smoothed resize adjustment; the cran
 Use the existing charcoal/graphite surfaces, warm ivory text, restrained amber accent, semantic status colors, Inter-based typography, and centralized CSS tokens. Spacing follows a 4px base. Header, hero, connected milestone timeline, settings, weather popover, contact dialog, and footer share one responsive grid and control language.
 
 Desktop composition should approach 40% readable content and 60% scene focal area. Portrait layouts may put the scene above the hero. All controls need accessible names, keyboard operation, visible focus, suitable touch targets, and reduced-motion behavior. Overlays must have consistent dismissal and focus-restoration rules.
+
+Clearly label the milestone line as the website roadmap, distinct from construction animation. Keep the hero actions and roadmap inside the text-safe column, and surface a concise site-activity status derived from the actual shift and weather state; never invent a specific construction task or progress value.
 
 Hero copy uses a brief, one-time staggered word reveal followed by the supporting text. The milestone line draws only to the configured current phase, completed markers appear sequentially, and the current marker breathes gently; never imply numeric or automatic progress. Reduced-motion mode presents settled text and milestone states immediately.
 

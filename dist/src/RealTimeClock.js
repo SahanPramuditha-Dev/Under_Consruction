@@ -9,22 +9,25 @@ export function getDayPhaseFromHour(hour) {
 
 export class RealTimeClock {
   constructor(options = {}) {
-    this.timezone = options.timezone ?? 'Asia/Colombo';
     this.nowProvider = options.nowProvider ?? (() => new Date());
-    this._timeFormatter = new Intl.DateTimeFormat('en-GB', {
-      timeZone: this.timezone,
+    this.setTimezone(options.timezone ?? 'Asia/Colombo');
+  }
+
+  setTimezone(timezone) {
+    const timeFormatter = new Intl.DateTimeFormat('en-GB', {
+      timeZone: timezone,
       hour: '2-digit',
       minute: '2-digit',
       hour12: false
     });
-    this._dateFormatter = new Intl.DateTimeFormat('en-CA', {
-      timeZone: this.timezone,
+    const dateFormatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone,
       year: 'numeric',
       month: '2-digit',
       day: '2-digit'
     });
-    this._partsFormatter = new Intl.DateTimeFormat('en-US', {
-      timeZone: this.timezone,
+    const partsFormatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
       year: 'numeric',
       month: 'numeric',
       day: 'numeric',
@@ -33,6 +36,11 @@ export class RealTimeClock {
       second: 'numeric',
       hour12: false
     });
+
+    this.timezone = timezone;
+    this._timeFormatter = timeFormatter;
+    this._dateFormatter = dateFormatter;
+    this._partsFormatter = partsFormatter;
   }
 
   getDate() {

@@ -67,7 +67,7 @@
             <span class="freshness-pill" id="env-freshness" data-freshness="unavailable">Unavailable</span>
           </div>
           <dl class="env-telemetry">
-            <div><dt>Reference location</dt><dd id="env-location">Colombo, Sri Lanka</dd></div>
+            <div><dt>Environment location</dt><dd id="env-location">Colombo, Sri Lanka</dd></div>
             <div><dt>Local time</dt><dd id="env-time">—</dd></div>
             <div><dt>Temperature</dt><dd id="env-temp">Unavailable</dd></div>
             <div><dt>Conditions</dt><dd id="env-condition">Unavailable</dd></div>
@@ -80,16 +80,20 @@
             <div><dt>Simulated site activity</dt><dd id="env-activity">Initializing</dd></div>
             <div><dt>Last successful update</dt><dd id="env-updated">Unavailable</dd></div>
           </dl>
+          <div class="location-control">
+            <button class="location-action" id="location-action" type="button" aria-pressed="false" aria-describedby="location-status">Use my location</button>
+            <p class="location-status" id="location-status" role="status" aria-live="polite">Optional: use your local time, daylight and weather. Coordinates are sent to the weather provider and are not saved by this site.</p>
+          </div>
         </section>
       </details>
       <button class="utility-button" id="scene-pause" type="button" aria-label="Pause scene" aria-pressed="false" title="Pause scene" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M9 6v12M15 6v12"/>
+          <path d="M8 5h3v14H8zM15 5h3v14h-3z"/>
         </svg>
       </button>
       <button class="utility-button" id="sim-fullscreen" type="button" aria-label="Enter fullscreen" title="Enter fullscreen">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4"/>
+          <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>
         </svg>
       </button>
       <details class="site-controls" id="site-controls">
@@ -122,7 +126,7 @@
                 <span class="status-dot" aria-hidden="true"></span>
                 <div>
                   <span class="environment-summary-time" id="settings-site-time">Colombo · —</span>
-                  <span class="environment-summary-activity" id="site-activity" aria-live="polite">Preparing site status</span>
+                  <span class="environment-summary-activity" id="site-activity">Preparing site status</span>
                 </div>
               </div>
               <p class="settings-section-label">Choose an environment</p>
@@ -130,7 +134,7 @@
                 <label class="mode-card">
                   <input type="radio" name="environment-mode" value="LIVE" data-setting="mode" />
                   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
-                  <span><strong>Live environment</strong><small>Colombo time and available weather</small></span>
+                  <span><strong>Live environment</strong><small>Selected location time and available weather</small></span>
                   <span class="choice-check" aria-hidden="true">✓</span>
                 </label>
                 <label class="mode-card">
@@ -146,7 +150,7 @@
                   <span class="choice-check" aria-hidden="true">✓</span>
                 </label>
               </fieldset>
-              <p class="settings-mode-note" id="mode-description">Using actual Colombo local time and available live weather.</p>
+              <p class="settings-mode-note" id="mode-description">Using the selected location's local time and available live weather.</p>
 
               <label class="range-control simulation-time-control" id="sim-time-control" for="sim-time" hidden>
                 <span><span id="sim-time-title">Simulated site time</span><output id="sim-time-label">16:30</output></span>
@@ -272,7 +276,11 @@
       </h1>
       <p class="lead rise" style="animation-delay:.95s">A new platform for my engineering projects, research, products and experiments. Built with purpose, currently under development.</p>
 
-      <ol class="phases rise" id="development-phases" style="animation-delay:1.25s" aria-label="Website development milestones">
+      <div class="phase-context rise" style="animation-delay:1.2s">
+        <span class="phase-context-label" id="website-roadmap-label">Website roadmap</span>
+        <span class="site-activity-status" id="hero-site-activity" data-state="initializing" role="status" aria-live="polite" aria-atomic="true">Checking site activity</span>
+      </div>
+      <ol class="phases rise" id="development-phases" style="animation-delay:1.25s" aria-labelledby="website-roadmap-label">
       </ol>
 
       <div class="contact-action rise" style="animation-delay:1.4s">

@@ -2,11 +2,32 @@
 
 Static, responsive landing page with an illustrative Three.js construction-site simulation.
 
-## Screenshots
+## Construction scene gallery
 
-![Desktop landing page](docs/screenshots/desktop.png)
+Ten captures show the site across live weather, sandbox conditions, camera angles, and drawing modes.
 
-![Scene settings panel](docs/screenshots/controls.png)
+<table>
+  <tr>
+    <td><strong>Live weather</strong><br><img src="docs/screenshots/scene-01-live-overview.png" alt="Construction site during live rainy weather" width="480"></td>
+    <td><strong>Clear midday overview</strong><br><img src="docs/screenshots/scene-02-clear-day-overview.png" alt="Construction site in clear midday light" width="480"></td>
+  </tr>
+  <tr>
+    <td><strong>Aerial site view</strong><br><img src="docs/screenshots/scene-03-aerial-day.png" alt="Aerial view of the house, crane, and site perimeter" width="480"></td>
+    <td><strong>Ground-level view</strong><br><img src="docs/screenshots/scene-04-ground-level.png" alt="Ground-level view of the house and construction equipment" width="480"></td>
+  </tr>
+  <tr>
+    <td><strong>Structural inspection</strong><br><img src="docs/screenshots/scene-05-structural-inspection.png" alt="Close view of the house frame and scaffolding" width="480"></td>
+    <td><strong>Dawn</strong><br><img src="docs/screenshots/scene-06-dawn.png" alt="Construction site at dawn" width="480"></td>
+  </tr>
+  <tr>
+    <td><strong>Golden hour</strong><br><img src="docs/screenshots/scene-07-golden-hour.png" alt="Construction site under warm evening light" width="480"></td>
+    <td><strong>Night shift</strong><br><img src="docs/screenshots/scene-08-night-shift.png" alt="Construction site after dark with work lighting" width="480"></td>
+  </tr>
+  <tr>
+    <td><strong>Severe weather pause</strong><br><img src="docs/screenshots/scene-09-severe-weather-shelter.png" alt="Rainy construction site with work paused" width="480"></td>
+    <td><strong>Blueprint view</strong><br><img src="docs/screenshots/scene-10-blueprint.png" alt="Blueprint-style structural view of the house frame" width="480"></td>
+  </tr>
+</table>
 
 ## Run locally
 

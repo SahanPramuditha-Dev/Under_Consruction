@@ -4,7 +4,7 @@ This specification supplements [MASTER_SPECIFICATION.md](MASTER_SPECIFICATION.md
 
 ## Inputs and ownership
 
-- Location: `environmentConfig.location` (`Colombo, Sri Lanka`, coordinates in `src/config.js`, timezone `Asia/Colombo`).
+- Default location: `environmentConfig.location` (`Colombo, Sri Lanka`, coordinates in `src/config.js`, timezone `Asia/Colombo`). Visitors can opt into session-only coordinates and device timezone through the explicit location control.
 - Mode and smoothed environment: `EnvironmentController`.
 - Live wall clock: `RealTimeClock`.
 - Time-lapse/sandbox hour: `SimulationClock`.
@@ -16,11 +16,13 @@ This specification supplements [MASTER_SPECIFICATION.md](MASTER_SPECIFICATION.md
 
 | Mode | Clock | Weather | Environmental presentation |
 | --- | --- | --- | --- |
-| `LIVE` | Current Colombo wall time | Provider/cache/unavailable | Always distinguish live, cached, stale, and unavailable |
-| `TIME_LAPSE` | Simulated day, speed, and pause | Provider/cache/unavailable in the existing design | Label the clock simulated and weather by its actual freshness |
+| `LIVE` | Current active-location wall time (Colombo by default) | Provider/cache/unavailable for the active location | Always distinguish live, cached, stale, and unavailable |
+| `TIME_LAPSE` | Simulated day in the active location's timezone, speed, and pause | Provider/cache/unavailable in the existing design | Label the clock simulated and weather by its actual freshness |
 | `SANDBOX` | Manually selected hour | Manual preset | Label time and weather as manual/simulated |
 
 Changing modes preserves scene resources and the configured website milestone. Live time remains wall-clock time if the scene is paused.
+
+Geolocation is requested only after the visitor activates “Use my location.” The site requests a fresh browser fix, then updates live weather, the clock timezone, astronomical coordinates, and scene lighting; it is never requested on page load. The site does not persist visitor coordinates. Location denial, errors, insecure contexts, or unsupported browsers retain the Colombo default and provide actionable status guidance; the visitor can explicitly switch back.
 
 ## Weather normalization and fallback
 

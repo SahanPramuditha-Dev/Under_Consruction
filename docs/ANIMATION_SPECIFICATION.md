@@ -6,7 +6,7 @@ This file defines the desired animation contract; present behavior and known gap
 
 Keep these clocks independent:
 
-1. Real Colombo wall time.
+1. Real wall time in the active environment timezone (Asia/Colombo by default).
 2. Simulated environment time.
 3. Scene animation elapsed time.
 4. Construction/task elapsed time.
@@ -25,9 +25,15 @@ The website milestones are never advanced by scene animation. Construction parts
 Use the authoritative schedule in [MASTER_SPECIFICATION.md](MASTER_SPECIFICATION.md), including preparation, reduced midday activity, wind-down, and night closure. A single schedule/policy result gates normal workers, crane movement, material transport, and security behavior.
 
 - Day tasks are distinct by role and have natural beginning, active, interrupted, and resting transitions.
+- The illustrative build includes staged roof sheathing with a small staggered shingle area, ridge/eave finishing, a gutter and downspout, upper-floor edge protection, a partially clad facade, flashed windows, an entry threshold, and visible electrical service rough-in. The framing worker cycles through measuring, marking, fastening, and alignment checks at the active wall.
+- House-adjacent details include staged foundation anchors, a temporary timber entry ramp, a gravel drainage run with cleanouts, a nearby power distribution box and cable reel, and scaffold access with toe boards. Keep access routes clear of stored materials and active equipment.
+- Worker models show role-appropriate PPE and equipment: reflective vest panels, eye protection, knee pads, gloves, steel-toe boots, helmet lamps, a supervisor radio/clipboard, and tool pouches. The material handler carries a strapped timber bundle. The crane cab has a visible operator; a grooved hoist drum, marked counterweights, multiple hoist falls, hook-block warning marks, rigging and guide lines, and jib-tip markers make lifting hardware legible.
+- Workers stay on the slab or active work area; material deliveries travel from the laydown stack through the entrance to an interior drop-off.
 - Crane lifting is eligible only in the permitted daytime windows; closure leaves the crane idle.
+- Daytime crane lifts and worker task cycles recur frequently enough to read as active, with clear short pauses rather than long idle stretches.
 - Wrap-up stops new lifts and eases activity without snapping active visual state.
 - Severe simulated weather reduces or suspends outdoor tasks.
+- Severe weather sends the active daytime crew along clear routes to the existing site office, with staggered entry and a distinct waiting position for each worker. The office window and light indicate occupancy. When the weather clears, workers walk back to their current role positions only when the work schedule permits; otherwise they remain sheltered. Light rain continues to use the reduced-activity routine, and night-watch behavior remains separate.
 - At night, normal construction, material deliveries, and crane lifts remain off. A security patrol may occur when conditions permit.
 - When the crane is idle, smoothly park the trolley and retract the unloaded hook; never leave an empty hook hanging at its working height.
 

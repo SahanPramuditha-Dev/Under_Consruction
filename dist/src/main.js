@@ -5,6 +5,7 @@ import { EnvironmentStatus } from './EnvironmentStatus.js';
 import { ContactForm } from './ContactForm.js';
 import { DEFAULT_SETTINGS, SettingsPanel } from './SettingsPanel.js';
 import { ArchitectureGuide } from './ArchitectureGuide.js';
+import { getVisitorLocation, visitorLocationErrorMessage } from './VisitorLocation.js';
 
 document.getElementById('yr').textContent = new Date().getFullYear();
 
@@ -104,6 +105,7 @@ const ui = {
 
 const envSummaryLabel = document.getElementById('env-summary-label');
 const environmentPopover = document.getElementById('environment-popover');
+const heroSiteActivity = document.getElementById('hero-site-activity');
 const envStatus = new EnvironmentStatus({
   location: document.getElementById('env-location'),
   time: document.getElementById('env-time'),
@@ -121,13 +123,106 @@ const envStatus = new EnvironmentStatus({
   freshness: document.getElementById('env-freshness')
 });
 
+const locationAction = document.getElementById('location-action');
+const locationStatus = document.getElementById('location-status');
+let usingVisitorLocation = false;
+let locationRequestId = 0;
+
+function syncLocationAction(message) {
+  locationAction.textContent = usingVisitorLocation
+    ? 'Use Colombo site location'
+    : 'Use my location';
+  locationAction.setAttribute('aria-pressed', String(usingVisitorLocation));
+  if (message) locationStatus.textContent = message;
+}
+
+function useColomboLocation(message = 'Using the modeled site location in Colombo.') {
+  locationRequestId += 1;
+  usingVisitorLocation = false;
+  locationAction.disabled = false;
+  envController.setLocation(environmentConfig.location);
+  syncLocationAction(message);
+  updateUi();
+  if (reduceMotion) sceneControls?.renderNow();
+}
+
+locationAction.addEventListener('click', async () => {
+  if (usingVisitorLocation) {
+    useColomboLocation();
+    return;
+  }
+
+  const requestId = ++locationRequestId;
+  locationAction.disabled = true;
+  locationAction.textContent = 'Waiting for permission…';
+  locationStatus.textContent = 'Waiting for your browser to confirm location access.';
+
+  let visitorLocation;
+  try {
+    visitorLocation = await getVisitorLocation(globalThis.navigator?.geolocation);
+  } catch (error) {
+    if (requestId !== locationRequestId) return;
+    locationAction.disabled = false;
+    syncLocationAction(visitorLocationErrorMessage(error));
+    return;
+  }
+
+  if (requestId !== locationRequestId) return;
+  try {
+    envController.setLocation(visitorLocation);
+    usingVisitorLocation = true;
+    locationAction.disabled = false;
+    syncLocationAction('Using your device location for local time, daylight and weather. Coordinates are not saved by this site.');
+    updateUi();
+    if (reduceMotion) sceneControls?.renderNow();
+  } catch (error) {
+    locationAction.disabled = false;
+    syncLocationAction('Your location could not be applied. Colombo remains active.');
+    console.error('Visitor location could not be applied.', error);
+  }
+});
+
 let sceneControls;
 let envControls;
+
+function getSiteActivitySummary(activity) {
+  switch (activity?.state) {
+    case 'active':
+      return { label: 'Crew active · daytime work', state: 'active' };
+    case 'cautious':
+      return { label: 'Work slowed · light rain', state: 'cautious' };
+    case 'sheltered':
+      return { label: 'Work paused · weather', state: 'sheltered' };
+    case 'wrap_up':
+      return { label: 'Evening wrap-up', state: 'wrap_up' };
+    case 'night_watch':
+      return {
+        label: activity.securityPatrol ? 'Site closed · security patrol' : 'Site closed · crew sheltered',
+        state: 'night_watch'
+      };
+    case 'off_hours':
+      return { label: 'Site closed · crew off shift', state: 'off_hours' };
+    case 'initializing':
+      return { label: 'Checking site activity', state: 'initializing' };
+    default:
+      return { label: 'Site status unavailable', state: 'unavailable' };
+  }
+}
 
 function updateUi() {
   envControls?.syncUi();
   const snapshot = envController.getSnapshot();
-  const activity = sceneControls?.getActivityInfo?.() ?? { label: 'initializing' };
+  const activity = sceneControls?.getActivityInfo?.() ?? {
+    state: 'initializing',
+    label: 'Initializing site status'
+  };
+  const activitySummary = getSiteActivitySummary(activity);
+  if (heroSiteActivity.textContent !== activitySummary.label) {
+    heroSiteActivity.textContent = activitySummary.label;
+  }
+  if (heroSiteActivity.dataset.state !== activitySummary.state) {
+    heroSiteActivity.dataset.state = activitySummary.state;
+  }
   ui.activity.textContent = activity.label;
 
   environmentPopover.dataset.mode = snapshot.mode.toLowerCase();
@@ -230,6 +325,7 @@ function resetSimulation() {
 }
 
 function restoreDefaults() {
+  useColomboLocation();
   architectureGuide.setEnabled(false);
   envController.reset();
   envController.setMode('LIVE');

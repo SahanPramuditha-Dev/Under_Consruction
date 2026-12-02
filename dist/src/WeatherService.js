@@ -158,6 +158,7 @@ export class WeatherService {
     });
 
     this._inFlight = null;
+    this._locationVersion = 0;
     this._timer = null;
     this._listeners = new Set();
     this._lastStatus = {
@@ -207,6 +208,37 @@ export class WeatherService {
     return this._lastStatus;
   }
 
+  setLocation(location) {
+    const latitude = Number(location?.latitude);
+    const longitude = Number(location?.longitude);
+    const timezone = location?.timezone;
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+      latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+      throw new RangeError('Weather location coordinates are invalid');
+    }
+    if (typeof timezone !== 'string' || !timezone.trim()) {
+      throw new TypeError('Weather location timezone is required');
+    }
+
+    this.latitude = latitude;
+    this.longitude = longitude;
+    this.timezone = timezone;
+    this._locationVersion += 1;
+    this._inFlight = null;
+    this.cache = new WeatherCache({
+      cacheKey: this.cache.cacheKey,
+      staleAfterMs: this.cache.staleAfterMs,
+      storage: null,
+      nowProvider: this.nowProvider
+    });
+    this._emit({
+      data: null,
+      fetchedAt: null,
+      freshness: 'unavailable',
+      error: null
+    });
+  }
+
   buildUrl() {
     if (this.openWeatherApiKey) {
       const params = new URLSearchParams({
@@ -239,20 +271,26 @@ export class WeatherService {
     if (this._inFlight) {
       return this._inFlight;
     }
-    this._inFlight = this._executeFetchWithRetry().finally(() => {
-      this._inFlight = null;
+    const locationVersion = this._locationVersion;
+    const request = this._executeFetchWithRetry(locationVersion).finally(() => {
+      if (this._inFlight === request) {
+        this._inFlight = null;
+      }
     });
+    this._inFlight = request;
     return this._inFlight;
   }
 
-  async _executeFetchWithRetry() {
+  async _executeFetchWithRetry(locationVersion) {
     if (!this.fetchImpl) {
       const err = new Error('Fetch API is unavailable');
+      if (locationVersion !== this._locationVersion) return this.getStatus();
       return this._handleFetchFailure(err);
     }
 
     let lastError = null;
     for (let attempt = 0; attempt < this.maxRetries; attempt++) {
+      if (locationVersion !== this._locationVersion) return this.getStatus();
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller
         ? setTimeout(() => controller.abort(new Error('Weather request timed out')), this.timeoutMs)
@@ -263,10 +301,12 @@ export class WeatherService {
           signal: controller?.signal,
           headers: { Accept: 'application/json' }
         });
+        if (locationVersion !== this._locationVersion) return this.getStatus();
         if (!response.ok) {
           throw new Error(`Weather API HTTP ${response.status}`);
         }
         const json = await response.json();
+        if (locationVersion !== this._locationVersion) return this.getStatus();
         const normalized = this.openWeatherApiKey
           ? normalizeOpenWeatherResponse(json)
           : normalizeOpenMeteoResponse(json);
@@ -281,6 +321,7 @@ export class WeatherService {
         this._emit(status);
         return status;
       } catch (error) {
+        if (locationVersion !== this._locationVersion) return this.getStatus();
         lastError = error;
         if (attempt < this.maxRetries - 1) {
           const delay = this.baseBackoffMs * Math.pow(2, attempt);
@@ -291,6 +332,7 @@ export class WeatherService {
       }
     }
 
+    if (locationVersion !== this._locationVersion) return this.getStatus();
     return this._handleFetchFailure(lastError);
   }
 
