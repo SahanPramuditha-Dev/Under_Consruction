@@ -273,7 +273,7 @@
       <div class="eyebrow"><i></i>Under construction</div>
       <h1 class="hero-title"><span class="hero-line"><span>A new home</span></span> <span class="hero-line"><span>for <span class="hero-title-accent">my work.</span></span></span></h1>
       <p class="lead">I’m building a home for my engineering projects, research, writing, and experiments.</p>
-      <p class="current-work">In the works <span>pyNetScope, a Python networking tool.</span></p>
+      <p class="current-work">Currently building <span>pyNetScope</span>, a Python networking tool.</p>
 
       <div class="phase-context">
         <span class="phase-context-label" id="website-roadmap-label">Website progress</span>
@@ -289,7 +289,20 @@
         </a>
         <a class="button button-secondary" id="hero-contact-link" href="mailto:hello@sahanpramuditha.com" aria-haspopup="dialog" aria-controls="contact-dialog">Say hello</a>
       </div>
-      <button class="scene-explore" id="scene-explore" type="button" aria-controls="architecture-detail" hidden>Explore the 3D build <span aria-hidden="true">↗</span></button>
+      <div class="scene-actions" role="group" aria-label="Explore the construction scene">
+        <button class="button button-secondary scene-build-button" id="scene-build-replay" type="button" hidden>Watch the build</button>
+        <button class="button button-secondary scene-explore" id="scene-explore" type="button" aria-controls="architecture-detail" hidden>
+          Explore the 3D build
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 12 12 4M5 4h7v7"/></svg>
+        </button>
+      </div>
+      <div class="scene-build-status" id="scene-build-status" role="status" aria-live="polite" hidden>
+        <span class="scene-build-status-marker" aria-hidden="true"></span>
+        <span class="scene-build-status-copy">
+          <strong id="scene-build-status-label"></strong>
+          <span id="scene-build-status-detail"></span>
+        </span>
+      </div>
     </section>
 
     <section class="architecture-detail" id="architecture-detail" aria-labelledby="architecture-detail-title" hidden>

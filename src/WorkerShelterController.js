@@ -40,6 +40,7 @@ function routeToShelter(start, order) {
 function routeFromOfficeToTask(target, order) {
   const lane = laneFor(order);
   const route = [
+    point(-13.2, 0, .6),
     point(-12.2, 0, .6),
     point(-12.2, 0, 2.6),
     point(-12.2, 0, lane)

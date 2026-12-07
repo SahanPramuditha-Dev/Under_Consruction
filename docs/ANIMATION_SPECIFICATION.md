@@ -16,7 +16,7 @@ Use elapsed seconds and bounded delta time for animation. A manual time change u
 
 ## Construction phase
 
-`ConstructionTimeline.js` owns the illustrative Planning → Foundation → Development sequence. Its separate elapsed clock advances only during eligible daytime work, respects work-activity and weather restrictions, and stops when the scene or time-lapse is paused. When a shift or weather restriction interrupts an in-progress piece, that piece settles in place; ambient night animation continues independently. Stair treads and rails use the same staged-piece registry so they remain hidden until their development phase. The construction sequence is separate from the website's Planning, Foundation, Development, Refinement, and Launch milestones in `developmentStatus`.
+`ConstructionTimeline.js` owns the illustrative Planning → Foundation → Development sequence. The default scene opens on a settled framing view that reflects current live time and weather. Visitors may start a clearly labeled build replay during eligible daytime work; it advances only when the same schedule and weather policy permits workers and crane activity. If conditions change, replay progress pauses in place and can resume when work is eligible or be skipped to framing. Scene/time-lapse pause and reduced-motion preferences are respected. Stair treads and rails use the same staged-piece registry so they remain hidden until their development phase. The construction sequence is separate from the website's Planning, Foundation, Development, Refinement, and Launch milestones in `developmentStatus`.
 
 The website milestones are never advanced by scene animation. Construction parts have stable identity and completion state; completed parts do not disappear or duplicate on a later update.
 
@@ -33,7 +33,7 @@ Use the authoritative schedule in [MASTER_SPECIFICATION.md](MASTER_SPECIFICATION
 - Daytime crane lifts and worker task cycles recur frequently enough to read as active, with clear short pauses rather than long idle stretches.
 - Wrap-up stops new lifts and eases activity without snapping active visual state.
 - Severe simulated weather reduces or suspends outdoor tasks.
-- Severe weather sends the active daytime crew along clear routes to the existing site office, with staggered entry and a distinct waiting position for each worker. The office window and light indicate occupancy. When the weather clears, workers walk back to their current role positions only when the work schedule permits; otherwise they remain sheltered. Light rain continues to use the reduced-activity routine, and night-watch behavior remains separate.
+- Severe weather sends the active daytime crew along clear routes to the existing site office, with staggered entry and a distinct waiting position for each worker. The office door opens as a worker approaches the aligned threshold and closes after the entrance clears; return routes use the same doorway. The office window and light indicate occupancy. When the weather clears, workers walk back to their current role positions only when the work schedule permits; otherwise they remain sheltered. Light rain continues to use the reduced-activity routine, and night-watch behavior remains separate.
 - At night, normal construction, material deliveries, and crane lifts remain off. A security patrol may occur when conditions permit.
 - When the crane is idle, smoothly park the trolley and retract the unloaded hook; never leave an empty hook hanging at its working height.
 

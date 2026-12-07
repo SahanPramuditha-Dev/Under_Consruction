@@ -67,6 +67,17 @@ const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 const settingsPanel = new SettingsPanel(document.getElementById('site-controls'));
 const sceneToolbar = document.getElementById('scene-camera-controls');
 const exploreButton = document.getElementById('scene-explore');
+const buildStatus = document.getElementById('scene-build-status');
+const buildStatusLabel = document.getElementById('scene-build-status-label');
+const buildStatusDetail = document.getElementById('scene-build-status-detail');
+const buildReplayButton = document.getElementById('scene-build-replay');
+
+function setBuildReplayStatus(label, detail, state = 'info') {
+  buildStatus.hidden = false;
+  buildStatus.dataset.state = state;
+  buildStatusLabel.textContent = label;
+  buildStatusDetail.textContent = detail;
+}
 const touchOrbitButton = document.getElementById('scene-touch-orbit');
 const orbitHint = document.getElementById('scene-camera-hint');
 const staticTourButton = document.getElementById('read-scene-tour');
@@ -521,7 +532,51 @@ async function initializeInteractiveScene() {
   const { initializeScene } = await import('./scene.js');
   sceneControls = initializeScene(THREE, reduceMotion, {
     envController,
-    onTick: updateUi,
+    onTick: () => {
+      updateUi();
+      if (!buildStatus || !sceneControls) return;
+      const replay = sceneControls.getConstructionReplayState?.();
+      const phase = sceneControls.getConstructionPhase?.();
+      buildReplayButton.hidden = false;
+      buildReplayButton.disabled = !replay || replay.reducedMotion ||
+        (!replay.available && !replay.active);
+      buildReplayButton.textContent = replay?.active
+        ? 'Skip to framing'
+        : replay?.started
+          ? 'Replay the build'
+          : replay?.complete || replay?.available
+            ? 'Watch the build'
+            : 'Resume the build';
+      if (replay?.reducedMotion) {
+        setBuildReplayStatus('Reduced motion', 'Turn it off to play the build sequence.');
+      } else if (replay?.active && !replay.available) {
+        if (replay.scenePaused || replay.timeLapsePaused) {
+          setBuildReplayStatus('Replay paused', 'Resume the scene or time-lapse to continue.');
+        } else if (replay.weatherRestricted) {
+          setBuildReplayStatus('Weather hold', 'Replay paused. It will resume when conditions improve.', 'weather');
+        } else {
+          setBuildReplayStatus('Outside work hours', 'Replay will resume during daytime work.');
+        }
+        buildReplayButton.disabled = false;
+        buildReplayButton.textContent = 'Skip to framing';
+      } else if (replay?.active) {
+        setBuildReplayStatus('Build sequence', phase === 'planning'
+          ? 'Planning'
+          : phase === 'foundation'
+            ? 'Foundation'
+            : 'Framing');
+      } else if (!replay?.available) {
+        if (replay?.scenePaused || replay?.timeLapsePaused) {
+          setBuildReplayStatus('Scene paused', 'Resume it to watch the build.');
+        } else if (replay?.weatherRestricted) {
+          setBuildReplayStatus('Weather hold', 'Replay is available when conditions improve.', 'weather');
+        } else {
+          setBuildReplayStatus('Outside work hours', 'Available during daytime work.');
+        }
+      } else {
+        buildStatus.hidden = true;
+      }
+    },
     isArchitectureGuideEnabled: () => architectureGuide.enabled,
     onArchitectureTargets: (targets, settledMode) => architectureGuide.update(targets, settledMode)
   });
@@ -538,6 +593,15 @@ async function initializeInteractiveScene() {
   syncScenePauseButton();
   updateUi();
 }
+
+buildReplayButton.addEventListener('click', () => {
+  if (!sceneControls) return;
+  const state = sceneControls.getConstructionReplayState?.();
+  if (state?.active) sceneControls.finishConstructionReplay();
+  else if (state?.available) sceneControls.replayConstruction();
+  else if (state?.reducedMotion) return;
+  else setBuildReplayStatus('Outside work hours', 'Available during daytime work.');
+});
 
 const scenePreview = document.getElementById('scene-preview');
 const loadSceneButton = document.getElementById('load-scene');

@@ -3,6 +3,7 @@ export const FOUNDATION_START_SECONDS = PLANNING_END_SECONDS;
 export const FOUNDATION_DURATION_SECONDS = 8;
 export const DEVELOPMENT_START_SECONDS = FOUNDATION_START_SECONDS + FOUNDATION_DURATION_SECONDS;
 export const DEVELOPMENT_ANIMATION_DURATION_SECONDS = 9.1;
+export const CINEMATIC_CONSTRUCTION_END_SECONDS = DEVELOPMENT_START_SECONDS + DEVELOPMENT_ANIMATION_DURATION_SECONDS;
 export const SLAB_START_SECONDS = DEVELOPMENT_START_SECONDS - 1.5;
 
 export function getConstructionAdvanceFactor(shift, activityFactor, weatherRestricted = false) {
@@ -30,4 +31,13 @@ export function getConstructionProgress(elapsedSeconds) {
     phase,
     progress: Math.min((elapsed - DEVELOPMENT_START_SECONDS) / DEVELOPMENT_ANIMATION_DURATION_SECONDS, 1)
   };
+}
+
+export function getCinematicConstructionTime(elapsedSeconds, deltaSeconds, workEligible) {
+  const elapsed = Math.max(0, Number(elapsedSeconds) || 0);
+  if (!workEligible || elapsed >= CINEMATIC_CONSTRUCTION_END_SECONDS) return elapsed;
+  return Math.min(
+    elapsed + Math.max(0, Number(deltaSeconds) || 0),
+    CINEMATIC_CONSTRUCTION_END_SECONDS
+  );
 }

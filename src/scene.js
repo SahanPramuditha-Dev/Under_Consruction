@@ -23,12 +23,14 @@ import {
 } from './CameraOrbit.js';
 import {
   DEVELOPMENT_ANIMATION_DURATION_SECONDS,
+  CINEMATIC_CONSTRUCTION_END_SECONDS,
   DEVELOPMENT_START_SECONDS,
   getConstructionAdvanceFactor,
   FOUNDATION_START_SECONDS,
   PLANNING_END_SECONDS,
   SLAB_START_SECONDS,
-  getConstructionProgress
+  getConstructionProgress,
+  getCinematicConstructionTime
 } from './ConstructionTimeline.js';
 
 export function initializeScene(THREE, reduceMotion, options = {}) {
@@ -1491,8 +1493,24 @@ const bandMat = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: .4 
 // portable toilet + site office
 const loo = box(1.15, 2.3, 1.15, new THREE.MeshStandardMaterial({ color: 0x2f6fb0, roughness: .6 }), -12.5, 1.15, -6.5, props);
 box(1.25, .12, 1.25, bandMat, 0, 1.2, 0, loo);
-const office = box(6, 2.6, 2.4, new THREE.MeshStandardMaterial({ color: 0x2f4a3a, roughness: .7 }), -14, 1.3, -1, props);
+const office = new THREE.Group();
+office.position.set(-14, 1.3, -1);
 office.rotation.y = Math.PI / 2;
+props.add(office);
+const officeWallMaterial = new THREE.MeshStandardMaterial({ color: 0x2f4a3a, roughness: .7 });
+const officeRoofMaterial = new THREE.MeshStandardMaterial({ color: 0x26342c, roughness: .82 });
+// Build the front wall around a real doorway so the open door reveals an entrance.
+box(6, 2.6, .04, officeWallMaterial, 0, 0, -1.18, office);
+box(.04, 2.6, 2.4, officeWallMaterial, -2.98, 0, 0, office);
+box(.04, 2.6, 2.4, officeWallMaterial, 2.98, 0, 0, office);
+box(6, .12, 2.4, officeRoofMaterial, 0, 1.3, 0, office);
+box(6, .12, 2.4, darkSteel, 0, -1.25, 0, office);
+box(.95, 2.6, .04, officeWallMaterial, -2.525, 0, 1.18, office);
+box(1.65, 2.6, .04, officeWallMaterial, -.325, 0, 1.18, office);
+box(1.1, 2.6, .04, officeWallMaterial, 2.45, 0, 1.18, office);
+box(.9, .6, .04, officeWallMaterial, -1.6, 1, 1.18, office);
+box(1.4, 1.1, .04, officeWallMaterial, 1.2, -.75, 1.18, office);
+box(1.4, .5, .04, officeWallMaterial, 1.2, 1.05, 1.18, office);
 const siteFill = new THREE.DirectionalLight(0xd7e1ed, 0);
 siteFill.position.set(12, 25, 7);
 scene.add(siteFill);
@@ -1506,7 +1524,12 @@ const officeWindowMaterial = new THREE.MeshStandardMaterial({
 });
 emissiveMaterials.push({ material: officeWindowMaterial, intensity: 1.1 });
 box(1.4, 1, .04, officeWindowMaterial, 1.2, .3, 1.22, office);
-box(.9, 2, .04, darkSteel, -1.6, -.3, 1.22, office);
+const officeDoorPivot = new THREE.Group();
+officeDoorPivot.position.set(-2.05, -.3, 1.22);
+office.add(officeDoorPivot);
+box(.9, 2, .04, darkSteel, .45, 0, 0, officeDoorPivot);
+box(.035, .12, .035, doorHardware, .73, -.05, .035, officeDoorPivot);
+let officeDoorOpen = 0;
 const officeSilhouette = new THREE.Group();
 officeSilhouette.position.set(1.2, .3, 1.245);
 const silhouetteMaterial = new THREE.MeshBasicMaterial({ color: 0x3e3028 });
@@ -2160,7 +2183,12 @@ function applyQuality(name) {
 }
 onQuality(qualityName, automaticQuality);
 let elapsed = DEVELOPMENT_START_SECONDS + DEVELOPMENT_ANIMATION_DURATION_SECONDS;
-let constructionElapsed = DEVELOPMENT_START_SECONDS + 3.9;
+// Let visitors watch the planning and foundation sequence before the scene
+// settles on the framing stage. Construction remains illustrative and only
+// advances during eligible daytime work.
+let constructionElapsed = CINEMATIC_CONSTRUCTION_END_SECONDS;
+let constructionReplayActive = false;
+let constructionReplayStarted = false;
 let previousConstructionWorkEligible = false;
 const cranePose = { trolleyX: 5.5, cableDepth: 8, slewRotation: -2.55 };
 updatePieces(constructionElapsed, false);
@@ -2207,14 +2235,19 @@ function frame(now = performance.now()) {
     lastActivityInfo.weatherRestricted
   );
   const constructionWorkEligible = constructionAdvanceFactor > 0;
-  if (previousConstructionWorkEligible && !constructionWorkEligible) {
+  if (!constructionReplayActive && previousConstructionWorkEligible && !constructionWorkEligible) {
     settleInProgressPieces(constructionElapsed);
   }
   previousConstructionWorkEligible = constructionWorkEligible;
   const constructionClockRunning = !reduceMotion && !scenePaused && !clock?.paused &&
     !(envController?.mode === 'TIME_LAPSE' && envController.paused);
-  if (constructionClockRunning && constructionWorkEligible) {
-    constructionElapsed += delta * constructionAdvanceFactor;
+  if (constructionReplayActive && constructionClockRunning && constructionWorkEligible) {
+    constructionElapsed = getCinematicConstructionTime(
+      constructionElapsed,
+      delta * constructionAdvanceFactor,
+      true
+    );
+    if (constructionElapsed >= CINEMATIC_CONSTRUCTION_END_SECONDS) constructionReplayActive = false;
   }
   const t = elapsed;
     const rainFactor = environmentSnapshot?.smoothed?.rainFactor ?? 0;
@@ -2575,6 +2608,16 @@ function frame(now = performance.now()) {
     if (actor.role === 'material') currentMaterialTask = `material handler ${task}`;
   });
 
+  const officeDoorNeeded = shelterCrew.some(actor =>
+    actor.shelter.phase !== 'working' &&
+    Math.hypot(actor.group.position.x + 12.78, actor.group.position.z - .6) < 1.25
+  );
+  const officeDoorTarget = officeDoorNeeded ? 1 : 0;
+  officeDoorOpen = reduceMotion
+    ? officeDoorTarget
+    : officeDoorOpen + (officeDoorTarget - officeDoorOpen) * Math.min(1, animationDelta * 7);
+  officeDoorPivot.rotation.y = -1.05 * officeDoorOpen;
+
   const crewAtOffice = shelterCrew.some(actor =>
     actor.shelter.phase !== 'working' &&
     actor.group.position.x >= -15.2 && actor.group.position.x <= -12.8 &&
@@ -2845,6 +2888,13 @@ const craneActivityController = new CraneActivityController();
 const nightSceneActivity = new NightSceneActivity(random);
 let lastNightState = null;
 let lastActivityInfo = { factor: 1, state: 'active', label: 'Normal daytime construction' };
+function constructionAdvanceFactorForReplay() {
+  return getConstructionAdvanceFactor(
+    lastActivityInfo.shift,
+    lastActivityInfo.factor,
+    lastActivityInfo.weatherRestricted
+  ) > 0;
+}
 
 function updateNightMotes(system, time, intensity, rainFactor, isFirefly) {
   const { particles, positions, colors, points, material } = system;
@@ -2899,6 +2949,37 @@ return {
   setReducedMotion,
   setPaused,
   isPaused: () => scenePaused,
+  getConstructionPhase: () => getConstructionProgress(constructionElapsed).phase,
+  getConstructionReplayState: () => ({
+    active: constructionReplayActive,
+    available: !scenePaused && !clock?.paused &&
+      !(envController?.mode === 'TIME_LAPSE' && envController.paused) &&
+      constructionAdvanceFactorForReplay(),
+    reducedMotion: reduceMotion,
+    scenePaused,
+    timeLapsePaused: envController?.mode === 'TIME_LAPSE' && envController.paused,
+    weatherRestricted: lastActivityInfo.weatherRestricted,
+    shift: lastActivityInfo.shift,
+    started: constructionReplayStarted,
+    complete: constructionElapsed >= CINEMATIC_CONSTRUCTION_END_SECONDS
+  }),
+  replayConstruction: () => {
+    if (reduceMotion) {
+      constructionElapsed = CINEMATIC_CONSTRUCTION_END_SECONDS;
+      constructionReplayActive = false;
+    } else {
+      constructionElapsed = 0;
+      constructionReplayActive = true;
+      constructionReplayStarted = true;
+      previousConstructionWorkEligible = constructionAdvanceFactorForReplay();
+    }
+    renderNow();
+  },
+  finishConstructionReplay: () => {
+    constructionElapsed = CINEMATIC_CONSTRUCTION_END_SECONDS;
+    constructionReplayActive = false;
+    renderNow();
+  },
   setDynamicShadows,
   setEnvironmentalEffects,
   setAmbientCameraMovement,

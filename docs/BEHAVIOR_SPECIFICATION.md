@@ -10,7 +10,7 @@ The target work schedule is 05:30–08:00 preparation/arrivals; 08:00–12:00 no
 
 ## Construction, environment, and controls
 
-- The illustrative Planning → Foundation → Development sequence is separate from the real website milestones configured in `src/config.js`. Scene, camera, environment, and simulation resets never write website milestones.
+- The default scene opens at a settled framing view. A visitor may replay the illustrative Planning → Foundation → Framing sequence during eligible daytime site work. Replay, workers, crane, and deliveries share schedule and weather eligibility; replay pauses in place when work is restricted, resumes when conditions permit, and can be skipped to framing. The sequence is separate from real website milestones configured in `src/config.js`. Scene, camera, environment, and simulation resets never write website milestones.
 - Worker roles, equipment, and carried materials use distinct state transitions. Crane lifts stop during closure. Movement must be continuous, attached, grounded, bounded, and interruptible without snapping or duplication.
 - Day/night, sky, fog, cloud, rainfall, wind, wetness, and artificial light derive from one environment snapshot. Missing weather remains unavailable in telemetry. No scene fallback is presented as an observation.
 - Global scene pause freezes visual updates but not the Live clock. Time-lapse pause freezes simulated time. Reduced motion disables continuous decorative motion; hidden tabs resume without catch-up jumps.
