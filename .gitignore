@@ -9,3 +9,7 @@ node_modules/
 # Tests are kept locally, not picked up as new repository files.
 /tests/
 *.test.js
+
+# Made by the build.
+dist/
+.wrangler/

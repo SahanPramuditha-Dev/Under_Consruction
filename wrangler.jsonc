@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The Worker that already serves sahanpramuditha.com
+  "name": "under-consruction",
+  "compatibility_date": "2026-12-03",
+  // Cloudflare needs this block before it will make a test link for a branch
+  "previews": {},
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+}
