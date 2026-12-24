@@ -1,0 +1,74 @@
+// What is in cinemas now and what comes next, for the boards outside the city's cinema.
+// The lists come from TMDB, which needs the secret TMDB_TOKEN in Cloudflare. It never leaves the Worker.
+const TMDB = 'https://api.themoviedb.org/3/movie';
+const POSTERS = 'https://image.tmdb.org/t/p/w342/';
+const DAY = 86_400;
+/** How many films each board can use, with a few to spare for the list. */
+const MANY = 8;
+/** A film that opened longer ago than this is back for another run, or its date is wrong. */
+const NEW_FOR = 120 * DAY * 1000;
+
+const say = (status, body, cache = 'no-store') => Response.json(body, { status, headers: { 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' } });
+const day = (time) => new Date(time).toISOString().slice(0, 10);
+
+async function ask(list, region, env, send) {
+  const url = `${TMDB}/${list}?language=en-US&page=1${region ? `&region=${region}` : ''}`;
+  const answer = await send(url, { headers: { Authorization: `Bearer ${env.TMDB_TOKEN}`, Accept: 'application/json' }, signal: AbortSignal.timeout(8_000) });
+  if (!answer.ok) throw new Error(`TMDB answered ${answer.status}`);
+  const { results } = await answer.json();
+  return Array.isArray(results) ? results : [];
+}
+
+const usable = (film) => film && !film.adult && film.title && /^\/[\w-]+\.jpg$/.test(film.poster_path ?? '') && /^\d{4}-\d{2}-\d{2}$/.test(film.release_date ?? '');
+const card = (film) => ({ title: film.title, date: film.release_date, poster: `/api/films/poster${film.poster_path}`, href: `https://www.themoviedb.org/movie/${Number(film.id)}` });
+
+/** One of the two lists. TMDB knows few dates for Sri Lanka, so if there are not enough, it takes the ones for the whole world. */
+async function pick(list, fits, env, send) {
+  for (const region of ['LK', '']) {
+    const films = (await ask(list, region, env, send)).filter((film) => usable(film) && fits(film.release_date)).sort((a, b) => b.popularity - a.popularity);
+    if (films.length >= 4 || !region) return films.slice(0, MANY);
+  }
+}
+
+export async function listings(env, send = fetch, now = Date.now()) {
+  const today = day(now);
+  const [showing, coming] = await Promise.all([
+    pick('now_playing', (date) => date <= today && date >= day(now - NEW_FOR), env, send),
+    pick('upcoming', (date) => date > today, env, send),
+  ]);
+  const here = new Set(showing.map((film) => film.id));
+  return {
+    from: 'tmdb',
+    now: showing.map(card),
+    soon: coming.filter((film) => !here.has(film.id)).sort((a, b) => a.release_date.localeCompare(b.release_date)).map(card),
+  };
+}
+
+/** Answers /api/films and /api/films/poster/<name>.jpg. Both are kept at Cloudflare, so TMDB is asked about once a day. */
+export async function films(request, env, ctx, send = fetch, kept = globalThis.caches?.default) {
+  if (request.method !== 'GET') return say(405, { error: 'method_not_allowed' });
+  const url = new URL(request.url);
+  const poster = url.pathname.match(/^\/api\/films\/poster\/([\w-]{8,64}\.jpg)$/)?.[1];
+  if (!poster && url.pathname !== '/api/films') return say(404, { error: 'not_found' });
+  // Without what comes after the question mark, so nobody can ask past the kept answer
+  const key = new Request(`${url.origin}${url.pathname}`);
+  const before = await kept?.match(key);
+  if (before) return before;
+  let answer;
+  try {
+    if (poster) {
+      const picture = await send(`${POSTERS}${poster}`, { signal: AbortSignal.timeout(8_000) });
+      if (!picture.ok || !picture.headers.get('Content-Type')?.startsWith('image/')) return say(404, { error: 'not_found' });
+      answer = new Response(picture.body, { headers: { 'Content-Type': picture.headers.get('Content-Type'), 'Cache-Control': `public, max-age=${30 * DAY}`, 'X-Content-Type-Options': 'nosniff' } });
+    } else {
+      if (!env.TMDB_TOKEN) return say(503, { error: 'not_configured' });
+      answer = say(200, await listings(env, send), `public, max-age=3600, s-maxage=${DAY}`);
+    }
+  } catch (error) {
+    // The page has a list of its own for this
+    console.error('TMDB could not be asked.', error?.message);
+    return say(502, { error: 'not_available' });
+  }
+  if (kept) ctx?.waitUntil(kept.put(key, answer.clone()));
+  return answer;
+}

@@ -7,7 +7,9 @@
   // Cloudflare needs this block before it will make a test link for a branch
   "previews": {},
   "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
-  // Letters from the letterbox. The key RESEND_API_KEY is a secret in Cloudflare and never belongs in this repository
+  // Leaves what was added in Cloudflare's dashboard alone. Without this, a deploy removes variables that are not listed here
+  "keep_vars": true,
+  // What is in cinemas comes from TMDB, with the secret TMDB_TOKEN. Letters from the letterbox. The key RESEND_API_KEY is a secret in Cloudflare and never belongs in this repository
   "vars": { "LETTER_FROM": "Letterbox <notifications@sahanpramuditha.com>", "LETTER_TO": "sahan.dev.tech@gmail.com" },
   "ratelimits": [{ "name": "LETTERS", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
 }

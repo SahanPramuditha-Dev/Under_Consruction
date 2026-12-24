@@ -1,5 +1,7 @@
-// The site is served from dist/. Only /api/contact comes here: it sends a letter from the letterbox on with Resend.
+// The site is served from dist/. Only /api/ comes here: /api/contact sends a letter from the letterbox on with Resend,
+// and /api/films says what is in cinemas.
 import { letterEmail } from './email.js';
+import { films } from './films.js';
 
 const RESEND = 'https://api.resend.com/emails';
 const MAX_BYTES = 24_000;
@@ -66,7 +68,10 @@ export async function contact(request, env, send = fetch) {
 }
 
 export default {
-  fetch(request, env) {
-    return new URL(request.url).pathname === '/api/contact' ? contact(request, env) : env.ASSETS.fetch(request);
+  fetch(request, env, ctx) {
+    const { pathname } = new URL(request.url);
+    if (pathname === '/api/contact') return contact(request, env);
+    if (pathname === '/api/films' || pathname.startsWith('/api/films/')) return films(request, env, ctx);
+    return env.ASSETS.fetch(request);
   },
 };
