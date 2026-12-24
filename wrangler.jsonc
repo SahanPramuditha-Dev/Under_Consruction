@@ -2,8 +2,12 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   // The Worker that already serves sahanpramuditha.com
   "name": "under-consruction",
+  "main": "worker/index.js",
   "compatibility_date": "2026-12-03",
   // Cloudflare needs this block before it will make a test link for a branch
   "previews": {},
-  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
+  // Letters from the letterbox. The key RESEND_API_KEY is a secret in Cloudflare and never belongs in this repository
+  "vars": { "LETTER_FROM": "Letterbox <notifications@sahanpramuditha.com>", "LETTER_TO": "sahan.dev.tech@gmail.com" },
+  "ratelimits": [{ "name": "LETTERS", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
 }
