@@ -1,0 +1,1 @@
+var e=`Operation Night Eye`,t={head:`INCOMING CALL`,text:`Agent, we've lost contact with the satellite.`},n=`1957`,r=`My goal is to become an ethical hacker: find the weak spots, then help fix them.`;export{e as i,n,r,t};
