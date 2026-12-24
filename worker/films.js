@@ -40,15 +40,25 @@ async function comingSoon(today, until, env, send) {
   return known(await ask(`discover/movie?${wanted}`, env, send), (date) => date > today).slice(0, MANY);
 }
 
+/** The address of a film's trailer on YouTube, if it has one. A list without a trailer is better than no list. */
+async function trailer(film, env, send) {
+  try {
+    const clips = (await ask(`movie/${Number(film.id)}/videos?language=en-US`, env, send)).filter((clip) => clip.site === 'YouTube' && /^[\w-]{11}$/.test(clip.key ?? '') && ['Trailer', 'Teaser'].includes(clip.type));
+    const worth = (clip) => (clip.type === 'Trailer' ? 2 : 0) + (clip.official ? 1 : 0);
+    return clips.sort((a, b) => worth(b) - worth(a) || String(b.published_at).localeCompare(String(a.published_at)))[0]?.key;
+  } catch {
+    return undefined;
+  }
+}
+const cards = (list, env, send) => Promise.all(list.map(async (film) => ({ ...card(film), trailer: await trailer(film, env, send) })));
+
 export async function listings(env, send = fetch, now = Date.now()) {
   const today = day(now);
   const [showing, coming] = await Promise.all([showingNow(day(now - NEW_FOR), today, env, send), comingSoon(today, day(now + AHEAD), env, send)]);
   const here = new Set(showing.map((film) => film.id));
-  return {
-    from: 'tmdb',
-    now: showing.map(card),
-    soon: coming.filter((film) => !here.has(film.id)).sort((a, b) => a.release_date.localeCompare(b.release_date)).map(card),
-  };
+  const next = coming.filter((film) => !here.has(film.id)).sort((a, b) => a.release_date.localeCompare(b.release_date));
+  const [open, soon] = await Promise.all([cards(showing, env, send), cards(next, env, send)]);
+  return { from: 'tmdb', now: open, soon };
 }
 
 /** Answers /api/films and /api/films/poster/<name>.jpg. Both are kept at Cloudflare, so TMDB is asked about once a day. */
@@ -59,7 +69,7 @@ export async function films(request, env, ctx, send = fetch, kept = globalThis.c
   if (!poster && url.pathname !== '/api/films') return say(404, { error: 'not_found' });
   // Without what comes after the question mark, so nobody can ask past the kept answer
   // The number goes up when the lists are made in another way, so an old answer is not used again.
-  const key = new Request(`${url.origin}${url.pathname}?made=2`);
+  const key = new Request(`${url.origin}${url.pathname}?made=3`);
   const before = await kept?.match(key);
   if (before) return before;
   let answer;
