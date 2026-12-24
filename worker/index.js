@@ -1,4 +1,6 @@
 // The site is served from dist/. Only /api/contact comes here: it sends a letter from the letterbox on with Resend.
+import { letterEmail } from './email.js';
+
 const RESEND = 'https://api.resend.com/emails';
 const MAX_BYTES = 24_000;
 /** The same list as TOPICS in the site's src/contact.ts. */
@@ -49,7 +51,8 @@ export async function contact(request, env, send = fetch) {
         to: [env.LETTER_TO],
         reply_to: letter.email,
         subject: `${letter.category}: a letter from ${letter.fullName}`,
-        // Plain text, so nothing in a letter can pretend to be part of the email
+        html: letterEmail(letter, new URL(request.url).origin),
+        // For mail apps that show no design
         text: `${letter.message}\n\n${letter.fullName}\n${letter.email}`,
       }),
       signal: AbortSignal.timeout(10_000),
