@@ -6,7 +6,7 @@
   "compatibility_date": "2026-12-03",
   // Cloudflare needs this block before it will make a test link for a branch
   "previews": {},
-  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/films/*"] },
   // Leaves what was added in Cloudflare's dashboard alone. Without this, a deploy removes variables that are not listed here
   "keep_vars": true,
   // What is in cinemas comes from TMDB, with the secret TMDB_TOKEN. Letters from the letterbox. The key RESEND_API_KEY is a secret in Cloudflare and never belongs in this repository

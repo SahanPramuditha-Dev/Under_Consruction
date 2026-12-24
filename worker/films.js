@@ -1,6 +1,6 @@
 // What is in cinemas now and what comes next, for the boards outside the city's cinema.
 // The lists come from TMDB, which needs the secret TMDB_TOKEN in Cloudflare. It never leaves the Worker.
-const TMDB = 'https://api.themoviedb.org/3/movie';
+const TMDB = 'https://api.themoviedb.org/3';
 const POSTERS = 'https://image.tmdb.org/t/p/w342/';
 const DAY = 86_400;
 /** How many films each board can use, with a few to spare for the list. */
@@ -8,12 +8,14 @@ const MANY = 8;
 /** A film that opened longer ago than this is back for another run, or its date is wrong. */
 const NEW_FOR = 120 * DAY * 1000;
 
+/** How far ahead "coming soon" looks. */
+const AHEAD = 270 * DAY * 1000;
+
 const say = (status, body, cache = 'no-store') => Response.json(body, { status, headers: { 'Cache-Control': cache, 'X-Content-Type-Options': 'nosniff' } });
 const day = (time) => new Date(time).toISOString().slice(0, 10);
 
-async function ask(list, region, env, send) {
-  const url = `${TMDB}/${list}?language=en-US&page=1${region ? `&region=${region}` : ''}`;
-  const answer = await send(url, { headers: { Authorization: `Bearer ${env.TMDB_TOKEN}`, Accept: 'application/json' }, signal: AbortSignal.timeout(8_000) });
+async function ask(path, env, send) {
+  const answer = await send(`${TMDB}/${path}`, { headers: { Authorization: `Bearer ${env.TMDB_TOKEN}`, Accept: 'application/json' }, signal: AbortSignal.timeout(8_000) });
   if (!answer.ok) throw new Error(`TMDB answered ${answer.status}`);
   const { results } = await answer.json();
   return Array.isArray(results) ? results : [];
@@ -22,20 +24,25 @@ async function ask(list, region, env, send) {
 const usable = (film) => film && !film.adult && film.title && /^\/[\w-]+\.jpg$/.test(film.poster_path ?? '') && /^\d{4}-\d{2}-\d{2}$/.test(film.release_date ?? '');
 const card = (film) => ({ title: film.title, date: film.release_date, poster: `/api/films/poster${film.poster_path}`, href: `https://www.themoviedb.org/movie/${Number(film.id)}` });
 
-/** One of the two lists. TMDB knows few dates for Sri Lanka, so if there are not enough, it takes the ones for the whole world. */
-async function pick(list, fits, env, send) {
-  for (const region of ['LK', '']) {
-    const films = (await ask(list, region, env, send)).filter((film) => usable(film) && fits(film.release_date)).sort((a, b) => b.popularity - a.popularity);
+const known = (films, fits) => films.filter((film) => usable(film) && fits(film.release_date)).sort((a, b) => b.popularity - a.popularity);
+
+/** TMDB knows few dates for Sri Lanka, so if there are not enough, it takes the ones for the whole world. */
+async function showingNow(from, today, env, send) {
+  for (const region of ['&region=LK', '']) {
+    const films = known(await ask(`movie/now_playing?language=en-US&page=1${region}`, env, send), (date) => date <= today && date >= from);
     if (films.length >= 4 || !region) return films.slice(0, MANY);
   }
 }
 
+/** Asked for by date: TMDB's own list of upcoming films is full of ones that have already opened. */
+async function comingSoon(today, until, env, send) {
+  const wanted = new URLSearchParams({ language: 'en-US', include_adult: 'false', include_video: 'false', sort_by: 'popularity.desc', 'primary_release_date.gte': today, 'primary_release_date.lte': until, page: '1' });
+  return known(await ask(`discover/movie?${wanted}`, env, send), (date) => date > today).slice(0, MANY);
+}
+
 export async function listings(env, send = fetch, now = Date.now()) {
   const today = day(now);
-  const [showing, coming] = await Promise.all([
-    pick('now_playing', (date) => date <= today && date >= day(now - NEW_FOR), env, send),
-    pick('upcoming', (date) => date > today, env, send),
-  ]);
+  const [showing, coming] = await Promise.all([showingNow(day(now - NEW_FOR), today, env, send), comingSoon(today, day(now + AHEAD), env, send)]);
   const here = new Set(showing.map((film) => film.id));
   return {
     from: 'tmdb',
@@ -51,7 +58,8 @@ export async function films(request, env, ctx, send = fetch, kept = globalThis.c
   const poster = url.pathname.match(/^\/api\/films\/poster\/([\w-]{8,64}\.jpg)$/)?.[1];
   if (!poster && url.pathname !== '/api/films') return say(404, { error: 'not_found' });
   // Without what comes after the question mark, so nobody can ask past the kept answer
-  const key = new Request(`${url.origin}${url.pathname}`);
+  // The number goes up when the lists are made in another way, so an old answer is not used again.
+  const key = new Request(`${url.origin}${url.pathname}?made=2`);
   const before = await kept?.match(key);
   if (before) return before;
   let answer;
