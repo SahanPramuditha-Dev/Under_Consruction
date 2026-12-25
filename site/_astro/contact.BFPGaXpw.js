@@ -1,0 +1,1 @@
+var e=`hello@sahanpramuditha.com`;export{e as t};
