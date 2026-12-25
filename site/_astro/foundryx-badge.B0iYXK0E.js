@@ -1,0 +1,1 @@
+var e=`/_astro/foundryx-badge.CKBWCCyy.webp`;export{e as default};

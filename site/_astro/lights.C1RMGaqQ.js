@@ -1,0 +1,1 @@
+var e=`/_astro/lights.I2qYUEZe.webp`;export{e as t};

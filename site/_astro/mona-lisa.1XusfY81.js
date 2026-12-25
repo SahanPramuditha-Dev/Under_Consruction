@@ -1,0 +1,1 @@
+var e=`/_astro/mona-lisa.Cxv5WlcN.webp`;export{e as default};

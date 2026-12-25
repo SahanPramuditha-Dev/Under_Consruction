@@ -1,0 +1,1 @@
+var e=`/_astro/sign.Co63uX8c.webp`;export{e as default};

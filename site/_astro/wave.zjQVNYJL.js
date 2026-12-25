@@ -1,0 +1,1 @@
+var e=`/_astro/wave.Dg5Bf8Up.webp`;export{e as default};

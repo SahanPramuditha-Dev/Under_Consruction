@@ -1,0 +1,1 @@
+var e=`/_astro/starry.BwnLi_W9.webp`;export{e as default};
