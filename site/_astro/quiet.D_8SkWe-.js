@@ -1,0 +1,1 @@
+function e(e,t,n,r){let i=new AudioBufferSourceNode(e,{buffer:t,loop:!0});i.connect(new BiquadFilterNode(e,{type:`highpass`,frequency:140,Q:.3})).connect(new BiquadFilterNode(e,{type:`lowpass`,frequency:420,Q:.3})).connect(new GainNode(e,{gain:n})).connect(r),i.start(0,Math.random())}export{e as t};
