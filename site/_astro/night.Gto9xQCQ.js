@@ -1,0 +1,1 @@
+var e=`/_astro/night.X0ZX3nC9.webp`;export{e as default};

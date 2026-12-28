@@ -1,0 +1,1 @@
+var e=`/_astro/jatte.DS48EWu5.webp`;export{e as default};

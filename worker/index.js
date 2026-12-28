@@ -1,8 +1,11 @@
-// The site is served from dist/. Only /api/ and /films/ come here: /api/contact sends a letter from the letterbox on with Resend,
+// The site is served from dist/. Only /api/, /daily/ and /films/ come here: /api/contact sends a letter from the letterbox on with Resend,
 // /api/films says what is in cinemas, and the city's own films are sent in parts.
 import { letterEmail } from './email.js';
+import { daily } from './daily/index.js';
 import { films } from './films.js';
 import { film } from './parts.js';
+
+export { Paper } from './daily/index.js';
 
 const RESEND = 'https://api.resend.com/emails';
 const MAX_BYTES = 24_000;
@@ -73,6 +76,7 @@ export default {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/contact') return contact(request, env);
     if (pathname === '/api/films' || pathname.startsWith('/api/films/')) return films(request, env, ctx);
+    if (pathname === '/daily' || pathname.startsWith('/daily/') || pathname === '/api/daily' || pathname.startsWith('/api/daily/') || pathname.startsWith('/api/desk/')) return daily(request, env, ctx);
     if (pathname.startsWith('/films/')) return film(request, env);
     return env.ASSETS.fetch(request);
   },

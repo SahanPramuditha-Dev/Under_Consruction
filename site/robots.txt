@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://sahanpramuditha.com/sitemap.xml
+Sitemap: https://sahanpramuditha.com/daily/sitemap.xml

@@ -1,0 +1,1 @@
+var e=`/_astro/scream.D-uL5Lc4.webp`;export{e as default};

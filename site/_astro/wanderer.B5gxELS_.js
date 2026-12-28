@@ -1,0 +1,1 @@
+var e=`/_astro/wanderer.iZXhjwl_.webp`;export{e as default};

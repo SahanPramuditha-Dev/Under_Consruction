@@ -5,8 +5,11 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-12-03",
   // Cloudflare needs this block before it will make a test link for a branch
-  "previews": {},
-  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/films/*"] },
+  "previews": { "durable_objects": { "bindings": [{ "name": "PAPER", "class_name": "Paper" }] } },
+  // The Daily Sahan is kept in a small database of its own (worker/daily/paper.js). These two lines have to stay, also when an older version of the site goes back up: they hold the articles
+  "durable_objects": { "bindings": [{ "name": "PAPER", "class_name": "Paper" }] },
+  "migrations": [{ "tag": "daily-1", "new_sqlite_classes": ["Paper"] }],
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/films/*", "/daily", "/daily/*"] },
   // Leaves what was added in Cloudflare's dashboard alone. Without this, a deploy removes variables that are not listed here
   "keep_vars": true,
   // What is in cinemas comes from TMDB, with the secret TMDB_TOKEN. Letters from the letterbox. The key RESEND_API_KEY is a secret in Cloudflare and never belongs in this repository
