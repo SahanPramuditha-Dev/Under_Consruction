@@ -1,6 +1,6 @@
 // The notice board of the coffee shop, kept in the same small database as the paper (worker/daily/paper.js).
 // Of a visitor only the first name and the words are kept. Nothing a visitor writes can be seen before Sahan says yes.
-import { DurableObject } from 'cloudflare:workers';
+import { Crowd } from '../city/crowd.js';
 import { FIRST } from './rules.js';
 
 const DAY = 86_400_000;
@@ -16,7 +16,8 @@ const SHOWN = { comment: 60, idea: 60, review: 60 };
 export const WAITS_FOR = 30 * DAY;
 const key = () => crypto.randomUUID().replaceAll('-', '').slice(0, 16);
 
-export class Notes extends DurableObject {
+/** Who is in the city is kept by the same class, under another name (worker/city/crowd.js). */
+export class Notes extends Crowd {
   constructor(ctx, env) {
     super(ctx, env);
     ctx.storage.sql.exec(`

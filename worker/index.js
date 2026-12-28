@@ -1,6 +1,7 @@
 // The site is served from dist/. Only /api/, /daily/, /films/ and the page of the coffee shop come here: /api/contact sends a letter from the letterbox on with Resend,
-// /api/films says what is in cinemas, and the city's own films are sent in parts.
+// /api/city tells visitors who else is there, /api/films says what is in cinemas, and the city's own films are sent in parts.
 import { letterEmail } from './email.js';
+import { city } from './city/index.js';
 import { cafe, cafePage, morningNotes } from './cafe/index.js';
 import { daily, morning } from './daily/index.js';
 import { films } from './films.js';
@@ -78,6 +79,7 @@ export default {
   fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/contact') return contact(request, env);
+    if (pathname === '/api/city') return city(request, env);
     if (pathname === '/api/films' || pathname.startsWith('/api/films/')) return films(request, env, ctx);
     if (pathname === '/daily' || pathname.startsWith('/daily/') || pathname === '/api/daily' || pathname.startsWith('/api/daily/') || pathname.startsWith('/api/desk/')) return daily(request, env, ctx);
     if (pathname === '/api/notes' || pathname.startsWith('/api/notes/')) return cafe(request, env);
