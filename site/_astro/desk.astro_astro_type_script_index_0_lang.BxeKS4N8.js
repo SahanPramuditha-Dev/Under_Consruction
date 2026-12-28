@@ -1,0 +1,96 @@
+import{c as e,i as t,l as n,n as r,o as i,r as a,s as o}from"./words.r5PeEU9-.js";async function s(e,t,n){try{let r=n instanceof Blob,i=await fetch(`/api/desk/${t}`,{method:e,...n?{headers:r?{}:{"Content-Type":`application/json`},body:r?n:JSON.stringify(n)}:{},signal:AbortSignal.timeout(r?9e4:25e3)}),a=await i.json();return i.ok?{ok:!0,status:i.status,data:a}:{ok:!1,status:i.status,error:a.error??`broken`,data:a}}catch{return{ok:!1,status:0,error:`offline`,data:{}}}}var c={code:()=>s(`POST`,`code`),enter:e=>s(`POST`,`enter`,{code:e}),leave:e=>s(`POST`,`leave`,{everywhere:e}),list:()=>s(`GET`,`articles`),draftNews:()=>s(`POST`,`draft`),open:e=>s(`GET`,`articles/${e}`),save:(e,t,n)=>s(`PUT`,`articles/${e}`,{rev:t,...n}),publish:(e,t,n)=>s(`POST`,`articles/${e}/publish`,{rev:t,...n}),takeBack:(e,t)=>s(`POST`,`articles/${e}/take-back`,{rev:t}),bin:e=>s(`DELETE`,`articles/${e}`),picture:e=>s(`POST`,`pictures`,e),at:e=>`/daily/pictures/${e}`};async function l(e,t,n){let r=`"Libre Franklin Variable", "Franklin Gothic Medium", sans-serif`,i=`"Source Serif 4 Variable", Georgia, serif`;await Promise.all([document.fonts.load(`700 90px UnifrakturCook`),document.fonts.load(`700 90px ${r}`),document.fonts.load(`700 90px ${i}`)]).catch(()=>null);let a=e.getContext(`2d`),[s,c]=[1200,630];a.fillStyle=`#f2f3ef`,a.fillRect(0,0,s,c),a.fillStyle=`#14181a`,a.textAlign=`center`,a.textBaseline=`alphabetic`,a.font=`700 84px UnifrakturCook, serif`,a.fillText(`The Daily Sahan`,s/2,92),a.fillRect(48,118,s-96,5),a.fillRect(48,127,s-96,1.5);let l=s-96;if(n){let e=new Image;if(e.src=n,await e.decode().then(()=>!0,()=>!1)){let[t,n]=[500,430],r=Math.max(t/e.naturalWidth,n/e.naturalHeight),[i,o]=[t/r,n/r];a.drawImage(e,(e.naturalWidth-i)/2,(e.naturalHeight-o)*.25,i,o,s-48-t,152,t,n),l-=t+36}}a.textAlign=`left`,a.fillStyle=`#b3192a`,a.font=`700 30px ${r}`,a.fillText(o(t.section),48,184),a.fillStyle=`#14181a`;let u=[],d=104;for(;d>34;d-=4){a.font=`700 ${d}px ${i}`,u=[``];for(let e of t.title.trim().split(/\s+/)){let t=`${u.at(-1)} ${e}`.trim();a.measureText(t).width<=l?u[u.length-1]=t:u.push(e)}if(u.length*d*1.04<=330&&u.every(e=>a.measureText(e).width<=l))break}u.forEach((e,t)=>a.fillText(e,48,200+d*.9+t*d*1.04,l)),a.fillStyle=`#4d5557`,a.font=`500 26px ${r}`,a.fillText(`By Sahan Pramuditha`,48,578)}var u={news:`## What happened
+
+
+
+## What it means for you
+
+
+
+## What to do
+
+1. 
+2. 
+3. 
+
+## Where I read it
+
+- [The name of the page](https://)
+`,learned:`## What I wanted to know
+
+
+
+## What I found out
+
+
+
+## An example
+
+
+
+## Where I’ll use it
+
+`,built:`## What it does
+
+
+
+## Why I made it
+
+
+
+## The hard part
+
+
+
+## What I would do differently
+
+`,fixed:`## What went wrong
+
+
+
+## What I tried first
+
+
+
+## What solved it
+
+\`\`\`
+
+\`\`\`
+
+## How to avoid it
+
+`,"cyber-security":`## What can happen
+
+
+
+## How it works
+
+
+
+## How to protect yourself
+
+1. 
+2. 
+3. 
+`},d=e=>document.getElementById(e),[f,p,m,h]=[d(`title`),d(`line`),d(`words`),d(`alt`)],ee=[`sign-in`,`list`,`editor`],te=[`title`,`line`,`section`,`cover`,`alt`,`words`],g=c,_={articles:[],readers:0,waiting:0,news:null},v=e=>ee.forEach(t=>d(t).hidden=t!==e),y=e=>new Intl.DateTimeFormat(`en-GB`,{timeZone:`Asia/Colombo`,day:`numeric`,month:`short`,year:`numeric`}).format(e),b={get:e=>{try{return JSON.parse(localStorage.getItem(e)??`null`)}catch{return null}},set:(e,t)=>{try{return t===null?localStorage.removeItem(e):localStorage.setItem(e,JSON.stringify(t)),!0}catch{return!1}}},ne={offline:`You seem to be offline.`,wait:`Please wait a minute and try again.`,not_configured:`Email is not set up on this copy of the site.`,not_sent:`The code couldn’t be sent. Please try again.`,wrong:`That code doesn’t match.`,expired:`That code has run out. Ask for a new one.`,too_large:`That picture is too large.`,not_a_picture:`That file is not a picture I can use.`},x=e=>ne[e]??`That didn’t work. Please try again.`;function S(e=``){v(`sign-in`),d(`code-ask`).hidden=!1,d(`code-enter`).hidden=!0,d(`sign-says`).textContent=e}async function C(){let e=d(`code-ask`).querySelector(`button`);e.disabled=!0,d(`sign-says`).textContent=`Sending…`;let t=await g.code();e.disabled=!1,d(`sign-says`).textContent=t.ok?`Sent. It works for ten minutes.`:x(t.error),t.ok&&(d(`code-ask`).hidden=!0,d(`code-enter`).hidden=!1,d(`code`).value=``,d(`code`).focus())}d(`code-ask`).addEventListener(`submit`,e=>(e.preventDefault(),void C())),d(`code-again`).addEventListener(`click`,()=>void C()),d(`code-enter`).addEventListener(`submit`,async e=>{e.preventDefault();let t=d(`code`).value.replace(/\D/g,``);if(t.length!==8)return void(d(`sign-says`).textContent=`The code has eight numbers.`);d(`sign-says`).textContent=`Opening…`;let n=await g.enter(t);if(!n.ok)return void(d(`sign-says`).textContent=x(n.error));d(`sign-says`).textContent=``,await nt()});for(let[e,t]of[[`sign-out`,!1],[`sign-out-all`,!0]])d(e).addEventListener(`click`,async()=>{let e=await g.leave(t);e.ok?S(t?`Signed out on every device.`:`Signed out.`):d(`list-says`).textContent=x(e.error)});async function w(e=``){location.hash.startsWith(`#write-`)&&history.replaceState(null,``,location.pathname);let t=await g.list();if(!t.ok&&t.status===401)return S();t.ok&&(_=t.data),v(`list`),document.title=`Writing desk | The Daily Sahan`,d(`list-says`).textContent=t.ok?e:x(t.error);let n=d(`articles`);n.replaceChildren();let r=(e,t,r)=>{let i=document.createElement(`section`);i.className=`pile`,i.innerHTML=`<h2>${e}</h2>${t.length?``:`<p>${r}</p>`}<ul></ul>`;for(let e of t)i.querySelector(`ul`).append(ae(e));n.append(i)};r(`Drafts`,_.articles.filter(e=>!e.out),`Nothing waiting. A new article starts here as a draft, and nobody sees it until you publish.`),r(`Published`,_.articles.filter(e=>e.out).sort((e,t)=>t.published-e.published),`Nothing is out yet.`),ie(),d(`readers`).textContent=`${_.readers===1?`One person gets`:`${_.readers||`No`} people get`} the paper by email${_.readers?``:` yet`}.${_.waiting?` ${_.waiting} ${_.waiting===1?`email is`:`emails are`} still on the way.`:``}`}var re=0;function ie(){clearTimeout(re);let{news:e}=_;d(`news`).hidden=!e,e&&(d(`news-says`).textContent={idle:`News is drafted for you every Sunday morning, and on other days only if something can’t wait.`,busy:`Reading the news and writing. This takes about five minutes, and you can close the page.`,ready:`${e.n===1?`One draft`:`${e.n} drafts`} came on ${y(e.at)}. The email with the Publish button is in your inbox.`,unsent:`${e.n===1?`One draft`:`${e.n} drafts`} came on ${y(e.at)}, but the email couldn’t be sent. You find them below.`,quiet:`Nothing was important enough on ${y(e.at)}. The next issue comes on Sunday.`,failed:`The last drafting didn’t work. ${e.says}.`}[e.state],d(`news-draft`).hidden=e.state===`busy`,e.state===`busy`&&(re=window.setTimeout(async()=>{if(d(`list`).hidden)return;let e=await g.list();if(e.ok&&!d(`list`).hidden){if(e.data.news?.state!==`busy`)return void w();ie()}},1e4)))}d(`news-draft`).addEventListener(`click`,async()=>{let e=await g.draftNews();await w(e.ok?``:{busy:`It is already writing.`,tomorrow:`That’s enough drafts for today. Try again tomorrow.`}[e.error]??x(e.error))});function ae(e){let t=document.createElement(`li`);return t.innerHTML=`<button type="button" class="item"><b>${i(e.title||`Without a headline`)}</b><span>${i(e.line||e.gist||`Still empty`)}</span><small>${[e.section&&o(e.section),e.out?`Out since ${y(e.published)}`:`Changed ${y(e.changed)}`,e.newer?`Has changes that are not out yet`:``].filter(Boolean).join(`. `)}</small></button><div class="item-do">${e.out?`<a href="${$.article(e.slug)}">Read</a><button type="button" class="plain" data-do="back">Take back</button>`:`<button type="button" class="plain" data-do="bin">Delete</button>`}</div>`,t.querySelector(`.item`).addEventListener(`click`,()=>void le(e.id)),t.querySelector(`[data-do]`).addEventListener(`click`,async()=>{let t=e.title||`this draft`;if(!await oe(e.out?`Take back “${t}”?`:`Delete “${t}”?`,e.out?`It leaves the site and becomes a draft again. Its link stops working until you publish it again.`:`It’s gone for good.`,e.out?`Take it back`:`Delete it`))return;let n=await(e.out?g.takeBack(e.id,e.rev):g.bin(e.id));n.ok&&!e.out&&b.set(`desk-${e.id}`,null),await w(n.ok?e.out?`It’s a draft again.`:`Deleted.`:x(n.error))}),t}function oe(e,t,n){let r=d(`sure`);return d(`sure-title`).textContent=e,d(`sure-words`).textContent=t,d(`sure-yes`).textContent=n,r.returnValue=``,r.showModal(),new Promise(e=>r.addEventListener(`close`,()=>e(r.returnValue===`yes`),{once:!0}))}d(`new`).addEventListener(`click`,()=>void ce());var T=null,E=``,D=0,O=null,k=null,A=()=>document.querySelector(`[name="section"]:checked`)?.value??``,j=()=>({title:f.value.replace(/\s*\n\s*/g,` `),line:p.value.replace(/\s*\n\s*/g,` `),section:A(),cover:E,alt:h.value,words:m.value}),M=(e,t)=>te.every(n=>e[n]===t[n]),N=e=>{let t=scrollY;e.style.height=`auto`,e.style.height=`${e.scrollHeight+2}px`,scrollTo({top:t,behavior:`instant`})};function P(e){[f.value,p.value,m.value,h.value]=[e.title,e.line,e.words,e.alt],document.querySelectorAll(`[name="section"]`).forEach(t=>t.checked=t.value===e.section),F(e.cover),[f,p,m].forEach(N),se()}function F(e){E=e;let t=d(`cover-picture`);t.hidden=d(`cover-remove`).hidden=d(`cover-alt`).hidden=!e,e&&(t.src=g.at(e)),d(`cover-add`).textContent=e?`Choose another`:`Add a cover picture`}function se(){let e=r(m.value);d(`counted`).textContent=e?`${e} ${e===1?`word`:`words`}, ${a(m.value)} min`:``,d(`start`).hidden=!!m.value.trim()}var I=e=>d(`saved`).textContent=e;async function ce(){L({id:[...crypto.getRandomValues(new Uint8Array(8))].map(e=>e.toString(16).padStart(2,`0`)).join(``),slug:null,rev:0,title:``,line:``,section:``,cover:``,alt:``,words:``,changed:Date.now(),out:!1,published:null,mailed:null,newer:!1}),f.focus()}async function le(e){let t=await g.open(e),n=b.get(`desk-${e}`);if(!t.ok)return t.status===401?S():t.error===`gone`&&n?.rev===0?function(e,t){L({id:e,slug:null,rev:0,...t,changed:Date.now(),out:!1,published:null,mailed:null,newer:!1}),B(!0)}(e,n.draft):w(t.error===`gone`?`That article is gone.`:x(t.error));if(L(t.data.article),!n||M(n.draft,t.data.article))return void b.set(`desk-${e}`,null);if(P(n.draft),n.rev===t.data.article.rev)return void B();T={...t.data.article,rev:n.rev},V(t.data.article)}function L(e){T=e,k=null,d(`conflict`).hidden=!0,v(`editor`),X(!1),P(e),R(),I(e.rev?`Saved`:``),history.replaceState(null,``,`#write-${e.id}`),document.title=`${e.title||`New article`} | Writing desk`,scrollTo(0,0)}var R=()=>d(`to-publish`).textContent=T?.out?`Update`:`Publish`;function z(){if(!T)return;se();let e=j();b.set(`desk-${T.id}`,{rev:T.rev,draft:e}),k||(I(`Not saved yet`),clearTimeout(D),D=window.setTimeout(()=>void B(),1500))}async function B(e=!1){if(clearTimeout(D),O)return await O,B(e);let t=T;if(!t||k)return!1;let n=j();if(!e&&(M(n,t)||!t.rev&&!n.title.trim()&&!n.words.trim()))return b.set(`desk-${t.id}`,null),I(t.rev?`Saved`:``),!0;I(`Saving…`),O=(async()=>{let e=await g.save(t.id,t.rev,n);return T?.id===t.id?e.ok?(T=e.data.article,M(j(),n)?(b.set(`desk-${t.id}`,null),I(`Saved`)):z(),!0):(e.error===`conflict`?V(e.data.article):e.status===401?I(`Signed out. Your words are kept on this device. Sign in on this page again to save them.`):(I(`Kept on this device. Trying again soon`),D=window.setTimeout(()=>void B(),12e3)),!1):e.ok})();let r=await O;return O=null,r}function V(e){k=e,d(`conflict`).hidden=!1,I(`Not saved`)}d(`take-theirs`).addEventListener(`click`,()=>{b.set(`desk-${k.id}`,null),L(k)}),d(`keep-mine`).addEventListener(`click`,()=>{T={...k},k=null,d(`conflict`).hidden=!0,R(),B(!0)}),[f,p,m].forEach(e=>e.addEventListener(`input`,()=>(N(e),z()))),[f,p].forEach((e,t)=>e.addEventListener(`keydown`,e=>{e.key!==`Enter`||e.isComposing||(e.preventDefault(),[p,m][t].focus())})),h.addEventListener(`input`,z),document.querySelectorAll(`[name="section"]`).forEach(e=>e.addEventListener(`change`,z)),d(`write`).addEventListener(`submit`,e=>e.preventDefault()),addEventListener(`resize`,()=>[f,p,m].forEach(N)),addEventListener(`online`,()=>void B()),document.addEventListener(`visibilitychange`,()=>document.hidden&&void B()),d(`back`).addEventListener(`click`,async()=>{await B(),T=null,await w()});function H(e,t=m.selectionStart,n=m.selectionEnd){m.focus(),m.setSelectionRange(t,n),document.execCommand(`insertText`,!1,e)||(m.setRangeText(e,t,n,`end`),m.dispatchEvent(new Event(`input`)))}function U(e,t){let[n,r]=[m.selectionStart,m.selectionEnd],i=m.value.slice(n,r)||t;H(`${e}${i}${e}`),m.setSelectionRange(n+e.length,n+e.length+i.length)}function W(e){let t=m.value.lastIndexOf(`
+`,m.selectionStart-1)+1,n=m.value.indexOf(`
+`,m.selectionEnd),r=n<0?m.value.length:n,i=m.value.slice(t,r).split(`
+`),a=i.every(t=>t.startsWith(e));H(i.map(t=>a?t.slice(e.length):e+t).join(`
+`),t,r)}function G(e){let t=m.value.slice(0,m.selectionStart),n=m.value.slice(m.selectionEnd);H(`${t?t.endsWith(`
+
+`)?``:t.endsWith(`
+`)?`
+`:`
+
+`:``}${e}${n.startsWith(`
+
+`)?``:n.startsWith(`
+`)?`
+`:`
+
+`}`)}var K={heading:()=>W(`## `),bold:()=>U(`**`,`bold words`),italic:()=>U(`*`,`words`),list:()=>W(`- `),quote:()=>W(`> `),code(){let e=m.value.slice(m.selectionStart,m.selectionEnd);if(e&&!e.includes(`
+`))return U("`",``);let t=m.selectionStart;G(`\`\`\`
+${e||`your code`}
+\`\`\``);let n=m.value.indexOf("```\n",Math.max(0,t-1))+4;m.setSelectionRange(n,n+(e||`your code`).length)},link(){let[e,t]=[m.selectionStart,m.selectionEnd],n=m.value.slice(e,t),r=/^https?:\/\/\S+$/.test(n),[i,a]=r?[`words`,n]:[n||`words`,`https://`];H(`[${i}](${a})`),r?m.setSelectionRange(e+1,e+1+i.length):m.setSelectionRange(e+i.length+3,e+i.length+3+a.length)},picture:()=>ue(`words`)};document.querySelectorAll(`[data-tool]`).forEach(e=>{e.addEventListener(`pointerdown`,e=>e.preventDefault()),e.addEventListener(`click`,()=>K[e.dataset.tool]())}),m.addEventListener(`keydown`,e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey)return;let t={b:`bold`,i:`italic`,k:`link`}[e.key.toLowerCase()];t&&(e.preventDefault(),K[t]())}),addEventListener(`keydown`,e=>{(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()===`s`&&T&&(e.preventDefault(),B())}),d(`questions`).addEventListener(`click`,()=>{H(u[A()||`learned`],0,0);let e=m.value.indexOf(`
+
+`)+2;m.setSelectionRange(e,e)});var q=`words`,J=d(`file`);function ue(e){q=e,J.value=``,J.click()}async function de(e){let t=URL.createObjectURL(e);try{let e=new Image;e.src=t,await e.decode();let n=document.createElement(`canvas`);for(let t of[1800,1400,1e3]){let r=Math.min(1,t/Math.max(e.naturalWidth,e.naturalHeight));n.width=Math.max(1,Math.round(e.naturalWidth*r)),n.height=Math.max(1,Math.round(e.naturalHeight*r));let i=n.getContext(`2d`);i.fillStyle=`#ffffff`,i.fillRect(0,0,n.width,n.height),i.drawImage(e,0,0,n.width,n.height);let a=await et(n,.86);if(a&&a.size<12e5)return a}}catch{}finally{URL.revokeObjectURL(t)}return null}var et=(e,t)=>new Promise(n=>e.toBlob(n,`image/jpeg`,t));async function Y(e,t=q){let n=T?.id;I(`Adding the picture…`);let r=await de(e),i=r?await g.picture(r):{ok:!1,status:0,error:`not_a_picture`,data:{}};if(T?.id===n){if(!i.ok)return I(x(i.error));if(t===`cover`)F(i.data.name),h.value=``,h.focus(),z();else{let e=m.selectionStart;G(`![What the picture shows](/daily/pictures/${i.data.name})`);let t=m.value.indexOf(`![What the picture shows]`,Math.max(0,e-2))+2;m.setSelectionRange(t,t+22)}}}J.addEventListener(`change`,()=>J.files?.[0]&&void Y(J.files[0])),d(`cover-add`).addEventListener(`click`,()=>ue(`cover`)),d(`cover-remove`).addEventListener(`click`,()=>(F(``),h.value=``,z())),m.addEventListener(`paste`,e=>{let t=[...e.clipboardData?.files??[]].find(e=>e.type.startsWith(`image/`));t&&(e.preventDefault(),Y(t,`words`))}),m.addEventListener(`dragover`,e=>e.dataTransfer?.types.includes(`Files`)&&e.preventDefault()),m.addEventListener(`drop`,e=>{let t=[...e.dataTransfer?.files??[]].find(e=>e.type.startsWith(`image/`));t&&(e.preventDefault(),Y(t,`words`))});var tt=e=>e.replace(/\/daily\/pictures\/([\w-]+\.\w+)/g,(e,t)=>g.at(t));function X(e){if(d(`look`).hidden=!e,d(`write`).hidden=e,d(`view-write`).setAttribute(`aria-pressed`,String(!e)),d(`view-look`).setAttribute(`aria-pressed`,String(e)),!e)return[f,p,m].forEach(N);let t=j();d(`look`).innerHTML=`<article class="article"><header class="article-head"><p class="story-of">${i(o(t.section)||`No section yet`)}</p><h1>${i(t.title||`No headline yet`)}</h1><p class="article-line">${i(t.line)}</p></header>${t.cover?`<img class="article-cover" src="${i(g.at(t.cover))}" alt="${i(t.alt)}">`:``}<div class="text">${tt(n(t.words))}</div></article>`,scrollTo(0,0)}d(`view-write`).addEventListener(`click`,()=>X(!1)),d(`view-look`).addEventListener(`click`,()=>X(!0));var Z=d(`publish`),Q=d(`publish-go`);d(`to-publish`).addEventListener(`click`,async()=>{let n=j(),r=t(n);if(r)return X(!1),I(r),(r.includes(`headline`)?f:r.includes(`section`)?document.querySelector(`[name="section"]`):m).focus();if(!await B()||!T)return;let i=await g.list();i.ok&&(_=i.data),d(`publish-form`).hidden=!1,d(`published`).hidden=!0,d(`publish-title`).textContent=T.out?`Print the changes?`:`Ready to print?`,d(`publish-address`).textContent=`Its address: ${location.host||`sahanpramuditha.com`}/daily/${T.slug??e(n.title)}/`,d(`publish-says`).textContent=``,Q.textContent=T.out?`Update`:`Publish`;let a=_.readers>0&&!T.mailed;d(`mail-line`).hidden=!a,d(`mail`).checked=a&&!T.out,d(`mail-words`).textContent=`Email it to ${_.readers===1?`the one reader`:`the ${_.readers} readers`} who asked for the paper`,Z.showModal(),await l(d(`card`),n,E?g.at(E):null)}),d(`publish-form`).addEventListener(`submit`,async e=>{if(e.preventDefault(),Q.disabled||!T)return;Q.disabled=!0,d(`publish-says`).textContent=`Printing…`;let t=!T.out,n=await et(d(`card`),.88),r=n?await g.picture(n):null,i=await g.publish(T.id,T.rev,{share:r?.ok?r.data.name:``,mail:!d(`mail-line`).hidden&&d(`mail`).checked});if(Q.disabled=!1,!i.ok){d(`publish-says`).textContent=i.data.says??(i.error===`conflict`?`It was changed on another device. Close this and look at both versions.`:x(i.error)),i.error===`conflict`&&V(i.data.article);return}T=i.data.article,R(),I(`Saved`);let{mails:a,days:o}=i.data,s=`${location.origin}/daily/${T.slug}/`;d(`publish-form`).hidden=!0,d(`published`).hidden=!1,d(`published-title`).textContent=t?`It’s out`:`The changes are out`,d(`published-words`).textContent=a?`${a===1?`One email is`:`${a} emails are`} on the way${o>1?`, spread over ${o} days`:``}.`:t?`The press in your city is ready to roll.`:``,d(`read-it`).href=$.article(T.slug),d(`watch`).href=$.print,d(`linkedin`).href=`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(s)}`,d(`copy-link`).textContent=`Copy the link`,d(`copy-link`).onclick=()=>navigator.clipboard.writeText(s).then(()=>d(`copy-link`).textContent=`Copied`,()=>d(`copy-link`).textContent=s),d(`published-title`).focus()}),d(`publish-no`).addEventListener(`click`,()=>Z.close()),d(`publish-done`).addEventListener(`click`,async()=>{Z.close(),T=null,await w()});var $={article:e=>`/daily/${e}/`,print:`/newspaper/#print`};async function nt(){let e=location.hash.match(/^#write-([a-z0-9]{16})$/)?.[1];if(!e)return w();let t=await g.list();if(!t.ok&&t.status===401)return S();t.ok&&(_=t.data),await le(e)}nt();

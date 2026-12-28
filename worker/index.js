@@ -1,7 +1,7 @@
 // The site is served from dist/. Only /api/, /daily/ and /films/ come here: /api/contact sends a letter from the letterbox on with Resend,
 // /api/films says what is in cinemas, and the city's own films are sent in parts.
 import { letterEmail } from './email.js';
-import { daily } from './daily/index.js';
+import { daily, morning } from './daily/index.js';
 import { films } from './films.js';
 import { film } from './parts.js';
 
@@ -72,6 +72,7 @@ export async function contact(request, env, send = fetch) {
 }
 
 export default {
+  scheduled: (event, env) => morning(env, event.scheduledTime),
   fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/contact') return contact(request, env);

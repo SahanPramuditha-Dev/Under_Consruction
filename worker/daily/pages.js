@@ -16,7 +16,7 @@ const PATHS = { home: '/daily/', article: (slug) => `/daily/${slug}/`, section: 
 export const masthead = (h = 'p', to = PATHS) => `<header class="mast"><${h} class="mast-name"><a href="${to.home}">${TITLE}</a></${h}><p class="mast-line"><span>${weekday(Date.now())}, ${dayOf(Date.now())}</span><span>Written and printed in Sri Lanka</span><span>By Sahan Pramuditha</span></p></header>`;
 export const sections = (here = '', to = PATHS) => `<nav class="sections" aria-label="Sections"><a href="${to.home}"${here ? '' : ' aria-current="page"'}>All</a>${SECTIONS.map((s) => `<a href="${to.section(s.id)}"${here === s.id ? ' aria-current="page"' : ''}>${s.name}</a>`).join('')}</nav>`;
 
-export const subscribeBox = () => `<section class="subscribe" aria-labelledby="subscribe-title"><div><h2 id="subscribe-title">Get the next one by email</h2><p>One email for each new article, and nothing else. You can stop with one click.</p></div>
+export const subscribeBox = () => `<section class="subscribe" aria-labelledby="subscribe-title"><div><h2 id="subscribe-title">Get the next one by email</h2><p>An email when there’s something new to read, and nothing else. You can stop with one click.</p></div>
 <form class="subscribe-form" action="/api/daily/subscribe" method="post" novalidate><label for="subscribe-email">Your email</label><div><input id="subscribe-email" name="email" type="email" autocomplete="email" maxlength="254" required><button type="submit">Send it to me</button></div><label class="trap" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label><p class="subscribe-says" role="status"></p></form></section>`;
 
 const story = (a, kind, h, to) => {
@@ -48,6 +48,12 @@ ${a.cover ? `<img class="article-cover" src="${safe(pic(a.cover))}" alt="${safe(
 <p class="share"><button type="button" data-copy="${safe(link)}">Copy the link</button> <a href="https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(link)}" target="_blank" rel="noopener">Share on LinkedIn</a></p>
 </article>${subscribeBox()}${next.length ? `<section class="next" aria-labelledby="next-title"><h2 id="next-title">More from the paper</h2><div class="more">${next.map((x) => story(x, 'line', 'h3', to)).join('')}</div></section>` : ''}`;
 }
+
+/** The page behind the button in Sahan's email: the whole issue to read, and one button that publishes it. */
+export const issuePage = (issue, token, readers, says = '', action = '/daily/issue/') => `${masthead()}<form class="issue" action="${action}" method="post"><input type="hidden" name="t" value="${safe(token)}">
+<div class="section-head"><h1>${safe(issue.title)}</h1><p>Nothing is out yet. Untick what you don’t want, and it stays at your desk as a draft.</p></div>${says ? `<p class="issue-says" role="alert">${safe(says)}</p>` : ''}
+${issue.articles.map((a) => `<article class="issue-one"><label><input type="checkbox" name="a" value="${a.id} ${a.rev}" checked><span>Publish this one</span></label>${a.note ? `<p class="issue-note"><b>Look at this first.</b> ${safe(a.note)}</p>` : ''}${a.cover ? `<img src="${safe(pic(a.cover))}" alt="${safe(a.alt)}" loading="lazy" decoding="async">` : ''}<p class="story-of">${safe(sectionName(a.section))}</p><h2>${safe(a.title)}</h2><p class="story-line">${safe(a.line)}</p><details><summary>Read all of it, ${mins(a)}</summary><div class="text">${toHtml(a.words)}</div></details></article>`).join('')}
+<div class="issue-end">${readers ? `<label><input type="checkbox" name="mail" value="yes" checked><span>Email it to ${readers === 1 ? 'one reader' : `${readers} readers`}</span></label>` : ''}<button type="submit">Publish the issue</button><a href="/daily/desk/">Change something at the desk</a></div></form>`;
 
 /** A page with one message, for readers who come from an email. */
 export const notePage = (title, words, form = '') => `${masthead()}<div class="empty"><h1>${safe(title)}</h1><p>${safe(words)}</p>${form}<p><a href="/daily/">To the front page</a></p></div>`;

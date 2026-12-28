@@ -11,7 +11,7 @@ export const SECTIONS = [
 export const sectionName = (id) => SECTIONS.find((s) => s.id === id)?.name ?? '';
 
 /** Addresses under /daily/ that an article can't have. */
-const TAKEN = new Set([...SECTIONS.map((s) => s.id), 'desk', 'shell', 'confirm', 'leave', 'pictures', 'rss', 'sitemap', 'feed']);
+const TAKEN = new Set([...SECTIONS.map((s) => s.id), 'desk', 'shell', 'confirm', 'leave', 'issue', 'pictures', 'rss', 'sitemap', 'feed']);
 
 export const LIMITS = { title: 120, line: 220, words: 100_000, alt: 200 };
 

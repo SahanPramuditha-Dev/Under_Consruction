@@ -10,9 +10,11 @@
   "durable_objects": { "bindings": [{ "name": "PAPER", "class_name": "Paper" }] },
   "migrations": [{ "tag": "daily-1", "new_sqlite_classes": ["Paper"] }],
   "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/films/*", "/daily", "/daily/*"] },
+  // The paper looks at the news every morning at 7:07 in Sri Lanka (1:37 UTC): an issue on Sunday, on other days only if something can't wait
+  "triggers": { "crons": ["37 1 * * *"] },
   // Leaves what was added in Cloudflare's dashboard alone. Without this, a deploy removes variables that are not listed here
   "keep_vars": true,
-  // What is in cinemas comes from TMDB, with the secret TMDB_TOKEN. Letters from the letterbox. The key RESEND_API_KEY is a secret in Cloudflare and never belongs in this repository
+  // What is in cinemas comes from TMDB, with the secret TMDB_TOKEN. Letters from the letterbox. The key RESEND_API_KEY is a secret in Cloudflare and never belongs in this repository. Neither does PRESS_KEY, with which a drafted issue can be brought to the desk from outside, nor GEMINI_API_KEY, with which the paper drafts its news
   "vars": { "LETTER_FROM": "Letterbox <notifications@sahanpramuditha.com>", "LETTER_TO": "sahan.dev.tech@gmail.com" },
   "ratelimits": [{ "name": "LETTERS", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
 }

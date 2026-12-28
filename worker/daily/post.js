@@ -44,12 +44,48 @@ ${row(button(to, `Read it, ${a.minutes} ${a.minutes === 1 ? 'minute' : 'minutes'
     headers: { 'List-Unsubscribe': `<${leave}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
   };
 }
+const small = (a, to, more = '') => `<tr><td style="padding:24px 28px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="border-top:1px solid #a9afab;padding-top:16px;font-family:${SANS};color:${RED};font-size:15px;line-height:20px;font-weight:bold">${safe(sectionName(a.section))}</td></tr>
+<tr><td style="padding-top:4px;font-family:${TEXT};font-size:24px;line-height:29px;font-weight:bold;color:${INK}">${to ? `<a href="${safe(to)}" style="color:${INK};text-decoration:none">${safe(a.title)}</a>` : safe(a.title)}</td></tr>
+<tr><td style="padding-top:6px;font-family:${TEXT};color:${INK};font-size:17px;line-height:26px">${safe(a.line)}${more}</td></tr></table></td></tr>`;
+
+/** Several new articles in one email, for one reader. */
+export function weekEmail(articles, reader, site) {
+  const at = (a) => `${site}/daily/${a.slug}/`;
+  const [lead, ...rest] = articles;
+  const one = issueEmail(lead, reader, site);
+  const leave = `${site}/daily/leave/?t=${reader.token}`;
+  return {
+    ...one,
+    html: one.html.replace('padding-bottom:32px', 'padding-bottom:8px').replace('\n</table>\n<div style="max-width:560px', () => `\n${rest.map((a) => small(a, at(a))).join('')}${row('&nbsp;', 'padding-top:8px')}\n</table>\n<div style="max-width:560px`),
+    text: `${articles.map((a) => `${a.title}\n${a.line}\n${at(a)}`).join('\n\n')}\n\nStop these emails: ${leave}`,
+  };
+}
+/** The question to Sahan: may this issue go out? Opening the link publishes nothing, the button on its page does. */
+export function approveEmail(title, articles, token, email, site, gemini = false) {
+  const to = `${site}/daily/issue/?t=${token}`;
+  const n = articles.length;
+  return {
+    to: [email],
+    subject: `Ready for your yes: ${title}`,
+    html: sheet(title, `${n} ${n === 1 ? 'draft is' : 'drafts are'} waiting. Nothing is out yet.`,
+      `${words(`${n === 1 ? 'One article is' : `${n} articles are`} ready for ${title}. Nothing goes out until you say so.${gemini ? ' Gemini wrote the drafts from the pages they link to, so read them before you publish.' : ''}`)}${row(button(to, 'Read it and publish'))}${articles.map((a) => small(a)).join('')}${row(`Want to change something first? <a href="${safe(site)}/daily/desk/" style="color:${INK}">Open the writing desk</a>. The button above always publishes the latest version.`, `padding-bottom:32px;font-family:${TEXT};color:${INK};font-size:17px;line-height:26px`)}`,
+      'The button works for seven days, once. Don’t forward this email: whoever has it can publish the issue.'),
+    text: `${title}\n\n${articles.map((a) => `${a.title}\n${a.line}`).join('\n\n')}\n\nRead it and publish: ${to}\n\nThe link works for seven days, once. Nothing goes out until you press the button there. Don't forward this email.`,
+  };
+}
+/** Sunday came, and there is no issue. */
+export const failedEmail = (says, email, site) => ({
+  to: [email],
+  subject: 'No issue this Sunday',
+  html: sheet('No issue this Sunday', 'It couldn’t be drafted.', `${words(`I tried three times to draft the news. What went wrong: ${says}.`)}${row(button(`${site}/daily/desk/`, 'Try again at the desk'), 'padding-bottom:32px')}`, 'You get this because your paper is drafted every Sunday morning.'),
+  text: `I tried three times to draft the news. What went wrong: ${says}.\n\nTry again at the desk: ${site}/daily/desk/`,
+});
 export function confirmEmail(email, token, site) {
   const to = `${site}/daily/confirm/?t=${token}`;
   return {
     to: [email],
     subject: `Do you want ${TITLE} by email?`,
-    html: sheet('One more step', 'Say yes, and each new article comes to you.', `${words('Somebody, hopefully you, asked for my articles at this address. Say yes and I’ll send you each new one.')}${row(button(to, 'Yes, send me the paper'), 'padding-bottom:32px')}`, 'If it wasn’t you, do nothing. You won’t get anything else, and your address is deleted in a week.'),
+    html: sheet('One more step', 'Say yes, and new articles come to you.', `${words('Somebody, hopefully you, asked for my articles at this address. Say yes and I’ll send you the new ones.')}${row(button(to, 'Yes, send me the paper'), 'padding-bottom:32px')}`, 'If it wasn’t you, do nothing. You won’t get anything else, and your address is deleted in a week.'),
     text: `Somebody, hopefully you, asked for ${TITLE} at this address.\n\nSay yes: ${to}\n\nIf it wasn't you, do nothing. Your address is deleted in a week.`,
   };
 }
