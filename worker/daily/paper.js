@@ -1,6 +1,6 @@
 // Where the paper is kept: articles, pictures, readers and Sahan's sign-ins. One Durable Object with its own small database.
 // Everything secret arrives here as a hash, so the database never holds a code or a key that works.
-import { DurableObject } from 'cloudflare:workers';
+import { Notes } from '../cafe/notes.js';
 import { READY } from './ready.js';
 import { gist, LIMITS, minutes, missing, sectionName, slugOf } from './words.js';
 import { draftIssue, PICTURES } from './newsroom.js';
@@ -30,7 +30,8 @@ const secret = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint
 const text = (value, long) => (typeof value === 'string' ? value.slice(0, long) : '');
 const today = (now) => new Date(now).toISOString().slice(0, 10);
 
-export class Paper extends DurableObject {
+/** The notice board of the coffee shop is kept here too (worker/cafe/notes.js). */
+export class Paper extends Notes {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;

@@ -3,6 +3,8 @@ import { dayOf, FRONT, frontPage, articlePage, inShell, issuePage, notePage, one
 import { approveEmail, codeEmail, confirmEmail, sendOne } from './post.js';
 import { SECTIONS } from './words.js';
 import { ISSUE_MAX } from './paper.js';
+import { body, hash, json, paper, parsed, sameSite, secret } from '../tools.js';
+import { decideNote, deskNotes } from '../cafe/index.js';
 export { Paper } from './paper.js';
 
 const DESK = '__Host-desk';
@@ -15,10 +17,6 @@ const HTML = {
   'Content-Security-Policy': "default-src 'none'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; manifest-src 'self'",
 };
 
-const json = (status, body, headers = {}) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers } });
-const paper = (env) => env.PAPER.get(env.PAPER.idFromName('the-daily-sahan'));
-const hash = async (words) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(words)))].map((b) => b.toString(16).padStart(2, '0')).join('');
-const secret = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 /** Eight numbers, each as likely as the others. */
 function newCode() {
   for (;;) {
@@ -28,27 +26,6 @@ function newCode() {
 }
 const cookie = (request, name) => request.headers.get('Cookie')?.split(/;\s*/).find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1) ?? '';
 const setCookie = (name, value, age) => `${name}=${value}; Path=/; Max-Age=${age}; HttpOnly; Secure; SameSite=Strict`;
-const sameSite = (request) => request.headers.get('Origin') === new URL(request.url).origin;
-/** Reads no more than it is allowed to, whatever the request says about its own length. */
-async function body(request, most) {
-  if (Number(request.headers.get('Content-Length')) > most) return null;
-  const parts = [];
-  let size = 0;
-  for await (const part of request.body ?? []) {
-    size += part.byteLength;
-    if (size > most) return null;
-    parts.push(part);
-  }
-  return new Uint8Array(await new Blob(parts).arrayBuffer());
-}
-const parsed = (bytes) => {
-  try {
-    const value = JSON.parse(new TextDecoder().decode(bytes));
-    return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
-  } catch {
-    return null;
-  }
-};
 /** What a file really is, from its first bytes. */
 function kindOf(b) {
   if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
@@ -134,6 +111,7 @@ async function desk(request, env, path) {
     await db.signOut(kept, parsed((await body(request, 500)) ?? new Uint8Array())?.everywhere === true);
     return json(200, {}, { 'Set-Cookie': setCookie(DESK, '', 0) });
   }
+  if (path === 'notes' || path.startsWith('notes/')) return await deskNotes(request, db, path.slice(6), site);
   if (path === 'draft' && request.method === 'POST') {
     const result = await db.wantDraft({ special: false, site, asked: true });
     return json(result.error ? 409 : 200, result);
@@ -291,6 +269,7 @@ export async function daily(request, env, ctx) {
     }
     if (pathname === '/daily') return Response.redirect(new URL('/daily/', request.url).href, 301);
     if (/^\/daily\/issue\/?$/.test(pathname)) return await approve(request, env);
+    if (/^\/daily\/note\/?$/.test(pathname)) return await decideNote(request, env, (title, main, status) => page(env, request, { title: `${title} | ${TITLE}`, description: '', path: '/daily/note/', main, hidden: true }, status));
     const what = pathname.match(/^\/daily\/(confirm|leave)\/?$/)?.[1];
     if (what) return await fromEmail(request, env, what);
     if (request.method !== 'GET' && request.method !== 'HEAD') return json(405, { error: 'method' });

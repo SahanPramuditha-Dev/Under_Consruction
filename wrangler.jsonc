@@ -6,10 +6,10 @@
   "compatibility_date": "2026-12-03",
   // Cloudflare needs this block before it will make a test link for a branch
   "previews": { "durable_objects": { "bindings": [{ "name": "PAPER", "class_name": "Paper" }] } },
-  // The Daily Sahan is kept in a small database of its own (worker/daily/paper.js). These two lines have to stay, also when an older version of the site goes back up: they hold the articles
+  // The Daily Sahan is kept in a small database of its own (worker/daily/paper.js). These two lines have to stay, also when an older version of the site goes back up: they hold the articles and the notes from the coffee shop
   "durable_objects": { "bindings": [{ "name": "PAPER", "class_name": "Paper" }] },
   "migrations": [{ "tag": "daily-1", "new_sqlite_classes": ["Paper"] }],
-  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/films/*", "/daily", "/daily/*"] },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/films/*", "/daily", "/daily/*", "/coffee-shop", "/coffee-shop/"] },
   // The paper looks at the news every morning at 7:07 in Sri Lanka (1:37 UTC): an issue on Sunday, on other days only if something can't wait
   "triggers": { "crons": ["37 1 * * *"] },
   // Leaves what was added in Cloudflare's dashboard alone. Without this, a deploy removes variables that are not listed here

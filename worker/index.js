@@ -1,6 +1,7 @@
-// The site is served from dist/. Only /api/, /daily/ and /films/ come here: /api/contact sends a letter from the letterbox on with Resend,
+// The site is served from dist/. Only /api/, /daily/, /films/ and the page of the coffee shop come here: /api/contact sends a letter from the letterbox on with Resend,
 // /api/films says what is in cinemas, and the city's own films are sent in parts.
 import { letterEmail } from './email.js';
+import { cafe, cafePage, morningNotes } from './cafe/index.js';
 import { daily, morning } from './daily/index.js';
 import { films } from './films.js';
 import { film } from './parts.js';
@@ -72,12 +73,15 @@ export async function contact(request, env, send = fetch) {
 }
 
 export default {
-  scheduled: (event, env) => morning(env, event.scheduledTime),
+  // One of the two failing doesn't keep the other from its work
+  scheduled: (event, env) => Promise.allSettled([morning(env, event.scheduledTime), morningNotes(env)]).then((done) => done.forEach((d) => d.reason && console.error('The morning has a problem.', d.reason?.stack ?? d.reason))),
   fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/contact') return contact(request, env);
     if (pathname === '/api/films' || pathname.startsWith('/api/films/')) return films(request, env, ctx);
     if (pathname === '/daily' || pathname.startsWith('/daily/') || pathname === '/api/daily' || pathname.startsWith('/api/daily/') || pathname.startsWith('/api/desk/')) return daily(request, env, ctx);
+    if (pathname === '/api/notes' || pathname.startsWith('/api/notes/')) return cafe(request, env);
+    if (pathname === '/coffee-shop' || pathname === '/coffee-shop/') return cafePage(request, env);
     if (pathname.startsWith('/films/')) return film(request, env);
     return env.ASSETS.fetch(request);
   },

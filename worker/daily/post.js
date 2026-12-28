@@ -7,24 +7,24 @@ const SANS = "'Libre Franklin', 'Franklin Gothic Medium', 'Segoe UI', Roboto, He
 const TEXT = "'Source Serif 4', Georgia, 'Times New Roman', serif";
 export const TITLE = 'The Daily Sahan';
 
-const button = (to, words) => `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="${INK}" style="background:${INK}"><a href="${safe(to)}" style="display:inline-block;padding:14px 26px;font-family:${SANS};font-size:16px;line-height:20px;font-weight:bold;color:#ffffff;text-decoration:none">${safe(words)}</a></td></tr></table>`;
+export const button = (to, words) => `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="${INK}" style="background:${INK}"><a href="${safe(to)}" style="display:inline-block;padding:14px 26px;font-family:${SANS};font-size:16px;line-height:20px;font-weight:bold;color:#ffffff;text-decoration:none">${safe(words)}</a></td></tr></table>`;
 
 /** The paper around the words. Mail apps know little about layout, so it is tables and inline styles. */
-const sheet = (title, start, body, foot) => `<!DOCTYPE html>
+export const sheet = (title, start, body, foot, name = TITLE) => `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><title>${safe(title)}</title></head>
 <body style="margin:0;padding:0;background:#d7dad5">
 <div style="display:none;max-height:0;overflow:hidden">${safe(start)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#d7dad5"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${NEWS}" style="max-width:600px;background:${NEWS}">
-<tr><td align="center" style="padding:24px 28px 14px;font-family:${TEXT};font-size:36px;line-height:42px;font-weight:bold;color:${INK}">${TITLE}</td></tr>
+<tr><td align="center" style="padding:24px 28px 14px;font-family:${TEXT};font-size:36px;line-height:42px;font-weight:bold;color:${INK}">${name}</td></tr>
 <tr><td style="padding:0 28px"><div style="border-top:3px solid ${INK};border-bottom:1px solid ${INK};height:2px;font-size:0;line-height:0">&nbsp;</div></td></tr>
 ${body}
 </table>
 <div style="max-width:560px;padding:16px 12px 0;font-family:${SANS};color:${SOFT};font-size:13px;line-height:20px">${foot}</div>
 </td></tr></table>
 </body></html>`;
-const row = (html, style = '') => `<tr><td style="padding:20px 28px 0;${style}">${html}</td></tr>`;
-const words = (text) => row(safe(text), `font-family:${TEXT};color:${INK};font-size:18px;line-height:28px`);
+export const row = (html, style = '') => `<tr><td style="padding:20px 28px 0;${style}">${html}</td></tr>`;
+export const words = (text) => row(safe(text), `font-family:${TEXT};color:${INK};font-size:18px;line-height:28px`);
 
 /** One new article, for one reader. */
 export function issueEmail(a, reader, site) {
