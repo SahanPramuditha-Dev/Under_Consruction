@@ -1,0 +1,20 @@
+/* The page where a customer writes a review */
+.review-paper { width: min(560px, 100%); margin: clamp(24px, 6vh, 72px) auto; padding: clamp(22px, 5vw, 40px); background: #fbf6ea; color: #2b2a26; color-scheme: light; }
+.review-paper :is(h1, p, legend, label) { color: inherit; }
+.review-paper h1 { font-size: clamp(1.75rem, 5vw, 2.375rem); line-height: 1.12; text-wrap: balance; }
+#review { display: grid; gap: 18px; }
+#review[hidden], #review-says:empty, #review-note:empty { display: none; }
+#review-says { font-size: 1.125rem; }
+#review > label { display: grid; gap: 6px; font-weight: 600; }
+#review :is(textarea, input:not([type='radio'])) { width: 100%; min-height: 48px; padding: 10px 12px; border: 1.5px solid #b5a98d; border-radius: 10px; background: #fff; color: #2b2a26; font: 500 1rem/1.45 var(--text, inherit); }
+.review-stars { margin: 0; padding: 0; border: 0; font-weight: 600; }
+.review-stars div { display: flex; }
+.review-stars label { position: relative; }
+.review-stars input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.review-stars span { display: block; padding: 2px 6px; color: #b3761a; font-size: 2.25rem; line-height: 1.2; }
+.review-stars label:has(:checked) ~ label span, .review-stars div:not(:has(:checked)) span { color: #d3c8b0; }
+.review-stars input:focus-visible + span { outline: 2px solid #1f4a3f; border-radius: 8px; }
+.review-small { color: #625c4e !important; font-size: 0.9375rem; }
+#review-note { color: #a3241c; }
+#review button { justify-self: start; min-height: 48px; padding: 10px 24px; border: 0; border-radius: 10px; background: #1f4a3f; color: #fffaf0; font: 600 1rem/1.2 var(--text, inherit); cursor: pointer; }
+#review button:hover { background: #2b6354; }

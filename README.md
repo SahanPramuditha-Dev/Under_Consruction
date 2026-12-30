@@ -1,3 +1,4 @@
 # sahanpramuditha.com, the city
 
-The finished pages of the site, in `site/`. They are made from the source with `npm run build`, so do not edit them here.
+- `source/` is the code. Start with [source/AGENTS.md](source/AGENTS.md).
+- `site/` has the finished pages, made from the source with `npm run release`, so do not edit them here.

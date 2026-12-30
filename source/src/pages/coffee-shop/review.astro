@@ -1,0 +1,27 @@
+---
+import '../../styles/review.css';
+import Page from '../../components/Page.astro';
+import { LONGEST } from '../../cafe';
+
+/** Where a customer writes a review. The link from Sahan opens it once; without one there is nothing to fill in. */
+---
+
+<Page title="Write a review | Sahan Pramuditha" description="For people Sahan built something for." path="/coffee-shop/review/" kind="review" hidden>
+  <div class="review-paper">
+    <p id="review-says" role="status">One moment.</p>
+    <form id="review" novalidate hidden>
+      <h1>How was it to work with me?</h1>
+      <p id="review-for"></p>
+      <fieldset class="review-stars"><legend>Your stars</legend>
+        <div>{[1, 2, 3, 4, 5].map((n) => <label><input type="radio" name="stars" value={n} aria-label={n === 1 ? '1 star' : `${n} stars`} /><span aria-hidden="true">★</span></label>)}</div>
+      </fieldset>
+      <label>A few honest sentences <textarea name="words" rows="6" maxlength={LONGEST.review}></textarea></label>
+      <label>Your name <input name="name" maxlength={LONGEST.name} autocomplete="name" /></label>
+      <label>Your business <input name="business" maxlength="60" autocomplete="organization" /></label>
+      <p class="review-small">I read it first. Then it hangs on the notice board in my city, with your name and your business. I can’t change your words.</p>
+      <p id="review-note" role="alert"></p>
+      <button type="submit" class="button button--gold">Send the review</button>
+    </form>
+  </div>
+  <script>import '../../city/cafe/review';</script>
+</Page>

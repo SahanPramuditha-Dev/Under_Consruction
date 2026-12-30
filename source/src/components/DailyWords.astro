@@ -1,0 +1,22 @@
+---
+/** What the newspaper office says beside the building. The top story is filled in by src/city/daily/visit.ts. */
+// The typefaces of the paper; the browser fetches them only once the front page is painted
+import { readFileSync } from 'node:fs';
+import '@fontsource-variable/libre-franklin/wght.css';
+import '@fontsource-variable/source-serif-4/opsz.css';
+import '@fontsource-variable/source-serif-4/opsz-italic.css';
+import '@fontsource/unifrakturcook/latin-700.css';
+const files = import.meta.glob<string>('../light/pictures/newspaper.webp', { eager: true, query: '?url', import: 'default' });
+// The preview of the city is one file, so the picture goes into it
+const office = __CITY_PREVIEW__ ? `data:image/webp;base64,${readFileSync('src/light/pictures/newspaper.webp').toString('base64')}` : Object.values(files)[0];
+const paper = __CITY_PREVIEW__ ? 'daily.html' : '/daily/';
+---
+
+<a class="top-story" id="top-story" href={paper} hidden></a>
+<p class="quick">
+  <a class="button button--gold" id="daily-read" href={paper} hidden>Read it</a>
+  <button class="button" type="button" id="daily-back" hidden>Put it back</button>
+  <a class="button button--gold" id="daily-all" href={paper}>Read the paper</a>
+  <button class="button only-3d" type="button" id="daily-print" data-office={office}>Print the front page</button>
+  <span class="daily-says" id="daily-says" role="status"></span>
+</p>

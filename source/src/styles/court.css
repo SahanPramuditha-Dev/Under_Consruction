@@ -1,0 +1,51 @@
+/* The game on the basketball court */
+.court { position: fixed; inset: 0; z-index: 2; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.no3d .court { display: none; }
+.js.on-court:not(.no3d) .panel :is(article, .panel-nav) { visibility: hidden; opacity: 0; animation: none; }
+.on-court :is(.clock, .hint) { display: none !important; }
+.on-court #things .tag { display: none; }
+.on-court .shade { background: linear-gradient(to bottom, rgb(12 14 18 / 0.62), transparent 190px); }
+.on-court .stage canvas { cursor: grab !important; }
+.on-court .stage canvas:active { cursor: grabbing !important; }
+.court button { pointer-events: auto; }
+
+.court-score { position: absolute; top: calc(var(--gap) + 52px); left: 50%; display: flex; gap: 22px; align-items: center; translate: -50%; }
+.court-score p { color: var(--ink); font: 500 1rem/1 var(--display); white-space: nowrap; text-shadow: 0 1px 8px rgb(12 14 18 / 0.7); }
+.court-score b { margin-right: 4px; font: 600 2.5rem/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.court-score ol { display: flex; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.court-score li { width: 17px; height: 17px; border: 2px solid #e58a50; border-radius: 50%; background: rgb(12 14 18 / 0.35); transition: background 0.3s, scale 0.3s; }
+.court-score li[data-two] { border-color: #f0c05f; margin-right: 9px; }
+.court-score li:last-child { margin-right: 0; }
+.court-score li span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.court-score .is-in { background: #e58a50; }
+.court-score .is-in[data-two] { background: #f0c05f; }
+.court-score .is-out { border-color: rgb(255 255 255 / 0.32); background: linear-gradient(45deg, transparent 43%, rgb(255 255 255 / 0.5) 43% 57%, transparent 57%), rgb(12 14 18 / 0.35); }
+.court-score .is-now { scale: 1.3; background: #fff4dc; }
+
+.court-says { position: absolute; inset: calc(var(--gap) + 122px) 0 auto; margin: 0 auto; width: max-content; max-width: 90vw; padding: 7px 18px; border-radius: 99px; background: rgb(16 19 22 / 0.8); color: var(--ink); font: 600 1.1875rem/1.3 var(--display); opacity: 0; }
+.court-says.is-good { background: #f0c05f; color: #1d1408; }
+.court-hint { position: absolute; inset: auto 0 38dvh; margin: 0 auto; width: max-content; max-width: 90vw; padding: 8px 18px; border-radius: 99px; background: rgb(16 19 22 / 0.82); color: var(--ink); font: 500 1rem/1.3 var(--text); }
+.court-leave { position: absolute; left: var(--gap); bottom: var(--gap); }
+/* For the keyboard: it only shows itself to someone who uses one */
+.court .court-hand { position: absolute; inset: auto 0 38dvh; margin: 0 auto; width: max-content; max-width: 90vw; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 10px; background: rgb(16 19 22 / 0.85); color: var(--ink); font: 500 1rem/1.2 var(--text); opacity: 0; pointer-events: none; }
+.court .court-hand:focus-visible { opacity: 1; }
+.court .court-hand:focus-visible + .court-hint { visibility: hidden; }
+
+.court-end { position: absolute; top: 50%; left: 50%; display: grid; gap: 8px; justify-items: center; width: min(430px, calc(100vw - 2 * var(--gap))); padding: 30px 28px 28px; border-radius: 18px; background: #7a2233; color: #fff3e0; text-align: center; translate: -50% -50%; pointer-events: auto; animation: rise 0.5s both; }
+.court-end h2 { font: 600 2.125rem/1.1 var(--display); letter-spacing: -0.025em; }
+.court-end p { color: #f6dcc8; }
+.court-end .court-result { color: #f5c668; font: 600 1.375rem/1.3 var(--display); }
+.court-end .court-do { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+.court-end .button:not(.button--gold) { border-color: rgb(255 243 224 / 0.45); background: transparent; color: #fff3e0; }
+.court-end .button:not(.button--gold):hover { background: rgb(255 243 224 / 0.14); }
+#court-best:empty { display: none; }
+.on-court:has(.court-end:not([hidden])) .court-leave { display: none; }
+
+@media (max-width: 760px) {
+  .court-score { flex-direction: column; gap: 10px; top: calc(var(--gap) + 58px); }
+  .court-says { top: calc(var(--gap) + 142px); }
+}
+@media (max-height: 520px) {
+  .court-score { flex-direction: row; top: 14px; }
+  .court-says { top: 66px; }
+}

@@ -1,0 +1,66 @@
+/* The pages for customers: /work-with-me/ and /services/. The form is paper, like the boarding pass and the letterbox. */
+dl, dd, ol, fieldset { margin: 0; padding: 0; }
+.opener h1 { max-width: 19ch; }
+.opener figure { margin-top: clamp(12px, 3vw, 28px); }
+.opener--service figure img { aspect-ratio: 16 / 9; object-fit: cover; object-position: top; }
+
+.offers { display: grid; gap: 44px 28px; margin: 0; padding: 0; list-style: none; }
+.offers li { position: relative; display: grid; gap: 14px; align-content: start; }
+.offers img, .opener--service figure img { border: 1px solid var(--line); }
+.offers img { aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
+.offers div { display: grid; gap: 6px; }
+.offers h3 { font-size: 1.375rem; }
+.offers li:first-child h3 { font-size: clamp(1.5rem, 3vw, 2rem); }
+.offers h3 a { color: var(--ink); text-decoration: none; }
+.offers h3 a::after { content: ''; position: absolute; inset: 0; }
+.offers li:hover h3 a { color: var(--gold); text-decoration: underline; text-underline-offset: 0.2em; }
+
+.steps { display: grid; gap: 26px 28px; padding-left: 1.3em; }
+.steps li::marker { color: var(--gold); font-weight: 600; }
+.steps h3 { margin-bottom: 6px; }
+
+.gets { border-top: 1px solid var(--line); }
+.gets div { display: grid; gap: 4px 28px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.gets dt { color: var(--ink); font-size: 1.1875rem; font-weight: 500; line-height: 1.35; }
+.gets dd { max-width: 62ch; }
+.asked { display: grid; gap: 28px; }
+.asked h3 { margin-bottom: 6px; }
+.asked p { max-width: 62ch; }
+
+
+.quote { --paper: #fbf6ea; --print: #1c2a30; --faded: #55606a; --teal: #0f5a63; gap: 0; overflow: hidden; border-radius: 18px; background: var(--paper); color: var(--print); scroll-margin-top: 20px; }
+.quote h2 { color: var(--print); font-weight: 600; }
+.quote-band { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding: 14px clamp(20px, 4vw, 34px); background: var(--teal); color: #e8c67f; }
+.quote-band b { color: #fffaf0; font-size: 1.25rem; font-weight: 600; }
+.quote form, .quote-sent { display: grid; gap: 22px 26px; padding: clamp(22px, 4vw, 34px) clamp(20px, 4vw, 34px) 26px; }
+.quote [hidden], .quote form[hidden] { display: none; }
+.quote fieldset { display: flex; flex-wrap: wrap; gap: 10px; border: 0; }
+.quote legend { padding: 0 0 8px; }
+.quote label:not(.pick) { display: grid; gap: 8px; align-content: start; }
+.quote :is(input:not([type='radio']), textarea) { width: 100%; min-height: 48px; padding: 11px 14px; border: 1px solid #a39c8a; border-radius: 10px; background: #fffdf7; color: var(--print); font: inherit; }
+.quote textarea { resize: vertical; }
+.quote [aria-invalid] { border-color: #a3241c; box-shadow: 0 0 0 1px #a3241c; }
+.quote small { color: var(--faded); font-size: 0.9375rem; line-height: 1.45; }
+.pick { position: relative; display: inline-flex; }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pick span { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1px solid #a39c8a; border-radius: 10px; }
+.pick input:checked + span { border-color: var(--teal); background: var(--teal); color: #fffaf0; }
+.pick input:focus-visible + span { outline: 2px solid var(--teal); outline-offset: 3px; }
+.quote :is(input, textarea, button, a):focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.quote .trap { position: absolute; left: -9999px; }
+.send { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.send button { min-height: 48px; padding: 10px 24px; border: 0; border-radius: 10px; background: var(--print); color: #fffaf0; font: inherit; font-weight: 600; cursor: pointer; }
+.send button:hover { background: var(--teal); }
+.send p { color: #a3241c; }
+.quote-else { padding: 16px clamp(20px, 4vw, 34px) 20px; border-top: 2px dashed #cdbf9f; color: var(--faded); }
+.quote-else a { color: var(--teal); }
+
+@media (min-width: 700px) {
+  .offers { grid-template-columns: 1fr 1fr; }
+  .offers li:first-child { grid-column: 1 / -1; grid-template-columns: 1.7fr 1fr; gap: 32px; align-items: center; }
+    .steps { grid-template-columns: 1fr 1fr; }
+  .gets div { grid-template-columns: 1fr 1.9fr; }
+  .quote form { grid-template-columns: 1fr 1fr; }
+  .quote :is(h2, fieldset, .wide) { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) { .top nav { gap: 18px; font-size: 1rem; } }

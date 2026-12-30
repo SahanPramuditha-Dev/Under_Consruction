@@ -1,0 +1,92 @@
+---
+import { EMAIL } from '../contact';
+import { SERVICES } from '../services';
+
+/** Asks for a quote. The letter goes the same way as one from the letterbox: see worker/index.js in the live repository. */
+interface Props { about?: string }
+const { about } = Astro.props;
+---
+
+<section class="quote" id="quote" aria-labelledby="quote-title">
+  <p class="quote-band"><b>Ask for a quote</b> <span>Free, and no strings attached</span></p>
+  <form id="quote-form" novalidate>
+    <h2 id="quote-title">What would you like me to build?</h2>
+    <fieldset>
+      <legend>I need</legend>
+      {[...SERVICES.map((s) => s.name), 'Something else'].map((name) => (
+        <label class="pick"><input type="radio" name="service" value={name} checked={name === (about ?? SERVICES[0]!.name)} /> <span>{name}</span></label>
+      ))}
+    </fieldset>
+    <label class="wide" for="quote-message">Tell me about it
+      <textarea id="quote-message" name="message" rows="5" maxlength="4500" aria-describedby="quote-help"></textarea>
+      <small id="quote-help">What your business does, what the site or system should do, and when you need it.</small>
+    </label>
+    <label for="quote-name">Your name <input id="quote-name" name="fullName" autocomplete="name" maxlength="100" /></label>
+    <label for="quote-email">Your email <input id="quote-email" name="email" type="email" autocomplete="email" maxlength="254" /></label>
+    <label class="trap" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label>
+    <div class="wide send">
+      <button type="submit" id="quote-send">Ask for a quote</button>
+      <p id="quote-note" role="status"></p>
+    </div>
+  </form>
+  <div class="quote-sent" id="quote-sent" tabindex="-1" hidden>
+    <h2>Your message is on its way</h2>
+    <p id="quote-thanks">Thank you. I’ll write back to the email you gave me.</p>
+  </div>
+  <p class="quote-else">Or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>. This is my own freelance work, separate from my job.</p>
+</section>
+
+<script>
+  import { EMAIL } from '../contact';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const form = $<HTMLFormElement>('quote-form');
+  const send = $<HTMLButtonElement>('quote-send');
+  const note = $('quote-note');
+
+  const say = (words: string, field?: string) => {
+    note.textContent = words;
+    form.querySelector('[aria-invalid]')?.removeAttribute('aria-invalid');
+    const line = field && form.querySelector<HTMLElement>(`[name="${field}"]`);
+    if (!line) return;
+    line.setAttribute('aria-invalid', 'true');
+    line.focus();
+  };
+  const failed = `Your message couldn’t be sent. Please email ${EMAIL} instead.`;
+
+  form.addEventListener('input', (e) => (e.target as HTMLElement).hasAttribute('aria-invalid') && say(''));
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (send.disabled) return;
+    const all = new FormData(form);
+    const get = (name: string) => String(all.get(name) ?? '').trim();
+    const words = get('message');
+    if (words.length < 10) return say('Please write a little more about what you need.', 'message');
+    if (get('fullName').length < 2) return say('Please add your name.', 'fullName');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(get('email'))) return say('Please check your email address, so I can write back.', 'email');
+    // The mail service knows this topic already. The service asked for is the first line of the letter
+    const letter = { fullName: get('fullName'), email: get('email'), category: 'A project', message: `Quote for: ${get('service')}\n\n${words}`, website: get('website') };
+    const done = () => {
+      form.reset();
+      form.hidden = true;
+      $('quote-sent').hidden = false;
+      $('quote-sent').focus();
+    };
+    if (__CITY_PREVIEW__) {
+      $('quote-thanks').textContent = 'This is only the preview, so nothing was sent.';
+      return done();
+    }
+    send.disabled = true;
+    send.textContent = 'Sending…';
+    say('');
+    try {
+      const answer = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(letter), signal: AbortSignal.timeout(15_000) });
+      const result = await answer.json().catch(() => null);
+      if (answer.ok && result?.accepted === true) done();
+      else say(answer.status === 429 ? 'That was a lot of messages at once. Please wait a minute and try again.' : answer.status === 400 ? 'Something looks wrong. Please check your name and email address.' : failed);
+    } catch {
+      say(failed);
+    }
+    send.disabled = false;
+    send.textContent = 'Ask for a quote';
+  });
+</script>

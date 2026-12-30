@@ -1,0 +1,38 @@
+---
+import Page from '../../components/Page.astro';
+import { MAIN, OTHERS } from '../../projects';
+import { linked, NAME, PERSON, SITE, trail } from '../../seo';
+
+const title = `Projects by ${NAME} | Apps, security, AI and 3D`;
+const description = 'Apps, security tools, AI and 3D projects by Sahan Pramuditha, a software engineering intern in Sri Lanka: E Store ERP, Oracle, CipherOne, SiteLens and more.';
+const facts = linked(
+  { '@type': 'CollectionPage', name: title, description, url: `${SITE}/projects/`, author: { '@id': PERSON['@id'] } },
+  PERSON,
+  trail([NAME, '/'], ['Projects', '/projects/']),
+);
+---
+
+<Page {title} {description} path="/projects/" {facts}>
+  <div class="opener">
+    <h1>Projects by Sahan Pramuditha</h1>
+    <p class="lead">I'm a software engineering intern and an ICT student in Sri Lanka. These are the things I build: a system for a phone shop, tools for security, an assistant for the desktop, and a naval battle on a 3D ocean.</p>
+  </div>
+  <section aria-labelledby="main-projects">
+    <h2 id="main-projects">Main projects</h2>
+    <ul class="projects">
+      {MAIN.map((p, i) => (
+        <li>
+          <img src={`/work/${p.id}-1.webp`} alt="" width="1440" height="900" loading={i < 2 ? 'eager' : 'lazy'} decoding="async" />
+          <h3><a href={`/projects/${p.id}/`}>{p.name}</a></h3>
+          <p>{p.short}.</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+  <section aria-labelledby="other-projects">
+    <h2 id="other-projects">More projects</h2>
+    <ul class="others">
+      {OTHERS.map((p) => <li><a href={p.links[0]!.href}>{p.name}</a>: {p.short.charAt(0).toLowerCase() + p.short.slice(1)}.</li>)}
+    </ul>
+  </section>
+</Page>

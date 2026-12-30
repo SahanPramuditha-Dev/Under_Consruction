@@ -1,0 +1,9 @@
+---
+import City from '../components/City.astro';
+import { getPlaces } from '../lib';
+
+export async function getStaticPaths() {
+  return (await getPlaces()).map((p) => ({ params: { place: p.id } }));
+}
+---
+<City active={Astro.params.place} />

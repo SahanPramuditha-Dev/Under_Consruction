@@ -1,0 +1,156 @@
+/* The coffee shop: a few quiet words at the window, and paper notes beside the board */
+.no3d .cafe-bar { display: none; }
+.js:not(.no3d) .cafe-plain { display: none; }
+.js.in-cafe:not(.no3d) .panel :is(article, .panel-nav) { visibility: hidden; opacity: 0; animation: none; }
+.in-cafe .hint { display: none !important; }
+.in-cafe #stage .shade { background: linear-gradient(to bottom, rgb(20 14 10 / 0.5), transparent 120px), linear-gradient(to top, rgb(20 14 10 / 0.86), rgb(20 14 10 / 0.5) 80px, transparent 200px); transition: opacity 1.6s; }
+
+.cafe-bar { position: fixed; left: var(--gap); right: var(--gap); bottom: var(--gap); z-index: 3; display: grid; gap: 8px; transition: opacity 0.6s; }
+.cafe-bar[hidden], .cafe-card[hidden] { display: none; }
+.cafe-bar p { margin: 0; }
+.cafe-bar .quick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 26px; }
+.cafe-says { color: #f3e9da; font-size: 1.125rem; line-height: 1.4; text-shadow: 0 1px 8px rgb(12 14 18 / 0.8); }
+.cafe-bar .button--gold { padding-inline: 22px; font-weight: 600; }
+.cafe-bar .button:not(.button--gold) {
+  min-height: 44px; padding-inline: 0; border: 0; border-radius: 4px; background: none; color: var(--ink);
+  text-decoration: underline 1px rgb(255 255 255 / 0.38); text-underline-offset: 6px; text-shadow: 0 1px 8px rgb(12 14 18 / 0.8);
+}
+.cafe-bar .button:not(.button--gold):hover { color: var(--gold); text-decoration-color: currentColor; }
+.entering .cafe-bar { opacity: 0; pointer-events: none; }
+
+/* Nobody touched anything for a while: only the window is left */
+.cafe-calm .cafe-bar, .cafe-calm header.top, .cafe-calm.in-cafe #stage .shade { opacity: 0; transition: opacity 2.4s; }
+.in-cafe header.top { transition: opacity 0.6s; }
+.cafe-calm, .cafe-calm #city { cursor: none !important; }
+
+.cafe-card {
+  --paper: #fbf6ea; --print: #2b2a26; --faded: #625c4e; --green: #1f4a3f;
+  position: fixed; right: calc(var(--gap) + 1vw); top: 50%; z-index: 4; display: flex; flex-direction: column; gap: 14px; width: min(410px, calc(100vw - 2 * var(--gap))); max-height: calc(100dvh - 120px); padding: 26px 26px 20px; translate: 0 -46%;
+  background: var(--paper); color: var(--print); color-scheme: light; box-shadow: 0 18px 50px rgb(20 10 2 / 0.45); overflow: auto; scrollbar-width: thin;
+}
+.cafe-card p { margin: 0; color: inherit; }
+.cafe-card h2 { font: 600 1.75rem/1.12 var(--display); letter-spacing: -0.02em; text-wrap: balance; }
+.cafe-card h2:focus-visible, .notes-list:focus-visible, .pin-done:focus-visible { outline: 0; }
+.cafe-card :focus-visible { outline-color: var(--green); }
+.cafe-card button { font: 600 1rem/1.2 var(--text); cursor: pointer; }
+.cafe-tabs { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0; border: 0; border-bottom: 1px solid #ddd3bd; }
+.cafe-tabs > button, .cafe-tabs label span { min-height: 42px; padding: 0; border: 0; border-bottom: 2.5px solid transparent; background: none; color: var(--faded); font: 500 1rem/1.2 var(--text); }
+.cafe-tabs > button[aria-pressed='true'], .cafe-tabs :checked + span { border-color: var(--green); color: var(--green); font-weight: 650; }
+.cafe-tabs label { position: relative; }
+.cafe-tabs label span { display: flex; align-items: center; }
+.cafe-tabs input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cafe-tabs input:focus-visible + span { outline: 2px solid var(--green); outline-offset: 2px; }
+.cafe-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.notes-list { display: grid; align-content: start; min-height: 80px; overflow: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+.note { display: grid; gap: 6px; padding: 14px 0; border-bottom: 1px solid #e6dcc6; }
+.note:first-child { padding-top: 0; }
+.note:last-child { border-bottom: 0; }
+.note p { line-height: 1.45; overflow-wrap: anywhere; }
+.note .note-by { color: var(--faded); font-size: 0.9375rem; }
+.note-by b { color: var(--print); font-weight: 600; }
+.note-answer { padding: 10px 12px; background: #e8efe6; }
+.note-answer b { color: var(--green); }
+.note .note-stars { color: #b3761a; font-size: 1.25rem; line-height: 1.2; letter-spacing: 2px; }
+.note-votes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--faded); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.note-mark { color: var(--green); font-weight: 650; }
+.note-votes button { min-height: 42px; margin-left: auto; padding: 4px 14px; border: 1.5px solid var(--green); border-radius: 10px; background: none; color: var(--green); font-size: 0.9375rem; }
+.note-votes button:hover { background: #e3ead8; }
+.note-votes button:disabled { border-color: transparent; color: var(--faded); cursor: default; background: none; }
+.note-empty { padding: 10px 0; color: var(--faded); }
+.poll { display: grid; gap: 8px; }
+.poll-asks { font: 600 1.25rem/1.25 var(--display); }
+.poll-choice { display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 46px; padding: 8px 14px; border: 1.5px solid #cfc4aa; border-radius: 10px; background: linear-gradient(#d3e2d3 0 0) 0 / var(--share) 100% no-repeat; color: var(--print); text-align: left; }
+.poll-choice:not(:disabled):hover, .poll-choice.is-mine { border-color: var(--green); }
+.poll-choice:disabled { cursor: default; }
+.poll-note { color: var(--faded); font-size: 0.9375rem; }
+
+.cafe-do { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; }
+.cafe-main { min-height: 46px; padding: 8px 22px; border: 0; border-radius: 10px; background: var(--green); color: #fffaf0; }
+.cafe-main:hover { background: #2b6354; }
+.cafe-main:disabled { opacity: 0.6; }
+.cafe-card .cafe-link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--faded); font-weight: 500; text-decoration: underline; text-underline-offset: 0.2em; }
+.cafe-card .cafe-link:hover { color: var(--print); }
+.cafe-small { color: var(--faded) !important; font-size: 0.9375rem; line-height: 1.4; }
+.cafe-small .cafe-link { min-height: 32px !important; font-size: inherit !important; }
+
+#pin-form { display: grid; gap: 14px; }
+#pin-form > label { display: grid; gap: 6px; font-weight: 600; }
+#pin-form > label > span { display: flex; justify-content: space-between; }
+#pin-form small { color: var(--faded); font-weight: 500; font-size: 0.875rem; }
+#pin-form :is(textarea, input:not([type='radio'])) { width: 100%; min-height: 46px; padding: 9px 12px; border: 1.5px solid #b5a98d; border-radius: 10px; background: #fff; color: var(--print); font: 500 1rem/1.4 var(--text); }
+#pin-form textarea { resize: vertical; }
+#pin-form [aria-invalid] { border-color: #a3241c; }
+#pin-form .trap { position: absolute; left: -9999px; }
+.cafe-card .pin-note { color: #a3241c; }
+.pin-note:empty { display: none; }
+.pin-done { display: grid; gap: 10px; }
+.pin-thanks { font: 600 1.375rem/1.2 var(--display); }
+
+/* Without the 3D city the notes are part of the page */
+.no3d .cafe-plain { display: grid; gap: 20px; }
+.no3d .cafe-card { position: static; translate: none; width: auto; max-width: 560px; max-height: none; box-shadow: none; }
+/* There the cards lie inside the panel, which makes its text pale */
+.no3d .cafe-card :is(p:not([class]), .note-answer, .poll-asks) { color: var(--print); }
+.no3d .cafe-card :is(.note-by, .note-votes, .note-empty, .poll-note) { color: var(--faded); }
+.no3d .cafe-card .note-stars { color: #b3761a; }
+.no3d .cafe-card .pin-note { color: #9a2f1f; }
+.cafe-plain :is(h3, h4) { margin: 14px 0 4px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.no3d) .cafe-card { animation: note-in 0.7s 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .cafe-bar { animation: note-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+}
+@keyframes note-in { from { opacity: 0; transform: translateY(14px); } }
+
+@media (max-width: 760px) {
+  .cafe-bar .quick { column-gap: 20px; }
+  .cafe-says { font-size: 1rem; }
+  .js:not(.no3d) .cafe-card { top: auto; right: 0; bottom: 0; left: 0; width: auto; max-height: 60dvh; padding: 18px var(--gap) 14px; gap: 10px; translate: none; }
+  .js:not(.no3d) #pin-card { max-height: 72dvh; }
+  .cafe-card h2 { font-size: 1.375rem; }
+  .cafe-tabs { gap: 0 16px; }
+  #pin-form { gap: 10px; }
+  #pin-form textarea { min-height: 84px; }
+}
+
+.menu-tell a { display: inline-block; padding: 10px 0; }
+
+/* On the way from one spot to another only the room is there */
+.cafe-bar { transition: opacity 0.6s, visibility 0.6s; }
+.walking .cafe-bar { opacity: 0; visibility: hidden; transition-duration: 0.25s; }
+.tag--cafe { transition: opacity 0.8s; }
+.cafe-calm .tag--cafe { opacity: 0 !important; transition-duration: 2.4s; }
+.drawing #city { cursor: crosshair !important; touch-action: none; }
+.cafe-bar a.button { display: inline-flex; align-items: center; text-decoration: none; }
+/* The records can be clicked in the room. These names are for the keyboard and for screen readers */
+.cafe-bar .cafe-names { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cafe-bar .cafe-names:focus-within { position: static; display: flex; flex-wrap: wrap; gap: 4px 20px; width: auto; height: auto; clip-path: none; overflow: visible; }
+
+/* The smart TV: its picture lies on the screen on the wall, and in a small window at the seat */
+.cafe-tv { position: fixed; z-index: 4; overflow: hidden; border-radius: 6px; background: #0c1015; color: #eef2f5; color-scheme: dark; }
+.cafe-tv[hidden], .cafe-tv > [hidden] { display: none; }
+.cafe-tv.is-small { right: var(--gap); top: 84px; width: 356px; height: 200px; box-shadow: 0 0 0 5px #0b0c0e, 0 16px 44px rgb(8 6 4 / 0.55); }
+.tv-screen { display: grid; grid-template-rows: auto auto 1fr auto; gap: 10px; height: 100%; padding: clamp(12px, 3%, 26px) clamp(12px, 3.4%, 32px) 10px; }
+.cafe-tv p { margin: 0; }
+#tv-form { display: flex; gap: 8px; }
+#tv-form input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 16px; border: 1.5px solid #3b4753; border-radius: 10px; background: #1a212a; color: inherit; font: 500 1rem/1.3 var(--text); }
+#tv-form button { min-height: 44px; padding: 8px 20px; border: 0; border-radius: 10px; background: #eef2f5; color: #10151b; font: 650 1rem/1.2 var(--text); cursor: pointer; }
+#tv-form button:hover { background: #fff; }
+.tv-says { color: #b9c4ce; font-size: 1rem; }
+.tv-songs { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-content: start; gap: 6px 18px; min-height: 0; margin: 0; padding: 0; overflow: auto; list-style: none; scrollbar-width: thin; overscroll-behavior: contain; }
+.tv-songs button { display: flex; gap: 12px; align-items: center; width: 100%; padding: 6px; border: 0; border-radius: 10px; background: none; color: inherit; font: 500 1rem/1.3 var(--text); text-align: left; cursor: pointer; }
+.tv-songs button:hover, .tv-songs button:focus-visible { background: #202a35; }
+.tv-picture { flex: none; width: 104px; aspect-ratio: 16 / 9; border-radius: 6px; background: linear-gradient(135deg, #2e4257, #7a5a4c); overflow: hidden; }
+.tv-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tv-songs b { display: -webkit-box; font-weight: 600; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.tv-songs small { color: #a7b3be; font-size: 0.875rem; }
+.tv-foot { color: #a7b3be; font-size: 0.875rem; }
+.tv-foot a { margin-left: 10px; color: inherit; }
+.tv-plays, .tv-plays iframe { width: 100%; height: 100%; border: 0; }
+.tv-plays p { display: grid; place-content: center; height: 100%; padding: 0 12%; text-align: center; text-wrap: balance; }
+@media (max-width: 760px) {
+  .cafe-tv.is-small { right: calc(50% - 178px); top: 72px; }
+  .tv-screen { gap: 6px; padding: 10px 12px 6px; }
+  .tv-foot, .tv-says { font-size: 0.8125rem; }
+}

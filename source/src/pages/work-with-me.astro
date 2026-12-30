@@ -1,0 +1,41 @@
+---
+import '../styles/services.css';
+import Page from '../components/Page.astro';
+import Quote from '../components/Quote.astro';
+import { linked, NAME, SITE, trail, WEBSITE } from '../seo';
+import { MAKER, serviceFacts, SERVICES, STEPS } from '../services';
+
+const title = `Freelance software engineer in Sri Lanka | ${NAME}`;
+const description = 'Need a website, a 3D site or a shop system? Sahan Pramuditha builds them for businesses in Sri Lanka. See real work and ask for a free quote.';
+const facts = linked({ '@type': 'WebPage', '@id': `${SITE}/work-with-me/`, name: title, url: `${SITE}/work-with-me/`, isPartOf: { '@id': WEBSITE['@id'] }, about: SERVICES.map((s) => ({ '@id': `${SITE}/services/${s.id}/#service` })) }, ...SERVICES.map(serviceFacts), MAKER, WEBSITE, trail([NAME, '/'], ['Work with me', '/work-with-me/']));
+---
+
+<Page {title} {description} path="/work-with-me/" {facts}>
+  <div class="opener">
+    <h1>I build websites and shop systems for businesses</h1>
+    <p class="lead">I’m Sahan, a software engineer in Sri Lanka who takes on freelance work. Tell me what your business needs, and I’ll tell you what I can build and what it costs.</p>
+    <p class="buttons"><a class="button button--gold" href="#quote">Ask for a quote</a></p>
+  </div>
+
+  <section aria-labelledby="services">
+    <h2 id="services">What I can build for you</h2>
+    <ul class="offers">
+      {SERVICES.map((s, i) => (
+        <li>
+          <img src={s.picture.src} alt="" width="1440" height="900" loading={i ? 'lazy' : 'eager'} decoding="async" />
+          <div>
+            <h3><a href={`/services/${s.id}/`}>{s.name}</a></h3>
+            <p>{s.short}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section aria-labelledby="steps">
+    <h2 id="steps">How it works</h2>
+    <ol class="steps">{STEPS.map((s) => <li><h3>{s.what}</h3><p>{s.how}</p></li>)}</ol>
+  </section>
+
+  <Quote />
+</Page>

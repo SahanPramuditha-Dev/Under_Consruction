@@ -1,0 +1,22 @@
+---
+import { dateOf, MOMENTS } from '../tower';
+
+/** The words beside the open clock of the clock tower. They come from src/tower.ts. */
+---
+
+<section class="years" id="years" aria-label="Moments from my life" hidden>
+  <div class="years-words" id="years-words" aria-live="polite">
+    <p class="years-date" id="years-date"></p>
+    <h2 id="years-title"></h2>
+    <p id="years-text"></p>
+  </div>
+  <p class="years-hint">Turn the red pointer once around the clock.</p>
+  <div class="years-steps" role="group" aria-label="All moments">
+    {MOMENTS.map((m) => <button type="button" data-moment={m.id} aria-label={`${m.title}, ${dateOf(m)}`} title={m.title}></button>)}
+  </div>
+  <div class="years-do">
+    <button class="button" type="button" id="years-close">Back to the square</button>
+    <button class="round" type="button" id="years-previous" aria-label="Previous moment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" /></svg></button>
+    <button class="round" type="button" id="years-next" aria-label="Next moment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5" /></svg></button>
+  </div>
+</section>

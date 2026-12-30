@@ -1,0 +1,35 @@
+---
+import { ROUNDS, RULES } from '../scam';
+
+/** A short test at the Signal tower. Nothing in it is a real link. */
+---
+
+<dialog class="wish scam" id="scam" aria-labelledby="scam-title">
+  <header>
+    <h2 id="scam-title" tabindex="-1">Would you click it?</h2>
+    <p id="scam-count"></p>
+    <button type="button" class="wish-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+  </header>
+  <div id="scam-round">
+    <div class="scam-message">
+      <p class="scam-from"><i id="scam-face" aria-hidden="true"></i><b id="scam-from"></b></p>
+      <p id="scam-says"></p>
+      <p class="scam-link" id="scam-link"></p>
+    </div>
+    <div class="scam-do" id="scam-ask">
+      <button class="button" type="button" data-safe="yes">It’s safe</button>
+      <button class="button" type="button" data-safe="no">It’s a scam</button>
+    </div>
+    <div class="scam-why" id="scam-why" tabindex="-1" hidden>
+      <p><b id="scam-right"></b> <span id="scam-reason"></span></p>
+      <button class="button button--gold" type="button" id="scam-next">Next one</button>
+    </div>
+  </div>
+  <div id="scam-end" hidden>
+    <p class="scam-score" id="scam-score" tabindex="-1"></p>
+    <ol>{RULES.map((r) => <li>{r}</li>)}</ol>
+    <p><button class="button button--gold" type="button" id="scam-again">Try again</button></p>
+  </div>
+  <p class="scam-note">These senders and links are made up.</p>
+</dialog>
+<script type="application/json" id="scam-data" set:html={JSON.stringify(ROUNDS).replace(/</g, '\\u003c')} />

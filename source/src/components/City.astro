@@ -1,0 +1,747 @@
+---
+import { render } from 'astro:content';
+import '@fontsource-variable/hanken-grotesk/wght.css';
+import '@fontsource/yellowtail/latin-400.css';
+import '../styles/city.css';
+import '../styles/satellite.css';
+import '../styles/blackbird.css';
+import '../styles/drone.css';
+import '../styles/nightjar.css';
+import '../styles/shop.css';
+import '../styles/cafe.css';
+import '../styles/court.css';
+import '../styles/museum.css';
+import '../styles/tower.css';
+import '../styles/corner.css';
+import { getPlaces, isOpen, modelFor } from '../lib';
+import { EMAIL, TOPICS } from '../contact';
+import { photoLinks } from '../photos';
+import { menuPicture } from '../menu';
+import { GOALS, TRIPS } from '../flights';
+import { HINTS } from '../lair';
+import { MISSION, STEPS } from '../mission';
+import Work from './Work.astro';
+import Computer from './Computer.astro';
+import Scam from './Scam.astro';
+import Cinema from './Cinema.astro';
+import Spy from './Spy.astro';
+import Blackbird from './Blackbird.astro';
+import Drone from './Drone.astro';
+import Nightjar from './Nightjar.astro';
+import Head from './Head.astro';
+import Light from './Light.astro';
+import { HOME_DESCRIPTION, HOME_TITLE, linked, NAME, PERSON, trail, WEBSITE } from '../seo';
+import CinemaWords from './CinemaWords.astro';
+import Museum from './Museum.astro';
+import Court from './Court.astro';
+import Shop from './Shop.astro';
+import ShopWords from './ShopWords.astro';
+import Cafe from './Cafe.astro';
+import CafeWords from './CafeWords.astro';
+import Years from './Years.astro';
+import { dateOf, MOMENTS } from '../tower';
+import DailyWords from './DailyWords.astro';
+import { FILMS } from '../cinema';
+import { MAIN } from '../projects';
+import { PROJECTS } from '../work';
+import { CAR } from '../car';
+
+interface Props {
+  /** The place this page is about. Leave out on the home page. */
+  active?: string;
+  /** A film at the cinema, for a page of its own. */
+  film?: string;
+}
+const { active, film } = Astro.props;
+const playing = FILMS.find((f) => f.id === film);
+/** A machine in the Lab says what its project does in one line, and leads to the project's page. */
+const about = <T extends { project?: string | undefined; text: string; links: { label: string; href: string }[] }>(t: T) => {
+  const p = PROJECTS.find((x) => x.id === t.project);
+  if (!p) return { ...t, pictures: [] as string[] };
+  const page = MAIN.some((x) => x.id === p.id);
+  // The preview is a single page, so there it leads to the live site
+  const links = page ? [{ label: 'Open project', href: `${__CITY_PREVIEW__ ? Astro.site!.origin : ''}/projects/${p.id}/` }] : p.links;
+  // A website is best seen by opening it
+  if (page && p.kind === 'websites') links.unshift(...p.links);
+  return { ...t, text: `${p.short}.`, links, pictures: p.pictures };
+};
+const places = await Promise.all((await getPlaces()).map(async (p) => ({ ...p, data: { ...p.data, things: p.data.things.map(about) }, Body: (await render(p)).Content, open: isOpen(p.id), photos: await photoLinks(p.data.pictures.map((x) => x.id)) })));
+const current = places.find((p) => p.id === active);
+const listed = places.filter((p) => !p.data.nightOnly);
+/** What the city can do, in the same menu as its places. The festive ones are there from 1 December to 6 January. */
+const actions = [
+  { id: 'replay', picture: 'do-opening', name: 'Watch the opening', text: 'From space down to the city' },
+  { id: 'again', picture: 'do-christmas', name: 'Christmas countdown', text: 'Ten seconds to midnight, then fireworks', festive: true },
+  { id: 'again-new-year', picture: 'do-new-year', name: 'New Year countdown', text: 'Fireworks, lanterns and the first sunrise', festive: true },
+  { picture: 'do-sky', name: 'Sky message', text: 'A plane writes your words in smoke', message: 'words' },
+  { picture: 'do-birthday', name: 'Birthday flight', text: 'A banner, balloons and your friend’s name', message: 'birthday' },
+  { picture: 'do-wish', name: 'Send a wish', text: 'Write a friend’s name in the sky', festive: true, wish: true },
+];
+/** The flight board: what Sahan is working towards, what is finished, and trips once there are some. */
+const tripPhotos = await photoLinks(TRIPS.flatMap((t) => (t.photo ? [t.photo] : [])));
+const goals = GOALS.map((g, i) => ({ ...g, code: `SP ${101 + i * 7}`, from: g.landed ? 'This one has landed' : `Status: ${g.says.toLowerCase()}`, photo: undefined, been: undefined }));
+const board = [
+  { name: 'Departures', flights: goals.filter((g) => !g.landed) },
+  { name: 'Arrivals', flights: goals.filter((g) => g.landed) },
+  { name: 'Postcards', flights: TRIPS.map((t) => ({ to: t.to, code: t.code, says: t.been ? 'Been there' : 'One day', landed: t.been, hiring: false, note: t.note, from: t.been ? 'From Sahan' : 'Still on my list', link: undefined, photo: t.photo && tripPhotos[t.photo] })) },
+].filter((part) => part.flights.length);
+const title = playing ? `${playing.title} · Sahan Pramuditha` : current ? `${current.data.name} · Sahan Pramuditha` : HOME_TITLE;
+const description = playing ? `${playing.line}. A short film in the cinema of my city.` : current ? (current.data.search ?? current.data.summary) : HOME_DESCRIPTION;
+const path = playing ? `/cinema/${playing.id}/` : active ? `/${active}/` : '/';
+const hidden = !!current && (!current.open || current.data.nightOnly);
+const facts = hidden ? undefined : current ? linked(trail([NAME, '/'], [current.data.name, `/${current.id}/`], ...(playing ? [[playing.title, path] as [string, string]] : []))) : linked(WEBSITE, PERSON);
+const data = places.map(({ id, data: d, photos, open }) => ({
+  id, name: d.name, open, scaffold: !open && d.status !== 'soon', position: d.position, turn: d.turn, order: d.order, tour: d.tour, nightOnly: d.nightOnly,
+  rooms: (open ? d.rooms : []).map(({ id, name }) => ({ id, name })),
+  boards: id === 'station' ? d.things.map(({ id, label }) => ({ id, label })) : [],
+  // The station has boards to click, and no room to open
+  things: (open && id !== 'station' ? d.things : []).map(({ id, label, form, room, view }) => ({ id, label, form, room, view })), model: open ? modelFor(id) : undefined, pictures: Object.fromEntries(d.pictures.filter((x) => photos[x.id]).map((x) => [x.id, { src: photos[x.id], focus: x.focus, thing: x.thing, alt: x.alt, caption: x.caption || d.things.find((t) => t.id === x.thing)!.text }])),
+}));
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head {title} {description} path={path} hidden={hidden} facts={facts} />
+    <script is:inline define:vars={{ front: !active }}>
+      const page = document.documentElement;
+      page.classList.add('js');
+      // Without a graphics card the processor would have to draw the 3D city, which freezes the page. Those browsers get a picture instead, and can still ask for the 3D.
+      page.dataset.graphics = (() => {
+        try {
+          if (sessionStorage.getItem('city-anyway') === 'yes') return 'good';
+        } catch {}
+        const open = (options) => document.createElement('canvas').getContext('webgl2', options);
+        const quick = open({ failIfMajorPerformanceCaveat: true });
+        const gl = quick ?? open();
+        if (!gl) return 'none';
+        const info = gl.getExtension('WEBGL_debug_renderer_info');
+        const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        return quick && !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name) ? 'good' : 'slow';
+      })();
+      const flat = page.dataset.graphics !== 'good';
+      if (flat) page.classList.add('no3d');
+      // Phones, and computers that can't draw the city, start at the light front page (Light.astro). A phone enters the city from there, and its address then says ?3d.
+      const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+      if (front && (flat || (phone && !/[?&](3d|again)\b/.test(location.search))) && /^#?(l-|$)/.test(location.hash)) page.dataset.light = phone ? 'phone' : 'pc';
+      // The city's front page opens with a flight from space, unless someone prefers less motion, is on their way to a building or has a friend's greeting in the link
+      if (front && !flat && !page.dataset.light && /^#?$/.test(location.hash) && !matchMedia('(prefers-reduced-motion: reduce)').matches) page.classList.add('opening');
+      if (front && !flat && /^#(wish|birthday|sky|dream|signal)=/.test(location.hash)) page.classList.add('greeted');
+    </script>
+  </head>
+  <body data-active={active ?? ''} data-site={Astro.site!.origin}>
+    {!active && <Light />}
+    <a class="skip" href="#places">Skip to the list of places</a>
+
+    <header class="top">
+      <a class="name" href="/" data-home>Sahan Pramuditha</a>
+      <div class="top-actions">
+        <a href="/about/">In a hurry?</a>
+        <button type="button" id="menu-open" aria-haspopup="dialog">Places</button>
+        <button type="button" id="sound" aria-pressed="false" aria-label="Sound" title="Turn sound on">
+          <span class="sound-ask" id="sound-ask" hidden>Tap anywhere for sound</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" class="cone" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" class="waves" /><path d="M16 9.5l5 5M21 9.5l-5 5" class="cross" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="stage" id="stage">
+      <canvas id="city" aria-hidden="true"></canvas>
+      <div class="shade"></div>
+      <div class="tags" id="tags" aria-hidden="true"></div>
+    </div>
+
+    <section class="opening-layer" id="opening" aria-label="Opening">
+      <p class="opening-name" data-part="name"><span>Sahan Pramuditha</span></p>
+      <div class="opening-spot" data-part="spot"><p>Sri Lanka <span data-part="time"></span></p></div>
+      <div class="opening-veil" data-part="veil"></div>
+      <div class="opening-clouds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="opening-wait" role="status">Nearly there. The city is still being built.</p>
+      <button class="button" type="button" id="skip">Skip</button>
+    </section>
+
+    <div class="soon" id="soon" hidden>
+      <span id="soon-text" role="timer"></span>
+      <button type="button" id="soon-watch" hidden></button>
+    </div>
+    <div class="midnight">
+      <p class="midnight-count" id="count" aria-live="assertive"></p>
+      <div class="midnight-greeting" id="greeting">
+        <p></p>
+        <div class="greeting-do">
+          <button type="button" class="button button--gold" id="greeting-wish" data-wish>Send a wish</button>
+          <button type="button" class="button" id="greeting-again">Watch it again</button>
+        </div>
+      </div>
+      <div class="midnight-greeting" id="sky-greeting">
+        <p></p>
+        <div class="greeting-do">
+          <button type="button" class="button button--gold" id="sky-write">Write your own</button>
+          <button type="button" class="button" id="sky-again">Watch it again</button>
+        </div>
+      </div>
+      {isOpen('secret-lair') && (
+        <>
+          <p class="mission-step" id="step"><b></b><span></span><small aria-hidden="true">{STEPS.map(() => <i />)}</small></p>
+          <div class="midnight-greeting mission-end" id="mission-end">
+            <p>{MISSION.line}</p>
+            <span class="mission-dream" id="mission-dream"></span>
+            <div class="greeting-do">
+              <a class="button button--gold" id="mission-join" href={`mailto:${EMAIL}`} data-letter="home">Join the mission</a>
+              <button type="button" class="button" id="mission-copy" hidden>Copy the link to your star</button>
+            </div>
+          </div>
+        </>
+      )}
+      <p class="delivery-step" id="delivery-step"></p>
+      <div class="midnight-greeting" id="delivery-end"><p>Delivered to Sahan</p><span></span></div>
+      <button class="button" type="button" id="show-stop">Skip</button>
+    </div>
+    {isOpen('secret-lair') && (
+      <section class="opening-layer orbit-layer" id="orbit" aria-label="In space">
+        <p class="opening-name" data-part="name"></p>
+        <div class="opening-spot" data-part="spot"><p>Sri Lanka <span data-part="time"></span></p></div>
+        <div class="orbit-words" data-part="words">
+          <p>{MISSION.dream && <><small>{MISSION.name}</small>{MISSION.dream}</>}<em id="orbit-dream"></em></p>
+          <p>{MISSION.line}</p>
+        </div>
+        <div class="opening-veil" data-part="veil"></div>
+        <button class="button" type="button" id="orbit-skip">Skip</button>
+      </section>
+    )}
+    <div class="post" id="post" hidden>
+      <button type="button" class="envelope" id="envelope">
+        <span class="envelope-back"></span>
+        <span class="paper" id="paper"><span id="paper-dear"></span><span id="paper-line"></span><span id="paper-from"></span></span>
+        <span class="envelope-front"></span>
+        <span class="envelope-flap"></span>
+        <span class="envelope-seal"></span>
+        <span class="envelope-to"><span>For</span> <b id="envelope-to"></b><span id="envelope-from"></span></span>
+      </button>
+      <p class="post-hint" id="post-hint">Open your letter</p>
+    </div>
+    <p class="ho" id="ho" aria-hidden="true">Ho ho ho!</p>
+    <p class="ho ho--tower" id="tower-says" role="status"></p>
+
+    <main>
+      <section class="intro" id="intro" hidden={!!current}>
+        {!current && <img class="still" src="/still/city-1600.webp" srcset="/still/city-800.webp 800w, /still/city-1600.webp 1600w" sizes="100vw" alt="" width="1600" height="1000" loading="lazy" />}
+        {!current && <h1>A small city, made of the places in my life.</h1>}
+        <p class="intro-who"><span class="christmas">Merry Christmas! </span>I'm Sahan, an ICT student and software engineering intern in Sri Lanka.</p>
+        <p class="intro-links quick">
+          <a class="button button--gold" href="/home/" data-place="home">Explore the city</a>
+          {!current && <button class="button only-3d" type="button" id="bus-in">Take the bus</button>}
+          {!current && <button class="button only-3d" type="button" id="car-see">See my dream car</button>}
+          <a class="button" href="/about/">About me</a>
+        </p>
+        {!current && <p class="anyway" data-anyway hidden>This device draws without a graphics card, so you see a picture of the city. <button type="button">Open the 3D city anyway</button></p>}
+      </section>
+
+      {!current && <button class="button whole-city" type="button" id="whole-city">See the whole city</button>}
+
+      <section class="ride" id="ride" aria-label="On the bus" hidden>
+        <div class="ride-words" aria-live="polite">
+          <p class="meta" id="ride-when"></p>
+          <h2 id="ride-place" tabindex="-1"></h2>
+          <p id="ride-text"></p>
+        </div>
+        <ol class="ride-line" id="ride-line" aria-hidden="true"></ol>
+        <p class="quick">
+          <a class="button button--gold" id="ride-visit" href="/">Get off here</a>
+          <button class="button" type="button" id="ride-seat" aria-pressed="false">Front seat</button>
+          <button class="button" type="button" id="ride-out">Leave the bus</button>
+        </p>
+      </section>
+
+      <section class="ride" id="car" aria-label="My dream car" hidden>
+        <p class="meta">My dream car</p>
+        <h2 id="car-name" tabindex="-1">Ford Mustang Shelby GT500</h2>
+        <p class="car-now"><b id="car-speed">0</b> km/h <span>right now</span></p>
+        <div class="car-bar" aria-hidden="true"><i id="car-bar" data-top={CAR.top}></i></div>
+        <dl class="car-facts">
+          {CAR.facts.map(([name, value, unit]) => <div><dt>{name}</dt><dd>{value} <small>{unit}</small></dd></div>)}
+        </dl>
+        <p class="quick">
+          <button class="button" type="button" id="car-out">Back to the city</button>
+        </p>
+      </section>
+
+      <div class="panel" id="panel" hidden={!current}>
+        <p class="hint" id="hint" aria-hidden="true">Drag to look around</p>
+        {places.map(({ id, data: d, Body, photos, open }) => {
+          const Heading = id === active ? 'h1' : 'h2';
+          if (id === 'clock-tower') return (
+            <article id={`place-${id}`} data-article={id} hidden={id !== active}>
+              {open && <img class="place-still" src={menuPicture(id, true)} alt="" width="640" height="400" loading="lazy" decoding="async" />}
+              <p class="meta">{d.area}{!open && <span class="status not-christmas">Under construction</span>}</p>
+              <Heading tabindex="-1"><span class="not-christmas">{d.name}</span><span class="christmas">Merry Christmas</span></Heading>
+              <p class="summary not-christmas">{open ? d.summary : 'I\'m still building this one. Come back soon.'}</p>
+              <p class="summary christmas">The tree is up and the crib is ready. For once, it's snowing in Sri Lanka. Click the tree and it changes its lights.</p>
+              <p class="present christmas" id="present" aria-live="polite" hidden><b id="present-day"></b> <span id="present-text"></span></p>
+              {open && <p class="quick only-3d"><button class="button button--gold" type="button" id="years-open">Turn back the clock</button></p>}
+              {open && <ul class="years-list">{MOMENTS.map((m) => <li><b>{dateOf(m)}: {m.title}.</b> {m.text}</li>)}</ul>}
+              <p class="quick christmas">
+                <button class:list={['button', { 'button--gold': !open }]} type="button" id="present-open">Open today’s present</button>
+                <button class="button" type="button" data-wish>Send a wish</button>
+                <button class="button" type="button" id="carol">Play “Silent Night”</button>
+              </p>
+            </article>
+          );
+          if (!open) return (
+            <article id={`place-${id}`} data-article={id} hidden={id !== active}>
+              <p class="meta">{d.area}<span class="status">Under construction</span></p>
+              <Heading tabindex="-1">{d.name}</Heading>
+              <p class="summary">I'm still building this one. Come back soon.</p>
+            </article>
+          );
+          return (
+            <article id={`place-${id}`} data-article={id} hidden={id !== active}>
+              {id !== 'secret-lair' && <img class="place-still" src={menuPicture(id, true)} alt="" width="640" height="400" loading="lazy" decoding="async" />}
+              <p class="meta">{d.area}{d.rooms.length > 0 && <span class="here-now" hidden></span>}</p>
+              <Heading tabindex="-1">{d.name}</Heading>
+              <p class="summary">{d.summary}</p>
+              <Body />
+              {d.rooms.length > 0 && <p class="quick only-3d"><button class="button button--gold" type="button" data-go-in>{id === 'home' ? 'Come in' : 'Go inside'}</button></p>}
+              {id === 'airport' && (
+                <Fragment>
+                  <p>Each flight on the board is a goal of mine. Click a plane to go with it.</p>
+                  <p class="quick"><button class="button button--gold" type="button" id="board-open">See the flight board</button> <button class="button" type="button" data-message="words">Send a sky message</button></p>
+                </Fragment>
+              )}
+              {id === 'secret-lair' && (
+                <div class="only-3d">
+                  <p id="lock-hint">The hatch is locked. It wants four numbers, and you can find them in the city. Each riddle on the lock leads to two of them.</p>
+                  <p class="quick"><button class="button button--gold" type="button" id="climb-down" hidden>Climb down</button> <button class="button" type="button" id="nightjar-in" hidden>See the Nightjar</button></p>
+                </div>
+              )}
+              {id === 'cinema' && <CinemaWords />}
+              {id === 'shop' && <ShopWords />}
+              {id === 'coffee-shop' && <CafeWords />}
+              {id === 'newspaper' && <DailyWords />}
+              {id === 'signal-tower' && (
+                <div class="only-3d">
+                  <p id="signal-hint">The dish has picked up something it can't explain.</p>
+                  <p class="quick"><button class="button button--gold" type="button" id="spy-start">Answer the call</button> <button class="button" type="button" id="spy-free" hidden>Use the satellite</button> <button class="button" type="button" id="scam-open">Spot the scam link</button></p>
+                </div>
+              )}
+              {id === 'station' && (
+                <p class="quick only-3d">
+                  {[...d.things].sort((a, b) => Number(b.id === 'cv') - Number(a.id === 'cv')).map((t) => t.id === 'contact'
+                    ? <a class="button" href={t.href} data-board={t.id} data-letter="home">Contact</a>
+                    : <a class:list={['button', { 'button--gold': t.id === 'cv' }]} href={`${__CITY_PREVIEW__ && t.href!.startsWith('/') ? Astro.site!.origin : ''}${t.href}`} target="_blank" rel="noopener" data-board={t.id}>{t.id === 'cv' ? 'Read my CV' : t.label.replace(/^.*: /, '')}</a>)}
+                </p>
+              )}
+              {id === 'offices' && <p class="quick only-3d"><button class="button button--gold" type="button" id="offices-boards">See the three floors</button></p>}
+              {id === 'basketball-court' && <p class="quick only-3d"><button class="button button--gold" type="button" id="court-play">Take ten shots</button></p>}
+              {id === 'museum' && <p class="quick only-3d"><button class="button button--gold" type="button" id="museum-in">Go inside</button></p>}
+              {id === 'harbour' && <p class="quick only-3d"><button class="button button--gold" type="button" id="board-submarine">Board the submarine</button> <button class="button" type="button" id="ship-out">Send the ship on patrol</button></p>}
+              {id === 'harbour' && <p class="only-3d" id="ship-news" role="status"></p>}
+              {d.rooms.map((r) => (
+                <section class="in-room" data-in-room={r.id}>
+                  <h3 tabindex="-1">{r.name}</h3>
+                  <p>{r.text}</p>
+                </section>
+              ))}
+              {d.things.map((t) => (
+                <details name={`things-${id}`} data-thing={t.id}>
+                  <summary>{t.label}</summary>
+                  {d.pictures.filter((x) => x.thing === t.id && photos[x.id]).map((x) => (
+                    <figure><img src={photos[x.id]} alt={x.alt} loading="lazy" />{x.caption && <figcaption>{x.caption}</figcaption>}</figure>
+                  ))}
+                  {t.pictures.length > 0 && (
+                    <div class="shots" data-shots={t.project}>
+                      <div class="shots-strip" tabindex="0" role="group" aria-label={`Pictures of ${t.label}`}>
+                        {t.pictures.map((words, i) => <img src={__CITY_PREVIEW__ ? undefined : `/work/${t.project}-${i + 1}.webp`} alt={words} width="1440" height="900" loading="lazy" decoding="async" />)}
+                      </div>
+                    </div>
+                  )}
+                  <p>{t.text}</p>
+                  {t.list.length > 0 && <ol>{t.list.map((line) => <li>{line}</li>)}</ol>}
+                  {t.href && <p><a href={t.href}>{t.href.startsWith('mailto:') ? 'Send an email' : 'Open it'}</a></p>}
+                  {t.links.length > 0 && <p class="links">{t.links.map((l, i) => <a class:list={{ button: t.project && !i }} href={l.href} data-letter={t.project || !l.href.startsWith('mailto:') ? undefined : 'home'}>{l.label}</a>)}{t.at && <a href={`/${t.at}/`} data-place={t.at}>{`See it in the ${places.find((x) => x.id === t.at)!.data.name.toLowerCase()}`}</a>}</p>}
+                </details>
+              ))}
+            </article>
+          );
+        })}
+        <nav class="panel-nav" aria-label="Between places">
+          <a class="button" href="/" data-home id="leave">Back to the city</a>
+          <a class="step" href="/home/" id="previous"><span>Previous</span> <b>Home</b></a>
+          <a class="step" href="/school/" id="next"><span>Next</span> <b>School</b></a>
+        </nav>
+        <p class="anyway" data-anyway hidden>This device draws without a graphics card, so this is the plain page. <button type="button">Open the 3D city anyway</button></p>
+        <div class="tags" id="things" role="group" aria-label="Things in this room"></div>
+        <div class="card" id="card" role="group" aria-labelledby="card-title" tabindex="-1" hidden>
+          <div class="card-head">
+            <h3 id="card-title"></h3>
+            <span class="stamp" aria-hidden="true"><svg viewBox="0 0 48 58"><rect width="48" height="58" fill="#14304f" /><path d="M24 7l2.6 6.3 6.8.5-5.2 4.4 1.7 6.600L24 21.200l-5.9 3.6 1.7-6.6-5.2-4.4 6.8-.5z" fill="#e8c67f" /><path d="M0 58V44h7v-6h7v9h5V34l5-5 5 5v11h5v-7h8v9h6v11z" fill="#2f5a86" /><path d="M9 42h2v3H9zM23 38h2v3h-2zM23 45h2v3h-2zM37 42h2v3h-2zM16 51h2v3h-2zM43 51h2v3h-2z" fill="#ffd98a" /></svg></span>
+            <button type="button" id="card-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+          </div>
+          <div id="card-body"></div>
+          <button type="button" id="card-do" hidden></button>
+          <div id="letter-box" hidden>
+            <form id="letter" novalidate>
+              <label class="letter-about"><span>It's about</span> <select name="category">{TOPICS.map((t) => <option>{t}</option>)}</select></label>
+              <label class="letter-words"><span>Your letter</span> <textarea name="message" rows="4" maxlength="5000"></textarea></label>
+              <div class="letter-two">
+                <label><span>Your name</span> <input name="fullName" autocomplete="name" maxlength="100" /></label>
+                <label><span>Your email</span> <input name="email" type="email" autocomplete="email" maxlength="254" /></label>
+              </div>
+              <label class="trap" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label>
+              <p id="letter-note" role="status"></p>
+              <button type="submit" id="letter-send">Post the letter</button>
+            </form>
+            <div id="letter-sent" tabindex="-1" hidden>
+              <p class="letter-done">It's in the box.</p>
+              <p id="letter-thanks">Thank you. I'll write back to the email you gave me.</p>
+              <button type="button" id="letter-again">Write another</button>
+            </div>
+            <p class="letter-else">Or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
+          </div>
+        </div>
+        <div class="photo-bar" id="photo" role="group" aria-label="Photo" hidden>
+          <button class="button" type="button" id="photo-close">Step back</button>
+          <button class="round" type="button" id="photo-previous" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" /></svg></button>
+          <div class="photo-words" id="photo-words" tabindex="-1" aria-live="polite">
+            <p id="photo-caption"></p>
+            <p class="photo-count" id="photo-count"></p>
+          </div>
+          <button class="round" type="button" id="photo-next" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5" /></svg></button>
+        </div>
+      </div>
+    </main>
+
+    <div class="clock" role="group" aria-label="Time of day in the city">
+      <button type="button" data-time="evening" aria-pressed="false">Evening</button>
+      <button type="button" data-time="day" aria-pressed="false">Day</button>
+      <button type="button" data-time="night" aria-pressed="false">Night</button>
+      <button type="button" data-time="live" aria-pressed="true">Sri Lanka now <span id="now"></span></button>
+    </div>
+
+    <section class="sky" id="sky" aria-labelledby="sky-title" hidden>
+      <canvas id="sky-view" aria-hidden="true"></canvas>
+      <div class="sky-shade"></div>
+      <div class="tags" id="sky-names" role="group" aria-label="In the sky now"></div>
+      <div class="sky-words">
+        <p class="meta" id="sky-when"></p>
+        <h2 id="sky-title" tabindex="-1"></h2>
+        <p id="sky-text" aria-live="polite"></p>
+      </div>
+      <div class="sky-tools">
+        <div class="sky-time" role="group" aria-label="Time of day">
+          <div class="sky-clock">
+            <output id="sky-clock"></output>
+            <button type="button" id="sky-now" aria-pressed="true">Now</button>
+            <button type="button" id="sky-play"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="play" d="M2.5 1v10l8-5z" /><path class="pause" d="M2 1h3v10H2zM7 1h3v10H7z" /></svg><span>Play the day</span></button>
+          </div>
+          <div class="sky-strip" id="sky-strip">
+            <svg viewBox="0 0 1440 100" preserveAspectRatio="none" aria-hidden="true"><path id="sky-path" /></svg>
+            <div id="sky-ticks" aria-hidden="true"></div>
+            <div class="sky-handle" id="sky-handle" aria-hidden="true"><canvas id="sky-moon" width="56" height="56"></canvas></div>
+            <input type="range" id="sky-time" min="0" max="1439" step="1" aria-label="Time of day" />
+          </div>
+          <div class="sky-moments" id="sky-moments"></div>
+        </div>
+        <div class="panel-nav">
+          <button class="button" type="button" id="sky-leave">Back <span>to the terrace</span></button>
+          <button class="step" type="button" id="sky-previous"><span>Previous</span> <b></b></button>
+          <button class="step" type="button" id="sky-next"><span>Next</span> <b></b></button>
+        </div>
+      </div>
+      <p class="sky-credit" id="sky-credit" hidden>Moon map by <a href="https://www.solarsystemscope.com/textures/" rel="noopener" target="_blank">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener" target="_blank">CC BY 4.0</a></p>
+    </section>
+
+    <section class="sky deep" id="deep" aria-labelledby="deep-title" hidden>
+      <canvas id="deep-view" aria-hidden="true"></canvas>
+      <div class="sky-shade"></div>
+      <div class="tags" id="deep-names" aria-live="polite"></div>
+      <div class="sky-words" id="deep-words">
+        <p class="meta" id="deep-where"></p>
+        <h2 id="deep-title" tabindex="-1"></h2>
+        <p id="deep-text" aria-live="polite"></p>
+      </div>
+      <div class="sky-tools">
+        <div class="deep-stops" id="deep-stops" role="group" aria-label="Parts of the tour"></div>
+        <div class="panel-nav">
+          <button class="button" type="button" id="deep-leave">Surface</button>
+          <button class="button" type="button" id="deep-sonar">Sonar</button>
+          <button class="round" type="button" data-sound aria-pressed="false" aria-label="Sound" title="Turn sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" class="cone" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" class="waves" /><path d="M16 9.5l5 5M21 9.5l-5 5" class="cross" /></svg></button>
+          <button class="step" type="button" id="deep-next"><span>Next</span> <b></b></button>
+        </div>
+      </div>
+    </section>
+    <div class="deep-veil" id="deep-veil" aria-hidden="true" hidden><i><canvas id="deep-foam"></canvas></i></div>
+
+    {isOpen('secret-lair') && (
+      <Fragment>
+        <div class="lock" id="lock" role="group" aria-label="Lock of the hatch" data-state="wait" hidden>
+          <i></i><i></i><i></i><i></i>
+          <div class="lock-hints">
+            {HINTS.map((h, i) => (
+              <button type="button" data-hint={i} aria-expanded="false">
+                <span data-riddle><i>{h.riddle}</i><small>Hint</small></span>
+                <span data-more hidden>{h.hint}</span>
+              </button>
+            ))}
+          </div>
+          <div class="lock-lamps" id="lock-lamps" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
+          <div class="lock-keys">
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((n) => <button type="button" data-key={n}>{n}</button>)}
+            <button type="button" data-key="back" class="lock-back" aria-label="Delete the last number"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11v12H9l-6-6zM12 9.500l5 5M17 9.500l-5 5" /></svg></button>
+            <button type="button" data-key="0">0</button>
+          </div>
+          <p class="lock-says" id="lock-says" role="status"></p>
+        </div>
+        <section class="sky lair" id="lair" aria-labelledby="lair-title" hidden>
+          <canvas id="lair-view" tabindex="-1" aria-hidden="true"></canvas>
+          <div class="sky-shade"></div>
+          <div class="tags" id="lair-names" role="group" aria-label="Things in the lair"></div>
+          <div class="lair-screen" id="lair-screen" hidden>
+            <div id="lair-log" role="log"></div>
+            <form id="lair-form"><label for="lair-line">&gt;</label><input id="lair-line" aria-label="Type a command" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" /></form>
+          </div>
+          <div class="sky-words" id="lair-words">
+            <p class="meta" id="lair-where"></p>
+            <h2 id="lair-title" tabindex="-1"></h2>
+            <p id="lair-text" aria-live="polite"></p>
+            <p><button class="button button--gold" type="button" id="lair-act" hidden></button></p>
+          </div>
+          <div class="sky-tools">
+            <div class="panel-nav">
+              <button class="button" type="button" id="lair-leave">Climb out</button>
+              <button class="button" type="button" id="lair-back" hidden>Step back</button>
+              <button class="round" type="button" data-sound aria-pressed="false" aria-label="Sound" title="Turn sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" class="cone" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" class="waves" /><path d="M16 9.5l5 5M21 9.5l-5 5" class="cross" /></svg></button>
+              <button class="round" type="button" id="lair-previous" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" /></svg></button>
+              <button class="round" type="button" id="lair-next" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5" /></svg></button>
+            </div>
+          </div>
+        </section>
+        <div class="lair-veil" id="lair-veil" aria-hidden="true" hidden></div>
+      </Fragment>
+    )}
+
+    {isOpen('secret-lair') && <Blackbird />}
+    {isOpen('secret-lair') && <Drone />}
+    {isOpen('secret-lair') && <Nightjar />}
+    {isOpen('museum') && <Museum />}
+    {isOpen('clock-tower') && <Years />}
+    {isOpen('cinema') && <Cinema />}
+    {isOpen('basketball-court') && <Court />}
+    {isOpen('coffee-shop') && <Cafe />}
+    {isOpen('shop') && <Shop name={places.find((p) => p.id === 'shop')!.data.name} />}
+    {isOpen('signal-tower') && <Spy />}
+
+    <dialog class="desk" id="desk" aria-labelledby="desk-title">
+      <div class="desk-screen">
+        <div class="desk-head">
+          <h2 id="desk-title" tabindex="-1">On the bench now</h2>
+          <button class="button" type="button" id="desk-close">Back to the Lab</button>
+        </div>
+        <p class="desk-now">{places.flatMap((p) => p.data.things).find((t) => t.view === 'screen')?.text}</p>
+        <Work />
+      </div>
+    </dialog>
+    <Computer />
+    {isOpen('signal-tower') && <Scam />}
+
+    <dialog class="wish" id="wish" aria-labelledby="wish-title">
+      <form id="wish-form" method="dialog" novalidate>
+        <header>
+          <h2 id="wish-title">Send a wish</h2>
+          <p>Your friend’s name, written in the sky over the city.</p>
+          <button type="button" class="wish-close" id="wish-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        </header>
+        <div class="letter" id="wish-letter">
+          <div class="letter-back" aria-hidden="true"></div>
+          <div class="letter-sheet">
+            <span class="stamp" aria-hidden="true"><svg viewBox="0 0 48 58"><rect width="48" height="58" fill="#14304f" /><path d="M24 7l2.6 6.3 6.8.5-5.2 4.4 1.7 6.600L24 21.200l-5.9 3.6 1.7-6.6-5.2-4.4 6.8-.5z" fill="#e8c67f" /><path d="M0 58V44h7v-6h7v9h5V34l5-5 5 5v11h5v-7h8v9h6v11z" fill="#2f5a86" /><path d="M9 42h2v3H9zM23 38h2v3h-2zM23 45h2v3h-2zM37 42h2v3h-2zM16 51h2v3h-2zM43 51h2v3h-2z" fill="#ffd98a" /></svg></span>
+            <p class="letter-dear"><label for="wish-to">Dear</label> <input id="wish-to" maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="their name" aria-label="Their name" aria-describedby="wish-note" /></p>
+            <textarea id="wish-line" maxlength="70" rows="2" autocomplete="off" aria-label="A line of your own, if you like"></textarea>
+            <p class="letter-from"><label for="wish-from">From</label> <input id="wish-from" maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="your name" aria-label="Your name" /></p>
+          </div>
+          <div class="letter-pocket" aria-hidden="true"></div>
+          <span class="envelope-seal" aria-hidden="true"></span>
+        </div>
+        <p class="wish-note" id="wish-note" role="status"></p>
+        <div class="wish-do">
+          <button class="button button--gold" type="submit" id="wish-copy">Copy the link</button>
+          <a class="button" id="wish-whatsapp" href="https://wa.me/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.700a8.5 8.5 0 0 1-12.6 7.400L3.5 20.500l1.4-4.300A8.5 8.5 0 1 1 20.5 11.700z" /><path d="M9 8.300c-.6 3.2 3 6.9 6.3 6.400l.5-1.8-2.1-1-1 .9c-.9-.4-1.7-1.2-2.1-2.100l.9-1-1-2z" /></svg>WhatsApp</a>
+          <button type="button" class="wish-see" id="wish-see">See it first</button>
+        </div>
+      </form>
+    </dialog>
+
+    {isOpen('secret-lair') && (
+      <dialog class="wish mail dream" id="dream" aria-labelledby="dream-title">
+        <form id="dream-form" method="dialog" novalidate>
+          <header>
+            <h2 id="dream-title">There is room for one more dream.</h2>
+            <p>Write yours, and it flies along.</p>
+          </header>
+          <div class="mail-sheet">
+            <label for="dream-words">One day I want to</label>
+            <input id="dream-words" maxlength="60" autocomplete="off" aria-describedby="dream-note" placeholder="Up to 60 letters" />
+            <label for="dream-from">From</label>
+            <input id="dream-from" maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Your name" />
+          </div>
+          <p class="wish-note" id="dream-note" role="status"></p>
+          <div class="wish-do">
+            <button class="button button--gold" type="submit">Put it on board</button>
+            <button class="button" type="button" id="dream-skip">Launch without mine</button>
+          </div>
+        </form>
+      </dialog>
+    )}
+    <dialog class="wish mail" id="message" aria-labelledby="message-title">
+      <form id="message-form" method="dialog" novalidate>
+        <header>
+          <h2 id="message-title">Write in the sky</h2>
+          <button type="button" class="wish-close" id="message-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        </header>
+        <fieldset class="mail-kind">
+          <legend>What should the planes do?</legend>
+          <label><input type="radio" name="message-kind" value="words" checked /><span>Sky message</span></label>
+          <label><input type="radio" name="message-kind" value="birthday" /><span>Birthday flight</span></label>
+        </fieldset>
+        <div class="mail-sheet">
+          <label for="message-words" id="message-ask">Your words</label>
+          <input id="message-words" maxlength="40" autocomplete="off" aria-describedby="message-note" />
+          <div class="mail-line" id="message-extra" hidden>
+            <label for="message-line">A line for them, if you like</label>
+            <input id="message-line" maxlength="70" autocomplete="off" />
+          </div>
+          <label for="message-from">From</label>
+          <input id="message-from" maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Your name" />
+        </div>
+        <p class="wish-note" id="message-note" role="status"></p>
+        <div class="wish-do">
+          <button class="button button--gold" type="submit" id="message-see">Watch it fly</button>
+          <button class="button" type="button" id="message-copy">Copy the link</button>
+          <a class="wish-see" id="message-whatsapp" href="https://wa.me/" target="_blank" rel="noopener noreferrer">Send it on WhatsApp</a>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="board" id="board" aria-labelledby="board-title">
+      <div class="board-case">
+        <header>
+          <h2 id="board-title">Where I'm going</h2>
+          <p><time id="board-now">00:00</time> <span id="board-weather">Sri Lanka time</span></p>
+          <button type="button" class="wish-close" id="board-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        </header>
+        <div class="board-body" id="board-body">
+        <p class="board-news" id="board-news" role="status"></p>
+        <section class="landings" id="arrived" aria-labelledby="arrived-you" hidden>
+          <dl>
+            <div><dt>Passengers today</dt><dd id="arrived-today"></dd></div>
+            <div><dt>Passengers of all time</dt><dd id="arrived-all"></dd></div>
+          </dl>
+          <p id="arrived-you"></p>
+        </section>
+        <div class="board-list">
+          {board.map((part) => (
+            <section class:list={['board-part', `board-${part.name.toLowerCase()}`]}>
+              <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12c0-.8-.9-1.400-2-1.400h-4.800L9.500 3.500H7.300l2.200 7.100H5.300L3.600 8.400H2.100L3.200 12l-1.100 3.600h1.500l1.700-2.200h4.200l-2.200 7.100h2.200l4.700-7.100H19c1.100 0 2-.6 2-1.400z" /></svg>{part.name}</h3>
+              <ul>
+                {part.flights.map((f) => (
+                  <li class:list={{ 'is-landed': f.landed, 'is-boarding': f.hiring }}>
+                    <button type="button" data-card={f.note} data-photo={f.photo} data-from={f.from} data-trip={part.name === 'Postcards' ? '' : undefined} data-link={f.link?.href} data-link-says={f.link?.label} data-hiring={f.hiring ? '' : undefined} data-to={f.to}>
+                      <b data-flap={f.to}>{f.to}</b>
+                      <small>{f.code}</small>
+                      <em data-flap={f.says}>{f.says}</em>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+        <figure class="postcard" id="postcard" hidden>
+          <div class="postcard-front"><img id="postcard-photo" alt="" /><b id="postcard-to"></b></div>
+          <figcaption>
+            <h3 id="postcard-title"></h3>
+            <p id="postcard-note"></p>
+            <span id="postcard-from">From Sahan</span>
+            <a class="button button--gold" id="postcard-link" hidden></a>
+            <a class="button button--gold" id="postcard-hire" href={`mailto:${EMAIL}?subject=A%20role%20for%20Sahan`} hidden>Contact</a>
+            <button type="button" class="button" id="postcard-back">Back to the board</button>
+          </figcaption>
+        </figure>
+        <section class="pass" aria-label="Your boarding pass">
+          <canvas id="pass" width="1600" height="640" role="img" aria-label="Boarding pass"></canvas>
+          <div class="pass-do">
+            <label for="pass-name">Your name</label>
+            <input id="pass-name" maxlength="28" autocomplete="off" autocapitalize="words" spellcheck="false" />
+            <button type="button" class="button button--gold" id="pass-image">Save as image</button>
+            <button type="button" class="button" id="pass-pdf">Save as PDF</button>
+          </div>
+        </section>
+        <form class="next" id="next-form" data-mail={EMAIL} novalidate>
+          <label for="next-place">Where should I go next?</label>
+          <input id="next-place" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="A place you love" />
+          <button type="submit" class="button">Tell me</button>
+          <p id="next-note" role="status"></p>
+        </form>
+        <p class="board-source" id="board-source" hidden>Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="menu" id="places" aria-labelledby="menu-title">
+      <div class="menu-head">
+        <h2 id="menu-title" tabindex="-1" autofocus>Places</h2>
+        <label class="search"><span>Find a place</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
+          <input type="search" id="search" autocomplete="off" placeholder="Find a place" />
+        </label>
+        <button class="button" type="button" id="menu-close">Close</button>
+      </div>
+      <p id="no-match" hidden>Nothing matches that yet.</p>
+      <div class="menu-first">
+        <section data-area>
+          <h3>Open now</h3>
+          <ul class="tiles tiles--open">
+            {listed.filter((p) => p.open).map(({ id, data: d }) => (
+              <li class="tile" data-find={[d.name, d.summary, ...d.things.map((t) => `${t.label} ${t.text}`), ...d.rooms.map((r) => `${r.name} ${r.text}`)].join(' ').toLowerCase()}>
+                <img src={menuPicture(id, true)} alt="" width="640" height="400" loading="lazy" decoding="async" />
+                <a href={`/${id}/`} data-place={id}>{d.name}</a>
+                <span>{d.summary}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section class="menu-do" data-area>
+          <h3>Things to do</h3>
+          <ul class="tiles">
+            {actions.map((x) => (
+              <li class:list={['tile', { christmas: x.festive }]} data-find={`${x.name} ${x.text}`.toLowerCase()}>
+                <img src={menuPicture(x.picture)} alt="" width="640" height="400" loading="lazy" decoding="async" />
+                <button type="button" id={x.id} data-wish={x.wish} data-message={x.message}>{x.name}</button>
+                <span>{x.text}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+      <section data-area>
+        <h3>Under construction</h3>
+        <ul class="tiles tiles--small">
+          {listed.filter((p) => !p.open).map(({ id, data: d }) => (
+            <li class="tile" data-find={`${d.name} ${d.area} under construction`.toLowerCase()}>
+              <img src={menuPicture(id)} alt="" width="640" height="400" loading="lazy" decoding="async" />
+              <a href={`/${id}/`} data-place={id}>{d.name}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {isOpen('coffee-shop') && <p class="menu-tell"><a href="/coffee-shop/#board" data-to-board>Tell me what you think</a> on the notice board in the coffee shop.</p>}
+      <p class="menu-credit">Pictures in the opening: Earth, clouds and city lights by NASA. Sri Lanka from <a href="https://esa-worldcover.org/" rel="noopener">ESA WorldCover</a>, with modified Copernicus Sentinel data (2021), <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>.</p>
+    </dialog>
+
+    <script type="application/json" id="city-data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+    <script>
+      import '../city/entry';
+    </script>
+  </body>
+</html>

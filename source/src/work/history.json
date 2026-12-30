@@ -1,0 +1,778 @@
+{
+ "taken": 1798392153855,
+ "history": {
+  "I-Store-Website": {
+   "commits": 163,
+   "days": [
+    [
+     20636,
+     3
+    ],
+    [
+     20638,
+     15
+    ],
+    [
+     20645,
+     16
+    ],
+    [
+     20646,
+     10
+    ],
+    [
+     20648,
+     1
+    ],
+    [
+     20650,
+     8
+    ],
+    [
+     20651,
+     4
+    ],
+    [
+     20661,
+     2
+    ],
+    [
+     20665,
+     1
+    ],
+    [
+     20666,
+     2
+    ],
+    [
+     20667,
+     4
+    ],
+    [
+     20670,
+     5
+    ],
+    [
+     20672,
+     6
+    ],
+    [
+     20675,
+     3
+    ],
+    [
+     20682,
+     3
+    ],
+    [
+     20683,
+     16
+    ],
+    [
+     20687,
+     6
+    ],
+    [
+     20693,
+     3
+    ],
+    [
+     20700,
+     3
+    ],
+    [
+     20701,
+     9
+    ],
+    [
+     20702,
+     9
+    ],
+    [
+     20703,
+     3
+    ],
+    [
+     20704,
+     1
+    ],
+    [
+     20706,
+     1
+    ],
+    [
+     20709,
+     1
+    ],
+    [
+     20710,
+     5
+    ],
+    [
+     20716,
+     1
+    ],
+    [
+     20717,
+     4
+    ],
+    [
+     20719,
+     3
+    ],
+    [
+     20720,
+     2
+    ],
+    [
+     20722,
+     3
+    ],
+    [
+     20727,
+     2
+    ],
+    [
+     20782,
+     1
+    ],
+    [
+     20809,
+     3
+    ],
+    [
+     20810,
+     3
+    ],
+    [
+     20814,
+     1
+    ]
+   ],
+   "latest": [
+    {
+     "sha": "158283b",
+     "time": 1798389976000,
+     "words": "﻿Make a master key activation permanent"
+    },
+    {
+     "sha": "73b2e9a",
+     "time": 1797977580000,
+     "words": "Give the Windows install check a clean profile and wait for the uninstaller"
+    },
+    {
+     "sha": "a84fae7",
+     "time": 1797976666000,
+     "words": "Quotations, instalments, trade-ins, transfers, supplier returns, loyalty payment, store separation, dashboard profit fix"
+    },
+    {
+     "sha": "208ed34",
+     "time": 1797974932000,
+     "words": "Install Electron before checking the packaged PDFs, rebuilt point of sale screen"
+    }
+   ]
+  },
+  "I-Store-Customer-Portal": {
+   "commits": 61,
+   "days": [
+    [
+     20670,
+     27
+    ],
+    [
+     20671,
+     12
+    ],
+    [
+     20681,
+     10
+    ],
+    [
+     20682,
+     1
+    ],
+    [
+     20687,
+     1
+    ],
+    [
+     20722,
+     3
+    ],
+    [
+     20726,
+     5
+    ],
+    [
+     20727,
+     2
+    ]
+   ],
+   "latest": [
+    {
+     "sha": "ca31dfc",
+     "time": 1790850337000,
+     "words": "feat: connect protected customer services to the ERP portal API (#4)"
+    },
+    {
+     "sha": "7c8af6e",
+     "time": 1790793229000,
+     "words": "fix: align Worker origin with customer-facing portal (#3)"
+    },
+    {
+     "sha": "9810df6",
+     "time": 1790770123000,
+     "words": "Allow D1 portal core flow without ERP proxy (#2)"
+    },
+    {
+     "sha": "900a46d",
+     "time": 1790770023000,
+     "words": "ci: allow explicit portal verification runs"
+    }
+   ]
+  },
+  "Under_Consruction": {
+   "commits": 51,
+   "days": [
+    [
+     20788,
+     2
+    ],
+    [
+     20789,
+     15
+    ],
+    [
+     20794,
+     1
+    ],
+    [
+     20810,
+     7
+    ],
+    [
+     20811,
+     20
+    ],
+    [
+     20812,
+     6
+    ]
+   ],
+   "latest": [
+    {
+     "sha": "f61cabb",
+     "time": 1798200016000,
+     "words": "The Museum opens, and the jets cross the real Earth"
+    },
+    {
+     "sha": "b634eb3",
+     "time": 1798196319000,
+     "words": "More photos of me, and a boarding pass shaped like a real ticket The About page and Home show the new photos. Each photo has its own address, a description and a line in the sitemap."
+    },
+    {
+     "sha": "c30d9f6",
+     "time": 1798185275000,
+     "words": "Move the Signal tower up the hill The Lab's roof covered it. A road now winds up to its gate, and the whole mast is in the view."
+    },
+    {
+     "sha": "cb4af9c",
+     "time": 1798163555000,
+     "words": "Show a still picture of the city where there is no graphics card"
+    }
+   ]
+  },
+  "InternshipOS": {
+   "commits": 17,
+   "days": [
+    [
+     20791,
+     4
+    ],
+    [
+     20793,
+     8
+    ],
+    [
+     20794,
+     5
+    ]
+   ],
+   "latest": [
+    {
+     "sha": "f424d08",
+     "time": 1796660278000,
+     "words": "fix: align CI checks with current app"
+    },
+    {
+     "sha": "ece2af3",
+     "time": 1796659468000,
+     "words": "fix: align team sidebar navigation spacing"
+    },
+    {
+     "sha": "6715522",
+     "time": 1796648543000,
+     "words": "fix: keep team actions in collapsed sidebar"
+    },
+    {
+     "sha": "6b27d7b",
+     "time": 1796648240000,
+     "words": "fix: align teams workspace navigation"
+    }
+   ]
+  },
+  "Oracle": {
+   "commits": 8,
+   "days": [
+    [
+     20762,
+     6
+    ],
+    [
+     20772,
+     1
+    ],
+    [
+     20780,
+     1
+    ]
+   ],
+   "latest": [
+    {
+     "sha": "3ca9dd8",
+     "time": 1795449338000,
+     "words": "Update Oracle documentation and audit reports"
+    },
+    {
+     "sha": "bb4cead",
+     "time": 1794715001000,
+     "words": "feat: expand companion gateway, live vision, telemetry, and UI system"
+    },
+    {
+     "sha": "e09f4e7",
+     "time": 1793875308000,
+     "words": "Document dormant page dependencies"
+    },
+    {
+     "sha": "ee2c9b2",
+     "time": 1793875273000,
+     "words": "Document remaining integrations and assets"
+    }
+   ]
+  },
+  "Oracle-Companion": {
+   "commits": 1,
+   "days": [
+    [
+     20772,
+     1
+    ]
+   ],
+   "latest": [
+    {
+     "sha": "681c6ed",
+     "time": 1794715060000,
+     "words": "feat: initial commit for Oracle Companion Android app & gateway"
+    }
+   ]
+  },
+  "SiteLens": {
+   "commits": 17,
+   "days": [
+    [
+     20727,
+     12
+    ],
+    [
+     20729,
+     4
+    ],
+    [
+     20744,
+     1
+    ]
+   ],
+   "latest": [
+    {
+     "sha": "94da188",
+     "time": 1792265166000,
+     "words": "feat: release v1.0.1 with interactive security tools, documentation suite, and core improvements"
+    },
+    {
+     "sha": "be6761a",
+     "time": 1790972047000,
+     "words": "fix: add missing files and resolve CI build failure"
+    },
+    {
+     "sha": "1e1d633",
+     "time": 1790971954000,
+     "words": "fix: add .ts extension to dynamic imports for linux CI"
+    },
+    {
+     "sha": "a3420ae",
+     "time": 1790971539000,
+     "words": "perf: dynamically import pdf/sarif export libraries for code-splitting"
+    }
+   ]
+  },
+  "CipherOne": {
+   "commits": 4,
+   "days": [
+    [
+     20739,
+     1
+    ],
+    [
+     20744,
+     3
+    ]
+   ],
+   "latest": [
+    {
+     "sha": "ec7accc",
+     "time": 1792265311000,
+     "words": "docs: add LICENSE, SECURITY, CONTRIBUTING, CODE_OF_CONDUCT, ARCHITECTURE, and GitHub templates"
+    },
+    {
+     "sha": "0483a84",
+     "time": 1792265152000,
+     "words": "docs: add lab screenshots and comprehensive architecture documentation to README"
+    },
+    {
+     "sha": "41fbccf",
+     "time": 1792264862000,
+     "words": "feat: complete CipherOne cybersecurity intelligence suite and interactive labs"
+    },
+    {
+     "sha": "ed1c273",
+     "time": 1791882748000,
+     "words": "Initial commit from Create Next App"
+    }
+   ]
+  },
+  "Nexis-Web": {
+   "commits": 1,
+   "days": [
+    [
+     20752,
+     1
+    ]
+   ],
+   "latest": [
+    {
+     "sha": "5847d26",
+     "time": 1792999744000,
+     "words": "feat: initial commit of NEXIS Web client with Environmental RF Physics backend"
+    }
+   ]
+  },
+  "Nexis-Web-Admin": {
+   "commits": 1,
+   "days": [
+    [
+     20752,
+     1
+    ]
+   ],
+   "latest": [
+    {
+     "sha": "aaa4bac",
+     "time": 1792999785000,
+     "words": "feat: initial commit of NEXIS Control Admin Console with PostGIS & Anti-Spoofing engine"
+    }
+   ]
+  },
+  "Armageddon": {
+   "commits": 3,
+   "days": [
+    [
+     20745,
+     3
+    ]
+   ],
+   "latest": [
+    {
+     "sha": "a1a2aab",
+     "time": 1792395322000,
+     "words": "Add documented Windows launcher"
+    },
+    {
+     "sha": "7d84c7e",
+     "time": 1792395064000,
+     "words": "Add Sentinel media showcase to README"
+    },
+    {
+     "sha": "f545a75",
+     "time": 1792394629000,
+     "words": "Initial ARMAGEDDON simulation project"
+    }
+   ]
+  },
+  "StudyOS": {
+   "commits": 90,
+   "days": [
+    [
+     20551,
+     4
+    ],
+    [
+     20552,
+     7
+    ],
+    [
+     20556,
+     3
+    ],
+    [
+     20557,
+     2
+    ],
+    [
+     20561,
+     1
+    ],
+    [
+     20589,
+     4
+    ],
+    [
+     20650,
+     2
+    ],
+    [
+     20652,
+     7
+    ],
+    [
+     20653,
+     2
+    ],
+    [
+     20654,
+     22
+    ],
+    [
+     20655,
+     8
+    ],
+    [
+     20658,
+     1
+    ],
+    [
+     20659,
+     7
+    ],
+    [
+     20700,
+     20
+    ]
+   ],
+   "latest": [
+    {
+     "sha": "2980022",
+     "time": 1788526978000,
+     "words": "docs: embed architecture overview"
+    },
+    {
+     "sha": "aa2ee73",
+     "time": 1788526758000,
+     "words": "docs: add architecture overview diagram"
+    },
+    {
+     "sha": "484487e",
+     "time": 1788525787000,
+     "words": "chore: add pull request template"
+    },
+    {
+     "sha": "419a58a",
+     "time": 1788525779000,
+     "words": "chore: add feature request template"
+    }
+   ]
+  },
+  "FamilyTree": {
+   "commits": 12,
+   "days": [
+    [
+     20687,
+     2
+    ],
+    [
+     20693,
+     2
+    ],
+    [
+     20700,
+     8
+    ]
+   ],
+   "latest": [
+    {
+     "sha": "4a9eff6",
+     "time": 1788526899000,
+     "words": "docs: embed architecture overview"
+    },
+    {
+     "sha": "edf4333",
+     "time": 1788526800000,
+     "words": "docs: add architecture overview diagram"
+    },
+    {
+     "sha": "68c85f5",
+     "time": 1788525813000,
+     "words": "chore: add pull request template"
+    },
+    {
+     "sha": "a396803",
+     "time": 1788525803000,
+     "words": "chore: add feature request template"
+    }
+   ]
+  },
+  "Scenic-2.0": {
+   "commits": 45,
+   "days": [
+    [
+     20725,
+     33
+    ],
+    [
+     20726,
+     12
+    ]
+   ],
+   "latest": [
+    {
+     "sha": "f54489b",
+     "time": 1790772396000,
+     "words": "docs: link engineering foundation guide"
+    },
+    {
+     "sha": "80ad32d",
+     "time": 1790772393000,
+     "words": "docs: add pre-development engineering foundation guide"
+    },
+    {
+     "sha": "1ac50f8",
+     "time": 1790770740000,
+     "words": "docs: define Scenic context-aware recommendation intelligence"
+    },
+    {
+     "sha": "fd2c9df",
+     "time": 1790770690000,
+     "words": "docs: add contextual recommendation backlog items"
+    }
+   ]
+  },
+  "Scenic": {
+   "commits": 6,
+   "days": [
+    [
+     20720,
+     2
+    ],
+    [
+     20721,
+     3
+    ],
+    [
+     20722,
+     1
+    ]
+   ],
+   "latest": [
+    {
+     "sha": "d044e56",
+     "time": 1790435018000,
+     "words": "feat: add anime tracking, library controls, and updated documentation"
+    },
+    {
+     "sha": "a7e98bb",
+     "time": 1790359573000,
+     "words": "fix: Correct screenshot filenames and README links"
+    },
+    {
+     "sha": "f65d39f",
+     "time": 1790359431000,
+     "words": "docs: Add UI screenshots to README"
+    },
+    {
+     "sha": "6a9e3d1",
+     "time": 1790359242000,
+     "words": "feat: Complete Phase 3 Tracking, Refactor UI, and Overhaul Documentation"
+    }
+   ]
+  },
+  "pyNetScope": {
+   "commits": 6,
+   "days": [
+    [
+     20627,
+     3
+    ],
+    [
+     20700,
+     3
+    ]
+   ],
+   "latest": [
+    {
+     "sha": "0b00eb9",
+     "time": 1788526939000,
+     "words": "docs: embed architecture overview"
+    },
+    {
+     "sha": "693ba89",
+     "time": 1788526873000,
+     "words": "docs: add architecture overview diagram"
+    },
+    {
+     "sha": "3d8573d",
+     "time": 1788525675000,
+     "words": "chore: add Dependabot updates"
+    },
+    {
+     "sha": "b3b9176",
+     "time": 1782160528000,
+     "words": "Update README.md with comprehensive documentation for Phase 2 updates"
+    }
+   ]
+  },
+  "Syslens": {
+   "commits": 14,
+   "days": [
+    [
+     20627,
+     4
+    ],
+    [
+     20700,
+     10
+    ]
+   ],
+   "latest": [
+    {
+     "sha": "9ff66ee",
+     "time": 1788526918000,
+     "words": "docs: embed architecture overview"
+    },
+    {
+     "sha": "b18ea0c",
+     "time": 1788526851000,
+     "words": "docs: add architecture overview diagram"
+    },
+    {
+     "sha": "c4ccb10",
+     "time": 1788526091000,
+     "words": "ci: run SysLens tests on Windows"
+    },
+    {
+     "sha": "c29ce95",
+     "time": 1788525836000,
+     "words": "chore: add pull request template"
+    }
+   ]
+  }
+ }
+}

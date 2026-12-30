@@ -1,0 +1,160 @@
+---
+// The sample websites in the shop: one for each kind of business in src/shop.ts. Each is a small, whole page of its own,
+// kept in a <template>, so its pictures load only when someone opens it. src/samples/site.ts puts it on the page.
+// data-n is where the visitor's own business name goes.
+import { readFileSync } from 'node:fs';
+import '@fontsource/barlow-condensed/latin-600.css';
+import '@fontsource/familjen-grotesk/latin-400.css';
+import '@fontsource/familjen-grotesk/latin-600.css';
+import '@fontsource/gloock/latin-400.css';
+import '@fontsource/hedvig-letters-serif/latin-400.css';
+import '@fontsource/marcellus/latin-400.css';
+import '@fontsource/tenor-sans/latin-400.css';
+
+const files = import.meta.glob<{ default: ImageMetadata }>('../samples/*.webp', { eager: true });
+const pic = (name: string) => {
+  const { src, width, height } = files[`../samples/${name}.webp`]!.default;
+  // The preview of the city is one file, so the pictures go into it
+  const inside = __CITY_PREVIEW__ && Astro.url.pathname === '/' && `data:image/webp;base64,${readFileSync(`src/samples/${name}.webp`).toString('base64')}`;
+  return { src: inside || src, width, height, alt: '', decoding: 'async' as const };
+};
+const rs = (n: number) => `Rs ${n.toLocaleString('en-US')}`;
+
+const shop = [
+  { p: 'shop-mug', n: 'Everyday mug', d: 'Glazed stoneware', c: 1850, k: 'table' }, { p: 'shop-vase', n: 'Small vase', d: 'Matt clay', c: 2400, k: 'vases' },
+  { p: 'shop-bowls', n: 'Breakfast bowls', d: 'Set of four', c: 6200, k: 'table' }, { p: 'shop-candle', n: 'Candle holder', d: 'Ring handle', c: 2150, k: 'light' },
+  { p: 'shop-jug', n: 'Round jug', d: 'Terracotta', c: 3300, k: 'table' }, { p: 'shop-stem', n: 'Tall vase', d: 'Two rounds, one stem', c: 3900, k: 'vases' },
+];
+const menu = {
+  Coffee: [['Espresso', 'Short and strong', 450], ['Flat white', 'Double shot, silky milk', 750], ['Iced latte', 'Cold milk over ice', 850], ['Cinnamon coffee', 'Ground cinnamon and jaggery', 800]],
+  Breakfast: [['Avocado toast', 'Fried egg, black pepper', 1450], ['Eggs your way', 'With toast and butter', 1100], ['Porridge', 'Banana, treacle, cashews', 950], ['String hoppers', 'Coconut sambol, dhal', 900]],
+  Sweet: [['Butter croissant', 'Baked this morning', 650], ['Almond croissant', 'Filled and toasted', 850], ['Chocolate cookie', 'Still a little soft', 450], ['Love cake', 'Cashew, rose, honey', 600]],
+} as const;
+const treatments = [['Cut and finish', '45 min', 3500], ['Colour', '2 h', 9500], ['Treatment and blow-dry', '1 h', 5200], ['Bridal hair', '2 h 30', 18000]] as const;
+const clothes = [
+  { p: 'clothes-shirt', n: 'Collarless shirt', c: 5900, k: 'Men', s: ['#e8e2d6', '#6f7b74', '#2f3b45'] }, { p: 'clothes-dress', n: 'Slip dress', c: 8400, k: 'Women', s: ['#f4f2ec', '#c9a892'] },
+  { p: 'clothes-suit', n: 'Linen jacket', c: 14500, k: 'Men', s: ['#ddd5c7', '#8a7f6e'] }, { p: 'clothes-linen', n: 'Overshirt', c: 7200, k: 'Women', s: ['#d79a2b', '#59636d', '#4c5a3c', '#3b302c'] },
+];
+const rooms = [['guests-canopy', 'Garden room', 'Two beds, sleeps 3', 18500], ['guests-white', 'White room', 'King bed, sleeps 2', 21000], ['guests-wood', 'Balcony room', 'King bed, sleeps 2', 16000]] as const;
+const devices = { Phone: ['Cracked screen', 'Battery runs out', 'Won’t charge', 'Got wet'], Laptop: ['Slow or full', 'Broken keyboard', 'Too hot or loud', 'Won’t start'], Tablet: ['Cracked screen', 'Won’t charge', 'Battery runs out', 'Something else'] };
+const fixes = [['repair-screw', 'Screens', 'New glass and touch, tested before you collect it.'], ['repair-laptop', 'Laptops', 'Cleaning, new batteries, more memory, new keyboards.'], ['repair-board', 'Boards', 'Small parts replaced under the microscope.']] as const;
+const days = ['Mon 8', 'Tue 9', 'Wed 10', 'Thu 11', 'Fri 12'];
+---
+
+<template data-sample="shop">
+  <div class="site shop">
+    <header><b class="mark" data-n></b><nav><button data-go="things">Shop</button><button data-go="about">About</button><button data-go="visit">Visit us</button></nav><button class="bag" data-go="things">Bag <i data-bag>0</i></button></header>
+    <section class="hero">
+      <img {...pic('shop-stones')} />
+      <div><h1>Made by hand, used every day</h1><p>Cups, bowls and vases for the table you eat at.</p><button class="do" data-go="things">Shop the collection</button></div>
+    </section>
+    <section class="things" data-at="things">
+      <div class="row"><h2>New on the shelf</h2><div class="chips" data-filter><button aria-pressed="true" data-show="all">Everything</button><button aria-pressed="false" data-show="table">For the table</button><button aria-pressed="false" data-show="vases">Vases</button><button aria-pressed="false" data-show="light">Light</button></div></div>
+      <ul class="goods">{shop.map((g) => <li data-kind={g.k}><img {...pic(g.p)} loading="lazy" /><div><b>{g.n}</b><span>{rs(g.c)}</span></div><p>{g.d}</p><button data-add>Add to bag</button></li>)}</ul>
+    </section>
+    <section class="about" data-at="about">
+      <img {...pic('shop-shelf')} loading="lazy" />
+      <div><h2>Small batches, so no two are the same</h2><p><span data-n></span> works with a few potters who throw, glaze and fire each piece by hand. When a batch is gone, the next one is a little different.</p>
+        <dl><div><dt>Delivery</dt><dd>To your door, anywhere in the country</dd></div><div><dt>Breakages</dt><dd>Tell us within a week and we send another</dd></div><div><dt>Gifts</dt><dd>Wrapped, with a note in your words</dd></div></dl></div>
+    </section>
+    <footer data-at="visit"><b class="mark" data-n></b><p>Your street, your town</p><p>Tuesday to Sunday, 10:00 to 18:00</p><p>Your phone number</p></footer>
+  </div>
+</template>
+
+<template data-sample="cafe">
+  <div class="site cafe">
+    <section class="hero">
+      <header><b class="mark" data-n></b><nav><button data-go="menu">Menu</button><button data-go="table">Book a table</button><button data-go="find">Find us</button></nav></header>
+      <div class="say"><h1>Come for coffee. Stay for lunch.</h1><p>Fresh coffee, warm bread and a table by the window.</p><div class="acts"><button class="do" data-go="menu">See the menu</button><button class="also" data-go="table">Book a table</button></div></div>
+      <p class="hours"><b>Open today</b> 7:30 to 18:00</p>
+      <img {...pic('cafe-room')} />
+    </section>
+    <section class="menu" data-at="menu" data-tabs>
+      <div class="pics"><img data-of="Coffee" {...pic('cafe-latte')} loading="lazy" /><img data-of="Breakfast" {...pic('cafe-plate')} loading="lazy" hidden /><img data-of="Sweet" {...pic('cafe-bakes')} loading="lazy" hidden /></div>
+      <div><h2>The menu</h2>
+        <div class="tabs">{Object.keys(menu).map((k, i) => <button aria-pressed={i ? 'false' : 'true'} data-tab={k}>{k}</button>)}</div>
+        {Object.entries(menu).map(([k, list], i) => <ul data-of={k} hidden={!!i}>{list.map(([n, d, c]) => <li><b>{n}</b><i></i><span>{rs(c)}</span><p>{d}</p></li>)}</ul>)}
+      </div>
+    </section>
+    <section class="table" data-at="table">
+      <img {...pic('cafe-table')} loading="lazy" />
+      <form class="card" data-say="This is a sample, so no table was booked."><h2>Book a table</h2>
+        <fieldset><legend>How many of you?</legend><div class="chips" data-pick>{[1, 2, 3, 4, 5, 6].map((n) => <button type="button" aria-pressed={n === 2 ? 'true' : 'false'}>{n}</button>)}</div></fieldset>
+        <fieldset><legend>What time?</legend><div class="chips" data-pick>{['8:00', '9:30', '11:00', '12:30', '14:00'].map((n, i) => <button type="button" aria-pressed={i === 1 ? 'true' : 'false'}>{n}</button>)}</div></fieldset>
+        <button class="do">Book for <span data-picked="0">2</span> at <span data-picked="1">9:30</span></button><p role="status"></p></form>
+    </section>
+    <footer data-at="find"><b class="mark" data-n></b><p>Your street, your town</p><p>Every day, 7:30 to 18:00</p><p>Your phone number</p></footer>
+  </div>
+</template>
+
+<template data-sample="salon">
+  <div class="site salon">
+    <header><b class="mark" data-n></b><nav><button data-go="care">Treatments</button><button data-go="us">The salon</button><button data-go="find">Find us</button></nav></header>
+    <section class="hero">
+      <img {...pic('salon-chair')} />
+      <h1>Your chair is ready</h1>
+      <form class="card" data-say="This is a sample, so no visit was booked.">
+        <fieldset><legend>Treatment</legend><div class="lines" data-pick>{treatments.slice(0, 3).map(([n, t], i) => <button type="button" aria-pressed={i ? 'false' : 'true'} data-value={n}><b>{n}</b><span>{t}</span></button>)}</div></fieldset>
+        <fieldset><legend>Day</legend><div class="chips days" data-pick>{days.map((d, i) => <button type="button" aria-pressed={i === 2 ? 'true' : 'false'} data-value={d}><span>{d.split(' ')[0]}</span><b>{d.split(' ')[1]}</b></button>)}</div></fieldset>
+        <fieldset><legend>Time</legend><div class="chips" data-pick>{['9:00', '10:30', '13:00', '15:30'].map((n, i) => <button type="button" aria-pressed={i === 1 ? 'true' : 'false'}>{n}</button>)}</div></fieldset>
+        <button class="do">Book <span data-picked="1">Wed 10</span>, <span data-picked="2">10:30</span></button><p role="status"></p>
+      </form>
+    </section>
+    <section class="care" data-at="care"><div><h2>Treatments</h2><p>Every visit starts with a talk about your hair, and there is no hurry.</p></div>
+      <ul>{treatments.map(([n, t, c]) => <li><b>{n}</b><span>{t}</span><em>from {rs(c)}</em></li>)}</ul></section>
+    <section class="us" data-at="us"><img {...pic('salon-cut')} loading="lazy" /><img {...pic('salon-comb')} loading="lazy" /><div><h2>Good hands, quiet room</h2><p><span data-n></span> keeps only a few chairs, so the person who starts your hair is the one who finishes it.</p><button class="do" data-go="top">Book a visit</button></div></section>
+    <section class="wide"><img {...pic('salon-hair')} loading="lazy" /><h2>Walk out lighter</h2></section>
+    <footer data-at="find"><b class="mark" data-n></b><p>Your street, your town</p><p>Monday to Saturday, 9:00 to 18:00</p><p>Your phone number</p></footer>
+  </div>
+</template>
+
+<template data-sample="clothes">
+  <div class="site clothes">
+    <header><nav><button data-go="new">New in</button><button data-go="new" data-press="Women">Women</button><button data-go="new" data-press="Men">Men</button></nav><b class="mark" data-n></b><button class="bag" data-go="new">Bag (<i data-bag>0</i>)</button></header>
+    <section class="hero"><img {...pic('clothes-rack')} /><img {...pic('clothes-model')} /><h1><span>Linen</span> <span>weather</span></h1><button class="do" data-go="new">Shop the new linen</button></section>
+    <section class="new" data-at="new">
+      <div class="row"><h2>New in</h2><div class="chips" data-filter><button aria-pressed="true" data-show="all">All</button><button aria-pressed="false" data-show="Women">Women</button><button aria-pressed="false" data-show="Men">Men</button></div></div>
+      <ul class="goods">{clothes.map((g) => <li data-kind={g.k}><img {...pic(g.p)} loading="lazy" /><div><b>{g.n}</b><span>{rs(g.c)}</span></div><p class="dots">{g.s.map((c) => <i style={`background:${c}`} />)}</p><button data-add>Add to bag</button></li>)}</ul>
+    </section>
+    <section class="cloth"><img {...pic('clothes-wide')} loading="lazy" /><div><h2>Cut wide. Washed soft.</h2><p>Every piece from <span data-n></span> is washed before you get it, so it fits on the first day the way it will next year.</p></div></section>
+    <section class="facts"><p><b>Try it at home</b> Send it back within 14 days</p><p><b>Find your size</b> Measured on the piece, not the person</p><p><b>Pay your way</b> By card, or cash at the door</p></section>
+    <footer><b class="mark" data-n></b><p>Your street, your town</p><p>Your phone number</p><p>Instagram, Facebook</p></footer>
+  </div>
+</template>
+
+<template data-sample="guests">
+  <div class="site guests">
+    <section class="hero">
+      <img {...pic('guests-pool')} />
+      <header><nav><button data-go="rooms">Rooms</button><button data-go="near">Around here</button></nav><b class="mark" data-n></b><nav><button data-go="find">Getting here</button><button data-go="top">Book</button></nav></header>
+      <h1>Wake up to birds, not alarms</h1>
+      <form class="card" data-say="This is a sample, so no room was booked.">
+        <label>Arrive <input type="date" value="2027-01-15" /></label><label>Leave <input type="date" value="2027-01-18" /></label>
+        <label>Guests <select><option>1 guest</option><option selected>2 guests</option><option>3 guests</option><option>4 guests</option></select></label>
+        <button class="do">Check these dates</button><p role="status"></p></form>
+    </section>
+    <section class="hello"><h2>A small house with a big garden</h2><p><span data-n></span> has three rooms, a long pool and breakfast whenever you come down for it. We live next door, so there is always someone to ask.</p></section>
+    <section class="rooms" data-at="rooms">{rooms.map(([p, n, d, c]) => <article><img {...pic(p)} loading="lazy" /><div><h3>{n}</h3><p>{d}</p></div><p class="cost"><b>{rs(c)}</b> a night, with breakfast</p></article>)}</section>
+    <section class="near" data-at="near"><div><h2>Around here</h2><p>Three easy days out, and we will call the tuk-tuk.</p></div>
+      <figure><img {...pic('guests-sea')} loading="lazy" /><figcaption>The beach, 10 minutes</figcaption></figure><figure><img {...pic('guests-palms')} loading="lazy" /><figcaption>Coconut hill, half an hour</figcaption></figure><figure><img {...pic('guests-tea')} loading="lazy" /><figcaption>Tea country, a day out</figcaption></figure></section>
+    <section class="water" data-at="find"><img {...pic('guests-water')} loading="lazy" /><div><h2>Getting here</h2><p>Tell us when you land. We can send a driver we know, and dinner will wait for you.</p><button class="do" data-go="top">Choose your dates</button></div></section>
+    <footer><b class="mark" data-n></b><p>Your road, your town</p><p>Your phone number</p><p>Check in from 14:00</p></footer>
+  </div>
+</template>
+
+<template data-sample="repair">
+  <div class="site repair">
+    <header><b class="mark" data-n></b><nav><button data-go="fix">What we fix</button><button data-go="track">Track my repair</button><button data-go="find">Find us</button></nav><button class="call" data-go="find">Call the shop</button></header>
+    <section class="hero"><img {...pic('repair-bench')} />
+      <div class="say"><h1>Broken today. Working tomorrow.</h1>
+        <form class="card" data-say="This is a sample, so nothing was sent." data-tabs>
+          <fieldset><legend>What is it?</legend><div class="chips" data-pick>{Object.keys(devices).map((d, i) => <button type="button" aria-pressed={i ? 'false' : 'true'} data-tab={d}>{d}</button>)}</div></fieldset>
+          <fieldset><legend>What’s wrong?</legend>{Object.entries(devices).map(([d, list], i) => <div class="chips faults" data-pick data-of={d} hidden={!!i}>{list.map((f, n) => <button type="button" aria-pressed={n ? 'false' : 'true'}>{f}</button>)}</div>)}</fieldset>
+          <button class="do">Ask what it costs</button><p role="status"></p></form></div></section>
+    <section class="track" data-at="track"><div><h2>Where is my repair?</h2><p>Type the number on your ticket. No calls, no waiting at the counter.</p><form data-track><label>Ticket number <input inputmode="numeric" value="1042" maxlength="8" /></label><button class="do">Find it</button></form></div>
+      <ol data-steps="2">{['Received', 'Checked, and you said yes', 'Being repaired', 'Ready to collect'].map((s) => <li>{s}</li>)}</ol></section>
+    <section class="fix" data-at="fix"><h2>What we fix</h2>{fixes.map(([p, n, d]) => <article><img {...pic(p)} loading="lazy" /><h3>{n}</h3><p>{d}</p></article>)}</section>
+    <section class="scope"><img {...pic('repair-scope')} loading="lazy" /><div><h2>You hear the price first</h2><p><span data-n></span> looks at it, tells you what is wrong and what it costs, and starts only when you say yes.</p></div></section>
+    <footer data-at="find"><b class="mark" data-n></b><p>Your street, your town</p><p>Monday to Saturday, 9:00 to 19:00</p><p>Your phone number</p></footer>
+  </div>
+</template>

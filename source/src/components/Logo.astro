@@ -1,0 +1,9 @@
+---
+import { LOGOS } from '../light/logos';
+
+interface Props { name: keyof typeof LOGOS; style?: string }
+const { name, style } = Astro.props;
+const mark: { box: string; color?: string; inside: string } = LOGOS[name];
+---
+
+<svg class="ic" viewBox={mark.box} style={style ?? (mark.color && `color:${mark.color}`)} aria-hidden="true" set:html={mark.inside} />

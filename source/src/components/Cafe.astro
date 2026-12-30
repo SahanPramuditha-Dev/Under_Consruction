@@ -1,0 +1,126 @@
+---
+import { LONGEST, SECTIONS } from '../cafe';
+import { RECORDS } from '../city/cafe/tunes';
+
+/** What someone sees inside the coffee shop: a few quiet words at the window, the notes to read, and the note to write. */
+const tab = { question: 'Question', comments: 'Comments', ideas: 'Ideas', reviews: 'Reviews' };
+---
+
+<div class="cafe-bar" id="counter-bar" hidden>
+  <p class="cafe-says">What would you like?</p>
+  <p class="quick">
+    <button class="button button--gold" type="button" data-drink="latte">Latte</button>
+    <button class="button" type="button" data-drink="iced">Iced coffee</button>
+    <button class="button" type="button" data-drink="tea">Ceylon tea</button>
+    <button class="button" type="button" id="counter-seat">Just sit down</button>
+  </p>
+</div>
+
+<div class="cafe-bar" id="making-bar" hidden>
+  <p class="cafe-says" id="making-says" role="status"></p>
+  <p class="quick"><button class="button" type="button" id="making-skip">Skip to the table</button></p>
+</div>
+
+<div class="cafe-bar" id="cafe-bar" hidden>
+  <p class="cafe-says" id="cafe-says" role="status">Take a seat. There is no hurry here.</p>
+  <p class="quick">
+    <button class="button button--gold" type="button" id="cafe-order">Order a drink</button>
+    <button class="button" type="button" id="cafe-board">Notice board</button>
+    <button class="button" type="button" id="cafe-music">Music</button>
+    <button class="button" type="button" id="cafe-rain" aria-pressed="false">Let it rain</button>
+    <button class="button" type="button" id="cafe-leave">Go outside</button>
+  </p>
+</div>
+
+<div class="cafe-bar" id="window-bar" hidden>
+  <p class="cafe-says">Draw something with your finger.</p>
+  <p class="quick">
+    <button class="button button--gold" type="button" id="window-done">Done</button>
+    <button class="button" type="button" id="window-wipe">Wipe it clean</button>
+  </p>
+</div>
+
+<div class="cafe-bar" id="paper-bar" hidden>
+  <p class="quick">
+    <a class="button button--gold" id="paper-read" href="/daily/">Read the articles</a>
+    <button class="button" type="button" id="paper-down">Put it down</button>
+  </p>
+</div>
+
+<div class="cafe-bar" id="records-bar" hidden>
+  <p class="cafe-says" id="records-says" role="status">Pick a record.</p>
+  <p class="quick">
+    <button class="button button--gold" type="button" id="records-seat">Back to your seat</button>
+    <button class="button" type="button" id="records-pause">Pause the music</button>
+    <button class="button" type="button" id="records-tv">Any song, on the TV</button>
+  </p>
+  <p class="cafe-names">{RECORDS.map((r) => <button class="button" type="button" data-record={r.id}>{r.name}</button>)}</p>
+  <input class="cafe-hidden" type="file" id="own-song" accept="audio/*" tabindex="-1" aria-label="A song from your device" />
+</div>
+
+<div class="cafe-bar" id="tv-bar" hidden>
+  <p class="quick">
+    <button class="button button--gold" type="button" id="tv-seat">Back to your seat</button>
+    <button class="button" type="button" id="tv-again" hidden>Find another song</button>
+    <button class="button" type="button" id="tv-off">Turn the TV off</button>
+  </p>
+</div>
+
+<section class="cafe-tv" id="cafe-tv" aria-label="Smart TV" hidden>
+  <div class="tv-screen" id="tv-screen">
+    <form id="tv-form" role="search" novalidate>
+      <label class="cafe-hidden" for="tv-words">Search for a song on YouTube</label>
+      <input id="tv-words" name="q" type="search" maxlength="200" placeholder="Song, singer or YouTube link" autocomplete="off" enterkeyhint="search" />
+      <button type="submit">Search</button>
+    </form>
+    <p class="tv-says" id="tv-says" role="status">Find any song on YouTube.</p>
+    <ul class="tv-songs" id="tv-songs"></ul>
+    <p class="tv-foot">Songs come from YouTube. <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube terms</a> <a href="/privacy/" target="_blank">Privacy</a></p>
+  </div>
+  <div class="tv-plays" id="tv-plays" hidden></div>
+</section>
+
+<div class="cafe-bar" id="board-bar" hidden>
+  <p class="quick">
+    <button class="button button--gold" type="button" id="board-pin">Pin a note</button>
+    <button class="button" type="button" id="board-read">Read the notes</button>
+    <button class="button" type="button" id="board-seat">Back to your seat</button>
+  </p>
+</div>
+
+<section class="cafe-card" id="notes-card" aria-labelledby="notes-title" hidden>
+  <h2 id="notes-title" tabindex="-1">Comments</h2>
+  <div class="cafe-tabs" role="group" aria-label="Parts of the board">
+    {SECTIONS.map((s) => <button type="button" data-section={s.id} aria-pressed="false">{tab[s.id]}</button>)}
+  </div>
+  <div class="notes-list" id="notes-list" tabindex="-1"></div>
+  <p class="cafe-do">
+    <button type="button" class="cafe-main" id="notes-pin">Pin a note</button>
+    <button type="button" class="cafe-link" id="notes-back">Back to the board</button>
+  </p>
+  {__CITY_PREVIEW__ && <p class="cafe-small">These are examples for the preview. The real board starts empty.</p>}
+</section>
+
+<section class="cafe-card" id="pin-card" aria-labelledby="pin-title" hidden>
+  <h2 id="pin-title" tabindex="-1">Pin a note</h2>
+  <form id="pin-form" novalidate>
+    <fieldset class="cafe-tabs">
+      <legend class="cafe-hidden">What kind of note is it?</legend>
+      {[['comment', 'Comment'], ['idea', 'Idea']].map(([id, name], i) => <label><input type="radio" name="kind" value={id} checked={!i} /> <span>{name}</span></label>)}
+    </fieldset>
+    <label for="pin-words"><span>Your note <small id="pin-left" aria-live="polite"></small></span>
+      <textarea id="pin-words" name="words" rows="4" maxlength={LONGEST.comment}></textarea>
+    </label>
+    <label for="pin-name"><span>Your first name</span> <input id="pin-name" name="name" maxlength={LONGEST.name} autocomplete="given-name" /></label>
+    <label class="trap" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label>
+    <p class="cafe-small">Sahan reads it first. Then everyone can see your name and your words.</p>
+    <p id="pin-note" class="pin-note" role="alert"></p>
+    <p class="cafe-do"><button type="submit" class="cafe-main" id="pin-send">Pin it</button> <button type="button" class="cafe-link" id="pin-back">Back to the board</button></p>
+  </form>
+  <div id="pin-done" class="pin-done" tabindex="-1" hidden>
+    <p class="pin-thanks">Thank you.</p>
+    <p>{__CITY_PREVIEW__ ? 'This is only the preview, so nothing was sent.' : 'Sahan reads your note first, and then it goes up on the board.'}</p>
+    <p><button type="button" class="cafe-link" id="pin-more">Write another one</button></p>
+  </div>
+  <p class="cafe-small">Rather write privately? <button type="button" class="cafe-link" id="pin-letter">Use the letterbox</button></p>
+</section>

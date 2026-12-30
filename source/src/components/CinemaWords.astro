@@ -1,0 +1,25 @@
+---
+import { FILMS, FILMS_AT } from '../cinema';
+
+/** What the cinema says in the city: its programme, the boards and the shelf. */
+---
+
+<ul class="programme only-3d">
+  {FILMS.map((f) => (
+    <li>
+      <button type="button" data-book={f.id}>
+        <canvas data-poster={f.id} width="180" height="270" aria-hidden="true"></canvas>
+        <span>{f.title}</span>
+        <small>{f.long} seconds</small>
+      </button>
+    </li>
+  ))}
+</ul>
+<p class="quick only-3d">
+  <button class="button" type="button" id="showings-open">What’s in real cinemas</button>
+  <button class="button" type="button" id="shelf-open">My favourites</button>
+</p>
+{/* Without the 3D city the finished films are ordinary links */}
+<ul class="programme-plain">
+  {FILMS.map((f) => <li><a href={`${FILMS_AT}${f.file}`}>{f.title}</a></li>)}
+</ul>

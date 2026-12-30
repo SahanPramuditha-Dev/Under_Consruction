@@ -1,0 +1,98 @@
+/* The drone's control screen, in the colours of Sahan's own drone page: dark glass and lime green. */
+.drone { --lime: #c9e265; --hot: #ff7a3d; --glass: rgb(13 18 11 / 0.7); --edge: rgb(238 240 228 / 0.18); position: fixed; inset: 0; z-index: 6; overflow: hidden; color: #eef0e4; font: 500 0.875rem/1.4 var(--text); transition: background-color 0.7s; user-select: none; -webkit-user-select: none; }
+.drone.is-loading { background: #04060a; }
+.drone.is-loading > * { opacity: 0; }
+.drone > * { transition: opacity 0.6s; }
+.drone-view, .drone-hud { position: absolute; inset: 0; width: 100%; height: 100%; }
+.drone-view { touch-action: none; cursor: grab; }
+.drone-view:active { cursor: grabbing; }
+.drone-hud { pointer-events: none; }
+.drone-panel { border: 1px solid var(--edge); border-radius: 10px; background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.drone :is(h2, h3, b, output, dd) { font-family: 'Barlow Condensed', var(--text); font-weight: 600; }
+
+.drone-title { position: absolute; left: 12px; top: 12px; padding: 8px 14px; pointer-events: none; }
+.drone-title h2 { font-size: 1.5rem; line-height: 1.1; letter-spacing: 0.16em; text-transform: uppercase; }
+.drone-title p { font-size: 0.8125rem; opacity: 0.75; }
+.drone-map { position: absolute; left: 12px; top: 84px; padding: 6px; }
+.drone-map canvas { display: block; width: 176px; height: 176px; border-radius: 6px; background: #10180f; cursor: crosshair; }
+.drone-map p { margin-top: 4px; font-size: 0.75rem; text-align: center; opacity: 0.75; }
+/* The three flights */
+.drone-missions { position: absolute; left: 12px; top: 308px; display: grid; gap: 4px; width: 190px; padding: 6px; }
+.drone .drone-missions button { min-height: 34px; padding-block: 4px; text-align: left; }
+.drone:not([data-mission='patrol']) :is(#drone-vision, .is-found, #drone-time), .drone:not([data-mission='photo']) :is(.drone-shutter, #drone-light), .drone[data-mission='landing'] :is(.drone-map p, [data-cam='sensor'], [data-cam='orbit'], #drone-auto) { display: none; }
+.drone[data-mission='landing'] .drone-map canvas { cursor: default; }
+.drone-read { position: absolute; right: 12px; top: 12px; display: flex; gap: 14px; padding: 8px 16px; pointer-events: none; }
+.drone-read p { display: grid; justify-items: center; min-width: 46px; }
+.drone-read b { font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.drone-read span { font-size: 0.75rem; opacity: 0.72; white-space: nowrap; }
+.drone-pip { position: absolute; right: 12px; top: 84px; width: 240px; height: 173px; border: 1px solid var(--edge); border-radius: 6px; box-shadow: 0 0 0 200vmax transparent; pointer-events: none; }
+.drone-pip b { position: absolute; left: 6px; bottom: 5px; padding: 0 7px; border-radius: 4px; background: rgb(0 0 0 / 0.55); color: var(--lime); font-size: 0.8125rem; letter-spacing: 0.06em; }
+
+.drone-low { position: absolute; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; justify-items: center; pointer-events: none; }
+.drone-low > .drone-panel { pointer-events: auto; }
+.drone-toast { max-width: min(520px, 100%); padding: 7px 16px; border: 1px solid var(--lime); border-radius: 8px; background: rgb(13 18 11 / 0.92); text-align: center; opacity: 0; transition: opacity 0.25s; }
+.drone-toast.is-on { opacity: 1; }
+.drone-task { display: flex; gap: 12px; align-items: baseline; max-width: 100%; padding: 8px 16px; font-size: 0.9375rem; }
+.drone-task b { flex: none; color: var(--lime); font-size: 0.9375rem; letter-spacing: 0.1em; text-transform: uppercase; }
+.drone-task span { flex: none; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.drone-dock { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: center; max-width: 100%; padding: 6px 8px; }
+.drone-set { display: flex; gap: 4px; align-items: center; }
+.drone button { min-height: 40px; padding: 6px 13px; border: 1px solid var(--edge); border-radius: 6px; background: rgb(255 255 255 / 0.08); color: inherit; font: 500 0.875rem/1.2 var(--text); white-space: nowrap; cursor: pointer; }
+.drone button:hover { background: rgb(255 255 255 / 0.18); }
+.drone button:focus-visible { outline: 2px solid var(--lime); outline-offset: 1px; }
+.drone button[aria-pressed='true'] { border-color: rgb(201 226 101 / 0.65); background: rgb(201 226 101 / 0.16); color: var(--lime); }
+.drone :is(.drone-shutter, .is-gold, #drone-shot-save) { border-color: #ffc93d; background: #ffc93d; color: #14181d; font-weight: 600; }
+.drone :is(.drone-shutter, .is-gold, #drone-shot-save):hover { background: #ffd666; }
+.drone-zoom button { width: 42px; padding: 0; font-size: 1.25rem; }
+.drone-zoom output { min-width: 42px; color: var(--lime); font-size: 1rem; text-align: center; }
+.drone:not([data-cam='sensor']) :is(#drone-vision, .drone-zoom) { display: none; }
+
+.drone-pad { position: absolute; right: 20px; bottom: 190px; width: 116px; height: 116px; border: 1px solid var(--edge); border-radius: 50%; background: var(--glass); touch-action: none; cursor: grab; }
+.drone-pad i { position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -21px; border-radius: 50%; background: var(--lime); opacity: 0.85; pointer-events: none; }
+
+.drone-end { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 0.5); }
+.drone-end > div { display: grid; gap: 14px; width: min(420px, 100%); padding: 22px 26px; background: rgb(13 18 11 / 0.92); }
+.drone-end h3 { color: var(--lime); font-size: 1.6rem; line-height: 1.1; letter-spacing: 0.1em; text-transform: uppercase; }
+.drone-end h3:focus { outline: none; }
+.drone-end dl { margin: 0; }
+.drone-end dl div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--edge); }
+.drone-end dd { margin: 0; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.drone-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.drone-acts > * { flex: 1; }
+.drone-acts .is-gold { flex-basis: 100%; }
+#drone-shot-save { display: grid; place-items: center; min-height: 40px; padding: 6px 13px; border-radius: 6px; font-size: 0.875rem; text-decoration: none; white-space: nowrap; }
+#drone-shot-save:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+#drone-shot > div { width: auto; max-width: 100%; padding: 14px; }
+#drone-shot img { display: block; max-width: min(820px, calc(100vw - 62px)); max-height: calc(100dvh - 150px); margin-inline: auto; border-radius: 6px; }
+.drone-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+
+@media (max-width: 760px), (max-height: 520px) {
+  .drone-title { display: none; }
+  .drone-read { left: 12px; right: 12px; justify-content: space-between; gap: 6px; padding: 6px 12px; }
+  .drone-read p { min-width: 0; }
+  .drone-read b { font-size: 1.2rem; }
+  .drone-read .is-extra { display: none; }
+  .drone-map { top: 74px; }
+  .drone-map canvas { width: 118px; height: 118px; }
+  .drone-map p { display: none; }
+  .drone-missions { left: 150px; top: 74px; width: 122px; }
+  .drone-dock { gap: 6px; }
+  .drone button { padding-inline: 11px; }
+  .drone-task { flex-wrap: wrap; gap: 2px 12px; justify-content: space-between; width: 100%; }
+  .drone-task p { order: 3; flex-basis: 100%; }
+  .drone-task button { order: 4; flex-basis: 100%; margin-top: 4px; }
+  .drone-pad { bottom: 262px; right: 14px; }
+  .drone[data-mission='photo'] .drone-pad { bottom: 330px; }
+}
+@media (max-height: 520px) {
+  .drone-read { left: auto; gap: 14px; }
+  .drone-map { top: 12px; }
+  .drone-map canvas { width: 96px; height: 96px; }
+  .drone-missions { left: 128px; top: 12px; }
+  .drone-task { width: auto; flex-wrap: nowrap; }
+  .drone-task p { order: 0; flex-basis: auto; }
+  .drone-task button { flex-basis: auto; margin: -4px 0; }
+  .drone-pad, .drone[data-mission='photo'] .drone-pad { bottom: 120px; }
+}
+.drone-try { top: calc(var(--gap) + 112px); }
+@media (prefers-reduced-motion: reduce) { .drone, .drone * { transition: none; } .drone :is(#drone-cams, #drone-auto, [data-mission='landing']) { display: none; } }

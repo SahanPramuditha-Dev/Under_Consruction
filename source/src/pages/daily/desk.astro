@@ -1,0 +1,67 @@
+---
+import '../../styles/daily.css';
+import '../../styles/desk.css';
+import Page from '../../components/Page.astro';
+import { LIMITS, SECTIONS } from '../../../worker/daily/words.js';
+
+/** Where Sahan writes The Daily Sahan, on a computer or a phone. Without the key it only shows the way to sign in. */
+const tools = [['heading', 'Heading'], ['bold', 'Bold'], ['italic', 'Italic'], ['link', 'Link'], ['list', 'List'], ['quote', 'Quote'], ['code', 'Code'], ['picture', 'Picture']];
+---
+
+<Page title="Writing desk | The Daily Sahan" description="Where The Daily Sahan is written." path="/daily/desk/" kind="daily desk" hidden>
+  {__CITY_PREVIEW__ && <div id="reader" hidden></div>}
+
+  <section id="sign-in" class="sign-in" aria-labelledby="sign-title" hidden>
+    <h1 id="sign-title">Your writing desk</h1>
+    <form id="code-ask"><p>Only Sahan can write here. A code goes to Sahan’s inbox, and it opens the desk on this device.</p><button type="submit" class="main-button">Email me a code</button></form>
+    <form id="code-enter" hidden><label for="code">The code from the email</label><div class="code-line"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="0000 0000" /><button type="submit" class="main-button">Open the desk</button></div><button type="button" class="plain" id="code-again">Send another code</button></form>
+    <p id="sign-says" class="says" role="status"></p>
+  </section>
+
+  <section id="list" aria-labelledby="list-title" hidden>
+    <header class="desk-head"><h1 id="list-title" tabindex="-1">Your writing desk</h1><button type="button" class="main-button" id="new">Write an article</button></header>
+    <p id="list-says" class="says" role="status"></p>
+    <div id="news" class="news-desk" hidden><p id="news-says" role="status"></p><button type="button" class="plain" id="news-draft">Draft an issue now</button></div>
+    <div id="articles"></div>
+    <footer class="desk-foot"><p id="readers"></p><p><a href="/daily/" data-front>See the paper</a> <a href="/daily/desk/notes/">Notes from the coffee shop</a> <button type="button" class="plain" id="sign-out">Sign out</button> <button type="button" class="plain" id="sign-out-all">Sign out on every device</button></p></footer>
+  </section>
+
+  <section id="editor" aria-label="Article" hidden>
+    <div class="bar">
+      <button type="button" class="plain" id="back">All articles</button>
+      <p id="saved" role="status"></p>
+      <div class="views" role="group" aria-label="View"><button type="button" id="view-write" aria-pressed="true">Write</button><button type="button" id="view-look" aria-pressed="false">Preview</button></div>
+      <button type="button" class="main-button" id="to-publish">Publish</button>
+    </div>
+    <div id="conflict" class="notice" role="alert" hidden><p>This article was changed on another device.</p><button type="button" id="take-theirs">Use that version</button> <button type="button" id="keep-mine">Keep what is here</button></div>
+    <form id="write" autocomplete="off">
+      <fieldset class="chips"><legend>Section</legend>{SECTIONS.map((s) => <label><input type="radio" name="section" value={s.id} /><span>{s.name}</span></label>)}</fieldset>
+      <label class="hush" for="title">Headline</label><textarea id="title" rows="1" maxlength={LIMITS.title} placeholder="Headline" enterkeyhint="next"></textarea>
+      <label class="hush" for="line">One line about it</label><textarea id="line" rows="1" maxlength={LIMITS.line} placeholder="One line that makes people want to read it" enterkeyhint="next"></textarea>
+      <div class="cover" id="cover"><img id="cover-picture" alt="" hidden /><div class="cover-do"><button type="button" id="cover-add">Add a cover picture</button><button type="button" class="plain" id="cover-remove" hidden>Remove it</button></div><label id="cover-alt" hidden>What the picture shows, for people who can’t see it<input id="alt" maxlength={LIMITS.alt} /></label></div>
+      <label class="hush" for="words">Your article</label><textarea id="words" rows="10" placeholder="Write here. A few honest lines are enough to start."></textarea>
+      <p class="start" id="start"><button type="button" class="plain" id="questions">Not sure how to begin? Start with a few questions</button></p>
+      <div class="tools" role="toolbar" aria-label="Text">{tools.map(([id, name]) => <button type="button" data-tool={id}>{name}</button>)}<span id="counted"></span></div>
+    </form>
+    <div id="look" hidden></div>
+    <input type="file" id="file" accept="image/*" hidden />
+  </section>
+
+  <dialog id="publish" aria-labelledby="publish-title">
+    <form method="dialog" id="publish-form">
+      <h2 id="publish-title">Ready to print?</h2>
+      <canvas id="card" width="1200" height="630" role="img" aria-label="The picture people see when you share the link"></canvas>
+      <p id="publish-address"></p>
+      <label class="tick" id="mail-line"><input type="checkbox" id="mail" /><span id="mail-words"></span></label>
+      <p id="publish-says" class="says" role="status"></p>
+      <div class="dialog-do"><button type="submit" class="main-button" id="publish-go">Publish</button><button type="button" id="publish-no">Not yet</button></div>
+    </form>
+    <div id="published" hidden>
+      <h2 tabindex="-1" id="published-title">It’s out</h2>
+      <p id="published-words"></p>
+      <div class="dialog-do"><a class="main-button" id="watch" href="/newspaper/#print">Watch it print</a><a id="read-it" href="/daily/">Read it</a><button type="button" id="copy-link">Copy the link</button><a id="linkedin" href="https://www.linkedin.com/" target="_blank" rel="noopener">Share on LinkedIn</a><button type="button" class="plain" id="publish-done">Done</button></div>
+    </div>
+  </dialog>
+  <dialog id="sure" aria-labelledby="sure-title"><form method="dialog"><h2 id="sure-title"></h2><p id="sure-words"></p><div class="dialog-do"><button value="yes" class="main-button" id="sure-yes"></button><button value="no">Keep it</button></div></form></dialog>
+  <script>import '../../daily/desk';</script>
+</Page>

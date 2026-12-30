@@ -1,0 +1,47 @@
+---
+import '../../styles/services.css';
+import Page from '../../components/Page.astro';
+import Quote from '../../components/Quote.astro';
+import { linked, NAME, trail } from '../../seo';
+import { MAKER, serviceFacts, SERVICES, type Service } from '../../services';
+
+export const getStaticPaths = () => SERVICES.map((service) => ({ params: { service: service.id }, props: { service } }));
+
+const { service: s } = Astro.props as { service: Service };
+const path = `/services/${s.id}/`;
+const facts = linked(serviceFacts(s), MAKER, trail([NAME, '/'], ['Work with me', '/work-with-me/'], [s.name, path]));
+const others = SERVICES.filter((o) => o !== s);
+---
+
+<Page title={`${s.title} | ${NAME}`} description={s.description} {path} picture={s.social} {facts}>
+  <div class="opener opener--service">
+    <p class="back"><a href="/work-with-me/">Work with me</a></p>
+    <h1>{s.heading}</h1>
+    <p class="lead">{s.lead}</p>
+    <p class="buttons"><a class="button button--gold" href="#quote">Ask for a quote</a></p>
+    <figure>
+      <img src={s.picture.src} alt={s.picture.alt} width="1440" height="900" fetchpriority="high" />
+      <figcaption>{s.picture.words}</figcaption>
+    </figure>
+  </div>
+
+  <section aria-labelledby="gets">
+    <h2 id="gets">What you get</h2>
+    <dl class="gets">{s.gets.map((g) => <div><dt>{g.what}</dt><dd>{g.how}</dd></div>)}</dl>
+  </section>
+
+  <section class="proof" aria-labelledby="proof">
+    <h2 id="proof">{s.proof.heading}</h2>
+    <p class="words">{s.proof.text}</p>
+    <p class="buttons">{s.proof.links.map((l) => <a class="button" href={l.href}>{l.label}</a>)}</p>
+  </section>
+
+  <section aria-labelledby="asked">
+    <h2 id="asked">Before you ask</h2>
+    <div class="asked">{s.asked.map((x) => <div><h3>{x.q}</h3><p>{x.a}</p></div>)}</div>
+  </section>
+
+  <Quote about={s.name} />
+
+  <p>I also build {others.map((o, i) => <>{i > 0 && ' and '}<a href={`/services/${o.id}/`}>{o.name.charAt(0) === '3' ? o.name : o.name.charAt(0).toLowerCase() + o.name.slice(1)}</a></>)}.</p>
+</Page>

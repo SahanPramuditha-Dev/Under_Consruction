@@ -1,0 +1,66 @@
+---
+/** The control screen of the drone. The words and numbers are written by src/city/drone/patrol.ts. */
+import '@fontsource/barlow-condensed/latin-600.css';
+import { DRONE, MISSIONS, PHOTO } from '../drone';
+---
+
+<section class="drone is-loading" id="drone" aria-labelledby="drone-name" hidden>
+  <div class="drone-view" id="drone-view" tabindex="-1" role="application" aria-label="Drone camera. Drag or use the arrow keys to look around, plus and minus to zoom."></div>
+  <canvas class="drone-hud" id="drone-hud" aria-hidden="true"></canvas>
+  <div class="drone-pip" id="drone-pip" aria-hidden="true" hidden><b>Sensor</b></div>
+
+  <div class="drone-panel drone-title"><h2 id="drone-name" tabindex="-1">{DRONE.name}</h2><p>{DRONE.kind}</p></div>
+  <div class="drone-panel drone-map" id="drone-map">
+    <canvas width="336" height="336" aria-hidden="true"></canvas>
+    <p>Tap the map to circle there</p>
+  </div>
+  <div class="drone-panel drone-missions" id="drone-missions" role="group" aria-label="Flight">
+    {MISSIONS.map(({ id, name }) => <button type="button" data-mission={id} aria-pressed={String(id === 'patrol') as 'true' | 'false'}>{name}</button>)}
+  </div>
+  <div class="drone-panel drone-read" aria-hidden="true">
+    <p><b id="drone-heading">000</b><span>Heading</span></p>
+    <p><b id="drone-alt">0</b><span>Alt m</span></p>
+    <p><b id="drone-knots">0</b><span>Knots</span></p>
+    <p class="is-extra"><b id="drone-climb">0</b><span>V/S m/s</span></p>
+    <p class="is-found"><b id="drone-found">0/6</b><span>Found</span></p>
+  </div>
+
+  <div class="drone-low">
+    <p class="drone-toast" id="drone-toast" role="status"></p>
+    <div class="drone-panel drone-task"><b id="drone-step">Patrol</b><p id="drone-clue" aria-live="polite"></p><span id="drone-time" role="timer" aria-live="off">0:00</span><button type="button" class="is-gold" id="drone-send" hidden>Send the Nightjar</button></div>
+    <div class="drone-panel drone-dock">
+      <div class="drone-set" id="drone-vision" role="group" aria-label="Sensor">
+        <button type="button" data-vision="day" aria-pressed="true">Normal</button><button type="button" data-vision="night" aria-pressed="false">Night</button><button type="button" data-vision="heat" aria-pressed="false">Heat</button>
+      </div>
+      <button type="button" class="drone-shutter" id="drone-shutter">Take picture</button>
+      <div class="drone-set" id="drone-light" role="group" aria-label="Light">
+        <button type="button" data-light="day" aria-pressed="true">Day</button><button type="button" data-light="evening" aria-pressed="false">Evening</button><button type="button" data-light="night" aria-pressed="false">Night</button>
+      </div>
+      <div class="drone-set drone-zoom"><button type="button" id="drone-out" aria-label="Zoom out">−</button><output id="drone-zoom">x1.0</output><button type="button" id="drone-in" aria-label="Zoom in">+</button></div>
+      <div class="drone-set" id="drone-cams" role="group" aria-label="Camera">
+        <button type="button" data-cam="sensor" aria-pressed="true">Sensor</button><button type="button" data-cam="chase" aria-pressed="false">Chase</button><button type="button" data-cam="nose" aria-pressed="false">Nose</button><button type="button" data-cam="orbit" aria-pressed="false">Orbit</button>
+      </div>
+      <div class="drone-set">
+        <button type="button" id="drone-auto" aria-pressed="true">Autopilot</button>
+        <button type="button" id="drone-leave">Leave</button>
+      </div>
+    </div>
+  </div>
+  <div class="drone-pad" id="drone-pad" aria-hidden="true" hidden><i></i></div>
+
+  <div class="drone-end" id="drone-end" hidden>
+    <div class="drone-panel" role="dialog" aria-labelledby="drone-end-title">
+      <h3 id="drone-end-title" tabindex="-1">Patrol complete</h3>
+      <p id="drone-end-text"></p>
+      <dl id="drone-end-rows"></dl>
+      <p class="drone-acts"><button type="button" class="is-gold" id="drone-end-send" hidden>Send the Nightjar</button><button type="button" id="drone-stay">Keep flying</button><button type="button" id="drone-again">Fly it again</button><button type="button" id="drone-land">Leave</button></p>
+    </div>
+  </div>
+  <div class="drone-end" id="drone-shot" hidden>
+    <div class="drone-panel" role="dialog" aria-label="Your picture">
+      <img id="drone-shot-picture" alt="Your picture of the city" />
+      <p class="drone-acts"><a id="drone-shot-save" download={PHOTO.file}>Save picture</a><button type="button" id="drone-shot-share">Share</button><button type="button" id="drone-shot-again">Take another</button></p>
+    </div>
+  </div>
+  <div class="drone-flash" id="drone-flash" aria-hidden="true"></div>
+</section>

@@ -1,0 +1,85 @@
+---
+import { readFileSync } from 'node:fs';
+import { isOpen } from '../lib';
+import { KINDS, OWNER, PROJECTS } from '../work';
+import saved from '../work/history.json';
+
+const history = saved.history as Record<string, (typeof saved.history)['SiteLens']>;
+const newest = (repos: string[]) => Math.max(...repos.map((r) => history[r]!.latest[0]!.time));
+const projects = PROJECTS.filter((p) => p.repos.length).map((p) => ({ ...p, last: newest(p.repos) })).sort((a, b) => b.last - a.last);
+const data = { owner: OWNER, taken: saved.taken, projects: projects.map((p) => ({ id: p.id, repos: p.repos })), history };
+
+/** Once the Lab shows every project as a machine, its screen keeps to what is being worked on now. */
+const few = isOpen('lab') ? 3 : projects.length;
+
+/** The Lab takes its pictures from here in the shared preview, so there the projects without public code come along too, unlisted. */
+const exhibits = __CITY_PREVIEW__ ? [...projects, ...PROJECTS.filter((p) => !p.repos.length)] : projects;
+
+// The shared preview is a single file, so there the pictures are part of it. The cards borrow theirs from the big ones, so each is there once.
+const src = (file: string) => (__CITY_PREVIEW__ ? `data:${file.endsWith('mp4') ? 'video/mp4' : 'image/webp'};base64,${readFileSync(`src/work/${file}`).toString('base64')}` : `/work/${file}`);
+---
+
+<section class="work" id="work" aria-label="What I am working on">
+  <div class="exhibits" id="exhibits">
+    {exhibits.map((p) => {
+      const pictures = [...(p.film ? [{ n: 0, words: p.film }] : []), ...p.pictures.map((words, i) => ({ n: i + 1, words }))];
+      return (
+        <article class="exhibit" data-exhibit={p.id} style={`--tint: ${p.tint}`} hidden>
+          <div class="show">
+            <button class="show-main" type="button" aria-label="Look closer" aria-pressed="false">
+              {pictures.map(({ n, words }, i) => n === 0
+                ? <video data-src={src(`${p.id}-0.mp4`)} data-poster={src(`${p.id}-0.webp`)} aria-label={words} width="960" height="600" muted loop playsinline preload="none"></video>
+                : <img data-src={src(`${p.id}-${n}.webp`)} alt={words} width="1440" height="900" decoding="async" hidden={i > 0} />)}
+            </button>
+            <div class="show-foot">
+              <p class="show-words" aria-live="polite">{pictures[0]!.words}</p>
+              {pictures.length > 1 && (
+                <div class="dots" role="group" aria-label="Pictures">
+                  {pictures.map(({ words }, i) => <button type="button" aria-label={words} aria-pressed={i === 0 ? 'true' : 'false'}><i></i></button>)}
+                </div>
+              )}
+            </div>
+          </div>
+          <div class="exhibit-words">
+            <h3 tabindex="-1">{p.name}</h3>
+            <p class="exhibit-short">{p.short}.</p>
+            <p>{p.text}</p>
+            <p class="exhibit-made">Made with {p.made}</p>
+            <p class="exhibit-links">{p.links.map((l, i) => <a class:list={['button', i === 0 && 'button--tint']} href={l.href} target="_blank" rel="noopener">{l.label}</a>)}</p>
+            <h4>Latest changes</h4>
+            <ol></ol>
+          </div>
+        </article>
+      );
+    })}
+  </div>
+
+  <div class="work-year">
+    <p id="work-week"></p>
+    <div aria-hidden="true">
+      <div class="weeks weeks--all" id="work-all"></div>
+      <div class="months" id="work-months"></div>
+    </div>
+  </div>
+
+  <div class="work-tools">
+    <div class="kinds" role="group" aria-label="Kind of project" hidden={few < projects.length}>
+      <button type="button" data-kind="" aria-pressed="true">Everything</button>
+      {Object.entries(KINDS).map(([id, name]) => <button type="button" data-kind={id} aria-pressed="false">{name}</button>)}
+    </div>
+    <p class="work-fresh" id="work-fresh" role="status"></p>
+  </div>
+
+  <div class="cards" id="work-list" data-few={few}>
+    {projects.map((p, i) => (
+      <button class="project" type="button" data-job={p.id} data-kind={p.kind} style={`--tint: ${p.tint}`} hidden={i >= few}>
+        <span class="project-picture"><img alt="" width="1440" height="900" decoding="async" /></span>
+        <span class="project-name"><b>{p.name}</b> <span class="project-when"></span></span>
+        <span class="project-short">{p.short}</span>
+        <span class="weeks" aria-hidden="true"></span>
+      </button>
+    ))}
+  </div>
+  {few === projects.length && <p class="work-more"><a href={`https://github.com/${OWNER}?tab=repositories`} target="_blank" rel="noopener">See everything public on GitHub</a></p>}
+  <script type="application/json" id="work-data" set:html={JSON.stringify(data).replace(/</g, '\\u003c')} />
+</section>

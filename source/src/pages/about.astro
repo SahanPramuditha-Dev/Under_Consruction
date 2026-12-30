@@ -1,0 +1,118 @@
+---
+import '../styles/about.css';
+import ContactCode from '../components/ContactCode.astro';
+import Page from '../components/Page.astro';
+import { EMAIL } from '../contact';
+import { portrait, PORTRAITS } from '../portraits';
+import { MAIN, PICKS } from '../projects';
+import { linked, NAME, PERSON, SITE, trail, WEBSITE } from '../seo';
+
+/** The page behind "In a hurry?": who Sahan is, in ten seconds. */
+const title = `About ${NAME} | Software engineering intern`;
+const description = 'Sahan Pramuditha is a software engineering intern at Gargantua Software Solutions and an ICT student in Sri Lanka. See the best projects, the path so far and how to get in touch.';
+const [face, ...others] = PORTRAITS;
+const photos = PORTRAITS.map((p, i) => ({ '@type': 'ImageObject', ...(i === 0 && { '@id': `${SITE}/about/#photo` }), url: SITE + portrait(p.id), contentUrl: SITE + portrait(p.id), width: p.width, height: p.height, caption: p.caption }));
+const facts = linked({ '@type': 'ProfilePage', '@id': `${SITE}/about/`, name: title, url: `${SITE}/about/`, mainEntity: { '@id': PERSON['@id'] }, isPartOf: { '@id': WEBSITE['@id'] }, primaryImageOfPage: { '@id': `${SITE}/about/#photo` } }, { ...PERSON, image: photos }, WEBSITE, trail([NAME, '/'], ['About', '/about/']));
+
+const picks = PICKS.map((id) => MAIN.find((p) => p.id === id)!);
+const path = [
+  { when: 'December 2026', what: 'Software engineering intern', where: 'Gargantua Software Solutions' },
+  { when: 'December 2024', what: 'E-commerce and website administrator', where: 'Wybe Fashion' },
+  { when: 'September 2024', what: 'ICT degree', where: 'I’m in the third year, and expect to finish in 2028' },
+  { when: 'September 2023', what: 'Production systems, for four months', where: 'Star Garments Group' },
+  { when: '2023', what: 'A Levels in Engineering Technology', where: 'ICT was one of my subjects' },
+];
+---
+
+<Page {title} {description} path="/about/" picture="/social/about.jpg" {facts}>
+  <section class="ticket-area" aria-label="Boarding pass">
+    <div class="ticket">
+      <div class="ticket-pass">
+        <p class="ticket-band"><b>SAHAN AIR</b> <span>Boarding pass</span></p>
+        <div class="ticket-main">
+          <img src={portrait(face.id)} alt={face.alt} width="640" height="640" fetchpriority="high" />
+          <div class="ticket-who">
+            <p class="label">Passenger</p>
+            <h1>Sahan Pramuditha</h1>
+            <p class="role">Software engineering intern at Gargantua Software Solutions</p>
+          </div>
+          <dl class="route">
+            <div><dt>From</dt><dd>Internship</dd></div>
+            <svg viewBox="0 0 120 40" aria-hidden="true"><path class="route-line" d="M4 34Q60 -2 116 34" /><path class="route-plane" transform="translate(60 16)" d="M20 0c0-1.700-1.800-2.600-4-2.600H7.500L-1.500-15h-4.200l4.600 12.400h-8.400l-3.600-4.700h-3L-13.800 0l-2.300 7.300h3l3.600-4.700h8.400L-5.700 15h4.200L7.500 2.600H16c2.200 0 4-.9 4-2.600z" /></svg>
+            <div><dt>To</dt><dd>Full-time role</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="ticket-stub">
+        <p class="ticket-band"><span>Keep this part</span></p>
+        <dl>
+          <div><dt>Status</dt><dd>Now boarding</dd></div>
+          <div><dt>Studying</dt><dd>ICT degree, third year</dd></div>
+          <div><dt>Based in</dt><dd>Sri Lanka</dd></div>
+          <div><dt>Connecting to</dt><dd>Cyber security</dd></div>
+        </dl>
+        <p class="ticket-code"><ContactCode /> <span>Scan to save my contact</span></p>
+      </div>
+    </div>
+    <p class="buttons reach">
+      <a class="button button--gold" href={`mailto:${EMAIL}`}>Email me</a>
+      <a class="button" href="/sahan-pramuditha-cv.pdf">See my CV</a>
+      <a class="button" href="https://github.com/SahanPramuditha-Dev">GitHub</a>
+      <a class="button" href="https://www.linkedin.com/in/sahan-pramuditha">LinkedIn</a>
+    </p>
+  </section>
+
+  <p class="lead">I support business systems, build applications and find out why something stopped working. A full-time role is next. The bigger goal is to become a cyber security expert or an ethical hacker, the white hat kind.</p>
+
+  <section aria-labelledby="departures">
+    <h2 id="departures">Departures: my best projects</h2>
+    <ul class="departures">
+      {picks.map((p) => (
+        <li>
+          <img src={`/work/${p.id}-1.webp`} alt="" width="1440" height="900" loading="lazy" decoding="async" />
+          <div>
+            <h3><a href={`/projects/${p.id}/`}>{p.name}</a></h3>
+            <p>{p.short}.</p>
+          </div>
+          <p class="made">{p.made}</p>
+          <span class="go" aria-hidden="true">Open</span>
+        </li>
+      ))}
+    </ul>
+    <p><a href="/projects/">See all projects</a></p>
+  </section>
+
+  <section class="hire" aria-labelledby="hire">
+    <h2 id="hire">Need something built?</h2>
+    <p class="words">I also make websites, 3D sites and shop systems for customers, as my own freelance work.</p>
+    <p><a class="button button--gold" href="/work-with-me/">Work with me</a></p>
+  </section>
+
+  <section aria-labelledby="photos">
+    <h2 id="photos">Away from the desk</h2>
+    <div class="photos">
+      {others.map((p) => <figure><img src={portrait(p.id)} alt={p.alt} width={p.width} height={p.height} loading="lazy" decoding="async" /><figcaption>{p.caption}</figcaption></figure>)}
+    </div>
+  </section>
+
+  <section aria-labelledby="skills">
+    <h2 id="skills">What I work with</h2>
+    <p class="words">Python, TypeScript, React, FastAPI, SQL and Firebase, in English and Sinhala.</p>
+  </section>
+
+  <section aria-labelledby="path">
+    <h2 id="path">The path so far</h2>
+    <ol class="path">
+      {path.map((x) => <li><span>{x.when}</span><div><h3>{x.what}</h3><p>{x.where}</p></div></li>)}
+    </ol>
+  </section>
+
+  <section class="minute" aria-labelledby="minute">
+    <img src="/city.jpg" alt="A small island city seen from above, with a school, an airport, a harbour and a cinema" width="1200" height="630" loading="lazy" decoding="async" />
+    <div>
+      <h2 id="minute">Got a minute?</h2>
+      <p>This site is also a small 3D city, made of the places in my life.</p>
+      <p><a class="button button--gold" href="/">Explore the city</a></p>
+    </div>
+  </section>
+</Page>

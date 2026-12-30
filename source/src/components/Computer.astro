@@ -1,0 +1,58 @@
+---
+import { NOW, PLAYLIST } from '../computer';
+
+/** The desktop of the computer in my room. Its logic is in src/city/computer.ts. */
+const now = NOW.filter((n) => n.words);
+const search = (s: string) => `https://www.youtube.com/results?search_query=${encodeURIComponent(s)}`;
+---
+
+<dialog class="pc" id="pc" aria-labelledby="pc-title">
+  <div class="pc-screen">
+    <svg class="pc-paper" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="pc-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2a52" /><stop offset="0.45" stop-color="#7a4b78" /><stop offset="0.72" stop-color="#ef8a62" /><stop offset="1" stop-color="#ffcf87" /></linearGradient>
+      </defs>
+      <rect width="1600" height="900" fill="url(#pc-sky)" />
+      <circle cx="1090" cy="560" r="74" fill="#ffe7b0" />
+      <path d="M0 610Q210 520 420 590T830 560T1230 600T1600 540V900H0z" fill="#8a4a63" />
+      <path d="M0 690Q260 600 520 670T1010 650T1600 640V900H0z" fill="#55345a" />
+      <path d="M0 780Q340 690 700 760T1600 730V900H0z" fill="#2a2344" />
+      <g fill="none" stroke="#1a1730" stroke-width="13" stroke-linecap="round"><path d="M1370 850Q1400 690 1360 540" /><path d="M1360 540q-70 -50 -140 -6M1360 540q-46 -74 -118 -80M1360 540q6 -84 74 -112M1360 540q66 -48 134 -14M1360 540q50 10 88 66" /></g>
+    </svg>
+    <div class="pc-bar">
+      <h2 id="pc-title" tabindex="-1">My computer</h2>
+      <span class="pc-clock" id="pc-clock"></span>
+      <button class="button" type="button" id="pc-close">Back to my room</button>
+    </div>
+    <nav class="pc-dock" aria-label="On this computer">
+      <button type="button" data-app="photos" aria-pressed="false"><i style="--app: #3f8f8a"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2" /><path d="M4 16l5-5 4 4 2.5-2.500L20 16" /><circle cx="15.5" cy="9.2" r="1.3" /></svg></i>Photos</button>
+      <button type="button" data-app="music" aria-pressed="false"><i style="--app: #c0504d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.500V6l10-2v11.5" /><circle cx="6.7" cy="17.5" r="2.3" /><circle cx="16.7" cy="15.5" r="2.3" /></svg></i>Music</button>
+      <button type="button" data-app="game" aria-pressed="false"><i style="--app: #a8743a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.500h1.500a2.25 2.25 0 0 1 0 4.500H16M8.5 3.500v2.500M12.5 3.500v2.5" /></svg></i>Coffee run</button>
+    </nav>
+    {now.length > 0 && <dl class="pc-note">{now.map((n) => <div><dt>{n.what}</dt><dd>{n.words}</dd></div>)}</dl>}
+
+    <section class="pc-window" data-window="photos" aria-labelledby="pc-photos" hidden>
+      <header><h3 id="pc-photos">Photos</h3><button type="button" class="pc-shut" aria-label="Close Photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></header>
+      <figure><img id="pc-photo" alt="" /><figcaption id="pc-words"></figcaption></figure>
+      <div class="pc-strip" id="pc-strip" role="group" aria-label="All photos"></div>
+    </section>
+
+    <section class="pc-window pc-window--small" data-window="music" aria-labelledby="pc-music" hidden>
+      <header><h3 id="pc-music">Music</h3><button type="button" class="pc-shut" aria-label="Close Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></header>
+      <p>What I play most. Each one opens on YouTube.</p>
+      <ol>{PLAYLIST.map((s) => <li><a href={search(`${s.name} ${s.by}`.trim())} target="_blank" rel="noopener"><b>{s.name || s.by}</b>{s.name && <span>{s.by}</span>}</a></li>)}</ol>
+    </section>
+
+    <section class="pc-window pc-window--game" data-window="game" aria-labelledby="pc-game" hidden>
+      <header><h3 id="pc-game">Coffee run</h3><button type="button" class="pc-shut" aria-label="Close Coffee run"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></header>
+      <p class="pc-score"><span id="run-score" aria-live="polite">0 cups</span><span id="run-best"></span></p>
+      <div class="pc-board">
+        <canvas id="run" width="720" height="480" tabindex="0" aria-label="Game board. Steer with the arrow keys."></canvas>
+        <div class="pc-over" id="run-over"><p id="run-says">Pick up the coffee. Don’t run into your own queue, or off the table.</p><button class="button button--gold" type="button" id="run-go">Play</button></div>
+      </div>
+      <div class="pc-pad" role="group" aria-label="Steer">
+        {[['left', 'M14.5 5.500L8 12l6.5 6.5'], ['up', 'M5.5 14.500L12 8l6.5 6.5'], ['down', 'M5.5 9.500L12 16l6.5-6.5'], ['right', 'M9.5 5.500L16 12l-6.5 6.5']].map(([way, d]) => <button type="button" data-way={way} aria-label={way!}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg></button>)}
+      </div>
+    </section>
+  </div>
+</dialog>

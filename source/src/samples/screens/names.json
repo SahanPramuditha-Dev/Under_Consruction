@@ -1,0 +1,110 @@
+{
+ "cafe-phone": {
+  "x": 20,
+  "y": 40,
+  "size": 24,
+  "weight": "400",
+  "type": "Gloock",
+  "colour": "rgb(255, 233, 228)",
+  "middle": false
+ },
+ "cafe-wide": {
+  "x": 56,
+  "y": 55,
+  "size": 26,
+  "weight": "400",
+  "type": "Gloock",
+  "colour": "rgb(255, 233, 228)",
+  "middle": false
+ },
+ "clothes-phone": {
+  "x": 20,
+  "y": 40,
+  "size": 25,
+  "weight": "600",
+  "type": "Familjen Grotesk",
+  "colour": "rgb(21, 23, 26)",
+  "middle": false
+ },
+ "clothes-wide": {
+  "x": 640,
+  "y": 47,
+  "size": 28,
+  "weight": "600",
+  "type": "Familjen Grotesk",
+  "colour": "rgb(21, 23, 26)",
+  "middle": true
+ },
+ "guests-phone": {
+  "x": 195,
+  "y": 43,
+  "size": 27,
+  "weight": "400",
+  "type": "Marcellus",
+  "colour": "rgb(255, 255, 255)",
+  "middle": true
+ },
+ "guests-wide": {
+  "x": 640,
+  "y": 59,
+  "size": 32,
+  "weight": "400",
+  "type": "Marcellus",
+  "colour": "rgb(255, 255, 255)",
+  "middle": true
+ },
+ "repair-phone": {
+  "x": 20,
+  "y": 44,
+  "size": 32,
+  "weight": "600",
+  "type": "Barlow Condensed",
+  "colour": "rgb(255, 255, 255)",
+  "middle": false
+ },
+ "repair-wide": {
+  "x": 56,
+  "y": 57,
+  "size": 32,
+  "weight": "600",
+  "type": "Barlow Condensed",
+  "colour": "rgb(255, 255, 255)",
+  "middle": false
+ },
+ "salon-phone": {
+  "x": 20,
+  "y": 39,
+  "size": 24,
+  "weight": "400",
+  "type": "Tenor Sans",
+  "colour": "rgb(233, 237, 243)",
+  "middle": false
+ },
+ "salon-wide": {
+  "x": 56,
+  "y": 54,
+  "size": 26,
+  "weight": "400",
+  "type": "Tenor Sans",
+  "colour": "rgb(233, 237, 243)",
+  "middle": false
+ },
+ "shop-phone": {
+  "x": 20,
+  "y": 39,
+  "size": 24,
+  "weight": "400",
+  "type": "Hedvig Letters Serif",
+  "colour": "rgb(35, 38, 43)",
+  "middle": false
+ },
+ "shop-wide": {
+  "x": 56,
+  "y": 47,
+  "size": 26,
+  "weight": "400",
+  "type": "Hedvig Letters Serif",
+  "colour": "rgb(35, 38, 43)",
+  "middle": false
+ }
+}

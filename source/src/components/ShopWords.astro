@@ -1,0 +1,19 @@
+---
+import { PRODUCTS, pageOf } from '../shop';
+
+/** What the shop says from the street: the sign by its door, as buttons. */
+---
+
+<p class="needs only-3d">
+  {PRODUCTS.map((p) => <button class="button" type="button" data-need={p.id}>{p.need}</button>)}
+</p>
+<p class="quick only-3d">
+  <button class="button button--gold" type="button" id="shop-enter">Just look around</button>
+  <a class="button" href="/coffee-shop/#reviews" data-to-board="reviews" data-reviews hidden>What customers say</a>
+  <span class="shop-hours"><span class="when-open">Open now</span><span class="when-closed">Closed, but you can still leave a note</span></span>
+</p>
+{/* Without the 3D city the services are ordinary links */}
+<ul class="shop-plain">
+  {PRODUCTS.map((p) => <li><a href={pageOf(p.id)}>{p.name}</a>. {p.good}</li>)}
+  <li><a href={pageOf()}>Ask for a quote</a></li>
+</ul>

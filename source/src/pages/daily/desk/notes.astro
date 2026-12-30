@@ -1,0 +1,48 @@
+---
+import '../../../styles/daily.css';
+import '../../../styles/desk.css';
+import '../../../styles/desk-notes.css';
+import Page from '../../../components/Page.astro';
+import { LONGEST } from '../../../../worker/cafe/rules.js';
+
+/** Where Sahan looks after the notice board of the coffee shop. It uses the same sign-in as the writing desk. */
+---
+
+<Page title="Notes | The coffee shop" description="Where the notes of the coffee shop are looked after." path="/daily/desk/notes/" kind="daily desk" hidden>
+  <section id="signed-out" class="sign-in" hidden>
+    <h1>Your notes</h1>
+    <p>Sign in at your writing desk first. It opens this page too.</p>
+    <p><a class="main-button" href="/daily/desk/">Go to the desk</a></p>
+  </section>
+  <section id="notes" hidden>
+    <header class="desk-head"><h1 tabindex="-1">Your notes</h1><p class="desk-links"><a href="/coffee-shop/" data-front>See the board</a> <a href="/daily/desk/">Writing desk</a></p></header>
+    <p id="says" class="says" role="status"></p>
+
+    <h2>Waiting for you</h2>
+    <div id="waiting"></div>
+
+    <h2>Your question</h2>
+    <form id="question" class="desk-form">
+      <p id="question-now"></p>
+      <details><summary>Ask something else</summary>
+        <label>The question <input name="text" maxlength={LONGEST.question} placeholder="Which place should open next?" /></label>
+        <label>The answers, one on each line. Two to five. <textarea name="choices" rows="4"></textarea></label>
+        <p>The votes start again from nothing.</p>
+        <button type="submit" class="main-button">Put it on the board</button>
+      </details>
+    </form>
+
+    <h2>Ask a customer for a review</h2>
+    <form id="invite" class="desk-form">
+      <label>Who is it for? <input name="customer" maxlength={LONGEST.business} placeholder="The name of the business" /></label>
+      <label>What did you build? Everyone sees this below the review. <input name="built" maxlength={LONGEST.business} placeholder="Business website" /></label>
+      <button type="submit" class="main-button">Make the link</button>
+      <p id="link" hidden><label>Send this to them. It works once, for 30 days, and is only shown now. <input id="link-text" readonly /></label> <button type="button" id="link-copy">Copy the link</button></p>
+      <div id="invites"></div>
+    </form>
+
+    <h2>On the board</h2>
+    <div id="up"></div>
+  </section>
+  <script>import '../../../daily/desk-notes';</script>
+</Page>

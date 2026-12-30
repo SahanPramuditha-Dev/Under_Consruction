@@ -1,0 +1,39 @@
+/* The words beside the open clock of the clock tower */
+.js.at-clock:not(.no3d) .panel :is(article, .panel-nav), .at-clock .clock { visibility: hidden; opacity: 0; animation: none; }
+.years { position: fixed; z-index: 3; left: var(--gap); bottom: var(--gap); width: min(400px, 34vw); display: grid; gap: 18px; }
+.years[hidden], .years-words [hidden] { display: none; }
+.years-words { display: grid; gap: 10px; text-shadow: 0 1px 12px rgb(12 14 18 / 0.6); }
+.years-words h2 { font: var(--title) clamp(1.75rem, 3vw, 2.5rem)/1.1 var(--display); text-wrap: balance; }
+.years-words p { color: var(--ink); font-size: 1.0625rem; line-height: 1.5; text-wrap: pretty; }
+.years-words .years-date { color: var(--gold); font: 600 1.25rem/1.2 var(--display); font-variant-numeric: tabular-nums; }
+.years-hint { color: var(--soft); font-size: 0.9375rem; }
+.years-steps { display: flex; margin-left: -8px; }
+.years-steps button { flex: 0 1 30px; min-width: 20px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; }
+.years-steps button::before { content: ''; display: block; width: 9px; height: 9px; margin: auto; border-radius: 50%; background: rgb(241 242 244 / 0.4); transition: scale 0.25s, background 0.25s; }
+.years-steps button:hover::before { background: var(--ink); }
+.years-steps [aria-current]::before { background: var(--gold); scale: 1.5; }
+.years-do { display: flex; gap: 10px; align-items: center; }
+.years .round { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); cursor: pointer; }
+.years .round:hover:enabled { background: #2d343d; }
+.years .round:disabled { opacity: 0.4; cursor: default; }
+.years .round svg { width: 22px; }
+.years:not(.is-there) > :not(.years-do), .years:not(.is-there) .round { visibility: hidden; }
+.years-words.is-new > * { animation: rise 0.7s both; }
+.years-words.is-new > :nth-child(2) { animation-delay: 0.08s; }
+.years-words.is-new > :nth-child(3) { animation-delay: 0.16s; }
+.at-clock .shade { background: linear-gradient(to bottom, rgb(12 14 18 / 0.5), transparent 110px), linear-gradient(to right, rgb(12 14 18 / 0.93), rgb(12 14 18 / 0.78) 30%, transparent 56%); }
+@media (max-width: 760px) {
+  .years { right: var(--gap); width: auto; gap: 10px; }
+  .years-words { min-height: 8.4em; align-content: end; gap: 6px; }
+  .years-words h2 { font-size: 1.5rem; }
+  .years-words p { font-size: 1rem; }
+  .years-words .years-date { font-size: 1.0625rem; }
+  .years-hint { font-size: 0.875rem; }
+  .years-steps button { height: 40px; flex: 1 1 0; }
+  .years-do .button { margin-right: auto; min-height: 44px; }
+  .at-clock .shade { background: linear-gradient(to bottom, rgb(12 14 18 / 0.5), transparent 90px), linear-gradient(to top, rgb(12 14 18 / 0.97) 200px, rgb(12 14 18 / 0.8) 290px, transparent 380px); }
+}
+@media (prefers-reduced-motion: reduce) { .years-words.is-new > * { animation: none; } }
+/* Without the 3D city, the moments are a plain list */
+.js:not(.no3d) .years-list { display: none; }
+.years-list { display: grid; gap: 10px; padding-left: 1.2em; }

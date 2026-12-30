@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-preview/
+.astro/
+.wrangler/
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+.DS_Store
+*.blend1

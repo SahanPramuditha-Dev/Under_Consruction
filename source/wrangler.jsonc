@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The Worker that already serves sahanpramuditha.com
+  "name": "under-consruction",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-03",
+  // Cloudflare needs this block before it will make a test link for a branch
+  "previews": { "durable_objects": { "bindings": [{ "name": "PAPER", "class_name": "Paper" }] } },
+  // The Daily Sahan is kept in a small database of its own (worker/daily/paper.js). These two lines have to stay, also when an older version of the site goes back up: they hold the articles and the notes from the coffee shop
+  "durable_objects": { "bindings": [{ "name": "PAPER", "class_name": "Paper" }] },
+  "migrations": [{ "tag": "daily-1", "new_sqlite_classes": ["Paper"] }],
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/films/*", "/daily", "/daily/*", "/coffee-shop", "/coffee-shop/"] },
+  // The paper looks at the news every morning at 7:07 in Sri Lanka (1:37 UTC): an issue on Sunday, on other days only if something can't wait
+  "triggers": { "crons": ["37 1 * * *"] },
+  // Leaves what was added in Cloudflare's dashboard alone. Without this, a deploy removes variables that are not listed here
+  "keep_vars": true,
+  // What is in cinemas comes from TMDB, with the secret TMDB_TOKEN. Letters from the letterbox. The key RESEND_API_KEY is a secret in Cloudflare and never belongs in this repository. Neither does PRESS_KEY, with which a drafted issue can be brought to the desk from outside, nor GEMINI_API_KEY, with which the paper drafts its news
+  "vars": { "LETTER_FROM": "Letterbox <notifications@sahanpramuditha.com>", "LETTER_TO": "sahan.dev.tech@gmail.com" },
+  "ratelimits": [
+    { "name": "LETTERS", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+    // How often one address may open a line to the others in the city. A whole class can share one address
+    { "name": "VISITS", "namespace_id": "1002", "simple": { "limit": 40, "period": 60 } },
+    // How often one address may look for a song on the TV in the coffee shop. That needs the secret YOUTUBE_KEY, which doesn't belong here either
+    { "name": "SONGS", "namespace_id": "1003", "simple": { "limit": 10, "period": 60 } }
+  ]
+}

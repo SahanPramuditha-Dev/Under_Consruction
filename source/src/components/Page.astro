@@ -1,0 +1,30 @@
+---
+import '@fontsource-variable/hanken-grotesk/wght.css';
+import '../styles/page.css';
+import Head from './Head.astro';
+import type { ComponentProps } from 'astro/types';
+
+/** An ordinary page to read, without the 3D city. It is quick to open, for people and for search engines. */
+type Props = ComponentProps<typeof Head> & {
+  /** Pages with a look of their own, such as the newspaper. */
+  kind?: string;
+};
+const { kind, ...head } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head><Head {...head} /></head>
+  <body class={kind}>
+    <a class="skip" href="#main">Skip to the page</a>
+    <header class="top">
+      <a class="name" href="/">Sahan Pramuditha</a>
+      <nav aria-label="Main"><a href="/about/">About</a> <a href="/projects/">Projects</a> <a href="/daily/">Articles</a> <a href="/work-with-me/">Work with me</a> <a href="/">The city</a></nav>
+    </header>
+    <main id="main"><slot /></main>
+    <footer>
+      <p>Made by Sahan Pramuditha in Sri Lanka.</p>
+      <p><a href="mailto:hello@sahanpramuditha.com">hello@sahanpramuditha.com</a> <a href="https://github.com/SahanPramuditha-Dev" rel="me">GitHub</a> <a href="https://www.linkedin.com/in/sahan-pramuditha" rel="me">LinkedIn</a> <a href="/privacy/">Privacy</a></p>
+    </footer>
+  </body>
+</html>

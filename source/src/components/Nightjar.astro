@@ -1,0 +1,40 @@
+---
+/** The stealth helicopter beside the lair and its night flight. The city draws the picture, so there is no canvas here. The words are in src/nightjar.ts. */
+import { PAINTS, TRIPS, VIEWS } from '../nightjar';
+import { LOADS, WEAPONS } from '../range';
+const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
+---
+
+<section class="sky nightjar" id="nightjar" aria-labelledby="nightjar-title" hidden>
+  <div class="nightjar-view" id="nightjar-view" tabindex="-1"></div>
+  <div class="sky-shade"></div>
+  <div class="nightjar-names" id="nightjar-names" role="group" aria-label="Parts of the helicopter"></div>
+  <div data-for="range">
+    <dl class="range-board"><div><dt>Time</dt><dd id="range-time"></dd></div><div><dt>Score</dt><dd id="range-score"></dd></div><div><dt>Targets left</dt><dd id="range-left"></dd></div></dl>
+    <p class="range-note" id="range-note" role="status"></p>
+    <div class="range-lock" id="range-lock" aria-hidden="true" hidden><i></i><span></span></div>
+    <div class="range-climb"><button type="button" data-climb="1" aria-label="Climb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6" /></svg></button><button type="button" data-climb="-1" aria-label="Sink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6" /></svg></button></div>
+  </div>
+  <div class="range-stick" id="range-stick" aria-hidden="true"><i></i></div>
+  <div class="nightjar-goal" id="nightjar-goal" aria-hidden="true" hidden><i></i><span></span></div>
+  <div class="sky-words" id="nightjar-words">
+    <p class="meta" id="nightjar-where"></p>
+    <h2 id="nightjar-title" tabindex="-1"></h2>
+    <p id="nightjar-text" aria-live="polite"></p>
+    <p><button class="button button--gold" type="button" id="nightjar-act"></button> <button class="nightjar-link" type="button" id="nightjar-range" hidden>{TRIPS[1].act}</button></p>
+  </div>
+  <div class="sky-tools">
+    <div class="nightjar-paints" role="group" aria-label="Paint">
+      {PAINTS.map((p, i) => <button type="button" data-paint={i} aria-pressed={i === 0 ? 'true' : 'false'} aria-label={p.name} title={p.name} style={`--a:${hex(p.tones[0])};--b:${hex(p.tones[1])};--c:${hex(p.tones[2])}`} />)}
+    </div>
+    <div class="nightjar-pick" data-for="hangar" role="group" aria-label="View">{VIEWS.map((v) => <button type="button" data-look={v.id}>{v.name}</button>)}</div>
+    <div class="nightjar-pick" data-for="ride" role="group" aria-label="Camera"><button type="button" data-seat="behind">Behind</button><button type="button" data-seat="nose">Nose camera</button></div>
+    <div class="nightjar-pick range-load" data-for="range" role="group" aria-label="What the bay carries">{LOADS.map((l, i) => <button type="button" data-load={l.id} aria-pressed={i === 0 ? 'true' : 'false'}>{l.name}</button>)}</div>
+    <div class="range-arms" data-for="range" role="group" aria-label="Weapons">{WEAPONS.map((w) => <button type="button" data-arm={w.id}><span>{w.name}</span><b></b><kbd>{w.key}</kbd></button>)}</div>
+    <div class="panel-nav">
+      <button class="button" type="button" id="nightjar-leave"></button>
+      <button class="round" type="button" data-sound aria-pressed="false" aria-label="Sound" title="Turn sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" class="cone" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" class="waves" /><path d="M16 9.5l5 5M21 9.5l-5 5" class="cross" /></svg></button>
+    </div>
+  </div>
+</section>
+<div class="nightjar-veil" id="nightjar-veil" aria-hidden="true"></div>

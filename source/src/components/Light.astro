@@ -1,0 +1,277 @@
+---
+/**
+ * The light front page: a film of the city and everything about me on one page, without 3D. Phones start here and enter the
+ * city from it; computers without a graphics card stay here. The head of City.astro decides which front page someone gets.
+ * Its styles only count while it is shown, so its names can't clash with the city's. src/light/light.ts makes it move.
+ */
+import { readFileSync } from 'node:fs';
+import { EMAIL, TOPICS } from '../contact';
+import { AHEAD, ALWAYS, BEHIND, BUILDS, CARDS, CERTIFICATES, COUNTED, DESIGNS, FACTS, HOW, MONTHS, PICKS, QUESTIONS, SAMPLES, SKILLS } from '../light/content';
+import Logo from './Logo.astro';
+import styles from '../styles/light.css?inline';
+
+const files = import.meta.glob<string>('../light/pictures/*', { eager: true, query: '?url', import: 'default' });
+const file = (name: string) => files[`../light/pictures/${name}`]!;
+// The preview of the city is one file, so the pictures go into it
+const shot = (name: string) => (__CITY_PREVIEW__ ? `data:image/webp;base64,${readFileSync(`src/work/${name}`).toString('base64')}` : `/work/${name}`);
+/** Pages outside the city are only on the live site. */
+const page = (path: string) => (__CITY_PREVIEW__ ? Astro.site!.origin : '') + path;
+const place = (id: string) => (__CITY_PREVIEW__ ? `#${id}` : `/${id}/`);
+const CV = page('/sahan-pramuditha-cv.pdf');
+const GITHUB = 'https://github.com/SahanPramuditha-Dev';
+const LINKEDIN = 'https://www.linkedin.com/in/sahan-pramuditha';
+const most = Math.max(...MONTHS.map((m) => m.n));
+---
+
+<style is:inline media="not all" id="light-style" set:html={styles}></style>
+<div id="light" hidden>
+  <script is:inline>
+    if (document.documentElement.dataset.light) {
+      document.getElementById('light-style').media = 'all';
+      document.getElementById('light').hidden = false;
+    }
+  </script>
+  <div class="hero">
+    <video id="l-film" muted loop playsinline preload="none" aria-label="My city in the evening, filmed from above" data-phone={file('hero-phone.mp4')} data-phone-still={file('hero-phone.webp')} data-pc={file('hero-pc.mp4')} data-pc-still={file('hero-pc.webp')}></video>
+    <script is:inline>
+      {
+        const film = document.getElementById('l-film');
+        if (document.documentElement.dataset.light) film.poster = innerWidth < 820 ? film.dataset.phoneStill : film.dataset.pcStill;
+      }
+    </script>
+    <header>
+      <a href="#l-top">Sahan Pramuditha</a>
+      <nav aria-label="Main"><a href="#l-projects">Projects</a><a href="#l-experience">Experience</a><a href="#l-services">Services</a><a href="#l-places">The city</a><a class="hire" href={page('/work-with-me/')}>Work with me</a></nav>
+    </header>
+    <div id="l-pins"></div>
+    <div class="say" id="l-top">
+      <h1>Hi, I’m Sahan.</h1>
+      <p class="role"><i></i>Software engineering intern, with a full-time role next</p>
+      <p>I build business systems, security tools and websites in Sri Lanka. This city is one of them.</p>
+      <div class="do"><a class="b gold enter on-phone" href="/?3d" data-enter>Enter the 3D city</a><a class="b see" href="#l-projects">See my work</a><a class="b" href={CV}>My CV</a></div>
+    </div>
+  </div>
+
+  <section class="facts" aria-label="In numbers">
+    <dl class="in">{FACTS.map((f) => <div><dt>{f.text}</dt><dd data-n={f.n}>{f.n}</dd></div>)}</dl>
+  </section>
+
+  <section id="l-projects">
+    <div class="in">
+      <h2>Selected work</h2>
+      <div class="list">
+        {PICKS.map((p) => (
+          <article class="p v">
+            <div class="show" style={`--t:${p.tint}`}>
+              <div class:list={['stage', { alone: !p.hand }]} data-until={p.until}>
+                <div class="s">{p.pictures.map((words, i) => <img src={shot(`${p.id}-${i + 1}.webp`)} alt={words} class:list={[{ on: !i, tall: p.id === 'sitelens' && i === 2 }]} width="1440" height="900" loading="lazy" decoding="async" />)}</div>
+                {p.hand && <div class="hand"><img src={shot(`${p.id}-phone.webp`)} alt={p.hand} width="480" height="960" loading="lazy" decoding="async" /></div>}
+              </div>
+              <div class="cap"><span>{p.pictures[0]}</span><span class="dots">{p.pictures.map((words, i) => <button type="button" aria-label={`Picture ${i + 1}: ${words}`} aria-pressed={i ? 'false' : 'true'}></button>)}</span></div>
+            </div>
+            <div class="tell">
+              <h3 class="named"><img src={file(`logo-${p.id}.webp`)} alt="" width="44" height="44" loading="lazy" />{p.name}</h3>
+              <p>{p.text}</p>
+              <ul>{p.does.map((x) => <li>{x}</li>)}</ul>
+              <p class="tech">Made with {p.made}</p>
+              <div class="acts"><a class="b" href={page(`/projects/${p.id}/`)} aria-label={`Read the story of ${p.name}`}>Read the story</a><a class="b" href={p.link.href} rel="noopener" aria-label={`${p.link.label}: ${p.name}`}>{p.link.label === 'Code' && <Logo name="github" />}{p.link.label}</a></div>
+            </div>
+          </article>
+        ))}
+      </div>
+      <p class="more"><a class="b" href={page('/projects/')}>See all projects</a></p>
+    </div>
+  </section>
+
+  <section class="code" id="l-code">
+    <div class="in">
+      <div class="v">
+        <h2>I build in the open</h2>
+        <p>These are the commits in my public repositories, month by month. September was the busiest, with work on E Store ERP, its customer portal and a group project called Scenic.</p>
+        <p class="note">Counted from GitHub on {COUNTED}</p>
+      </div>
+      <div class="bars" id="l-bars" role="img" aria-label={`Commits by month: ${MONTHS.map((m) => `${m.full} ${m.n}`).join(', ')}`}>
+        {MONTHS.map((m, k) => <div class:list={{ top: m.n === most }}><b>{m.n}</b><i style={`--n:${((m.n / most) * 145).toFixed(1)};--k:${k}`}></i><span>{m.month}</span></div>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="me" id="l-experience">
+    <div class="in">
+      <div class="who">
+        <div class="face"><img src={file('sahan.webp')} width="640" height="640" loading="lazy" alt="Sahan Pramuditha in a navy blazer and a white shirt" /></div>
+        <div class="txt">
+          <h2>I’m the person behind the city</h2>
+          <p class="who-lead">I support business systems, build applications and find out why something stopped working. I look after an online store too, so I know what software feels like from the other side of the counter.</p>
+          <ol class="way" data-still>
+            <svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="M20 0c0-1.700-1.800-2.600-4-2.600H7.500L-1.500-15h-4.200l4.600 12.400h-8.400l-3.600-4.700h-3L-13.800 0l-2.300 7.300h3l3.600-4.700h8.400L-5.700 15h4.200L7.500 2.600H16c2.200 0 4-.9 4-2.600z"></path></svg>
+            <li><span>Now</span><b>Software engineering intern</b></li><li><span>Next</span><b>A full-time role</b></li><li><span>The goal</span><b>Cyber security, as an expert or ethical hacker</b></li>
+          </ol>
+          <div class="do"><a class="b t" href={CV}>See my CV</a><a class="b" href={LINKEDIN} rel="noopener"><Logo name="linkedin" />LinkedIn</a></div>
+        </div>
+      </div>
+
+      <div class="years">
+        <h2>Where I’ve worked and studied</h2>
+        <div class="lines" aria-hidden="true"><span>Work</span><span>Studies</span></div>
+        <div class="rail" id="l-rail">
+          {AHEAD.map((s) => (
+            <div class:list={['stop next', { g: s.studies }]}>
+              {s.work && <i class={s.work}></i>}{s.study && <i class={`st ${s.study}`}></i>}
+              <time>{s.when}</time><b>{s.what}</b><p>{s.where}</p>
+            </div>
+          ))}
+          <div class="stop t" id="l-today"><i class="soon"></i><i class="st soon"></i><span>Today</span></div>
+          {BEHIND.map((s) => (
+            <div class:list={['stop', { g: s.studies }]}>
+              {s.work && <i class={s.work}></i>}{s.study && <i class={`st ${s.study}`}></i>}
+              <details name="l-stop" open={s.open}><summary><time>{s.when}</time><b>{s.what}</b><p>{s.where}</p></summary><ul class="did">{s.did!.map((x) => <li>{x}</li>)}</ul></details>
+            </div>
+          ))}
+          <div class="train" id="l-train" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="builds" id="l-builds">
+        <h2>What I build with</h2>
+        <p class="sub">Four kinds of work, and the tools behind each one. Open one to see its projects.</p>
+        <div class="kits">
+          {BUILDS.map((g) => (
+            <details class:list={['kit', { big: g.id === 'city' }]}>
+              <summary>
+                <span class="sight">
+                  {g.id === 'city'
+                    ? <><img src={file('hero-pc.webp')} alt="" width="1280" height="720" loading="lazy" /><video muted loop playsinline preload="none" data-film aria-hidden="true"></video></>
+                    : <img src={shot(`${g.id}-1.webp`)} alt="" width="1440" height="900" loading="lazy" decoding="async" />}
+                </span>
+                <span class="is"><b>{g.name}</b><span class="line">{g.text}</span><span class="tags">{g.tags.map((t) => <i>{t}</i>)}</span><span class="open">{g.projects.length} projects</span></span>
+              </summary>
+              <ul>{g.projects.map((p) => <li>{p.id === 'city' ? <div><b>{p.name}</b><span>{p.short}</span></div> : <a href={p.page ? page(p.page) : p.href} rel={p.page ? undefined : 'noopener'}><b>{p.name}</b><span>{p.short}</span></a>}</li>)}</ul>
+            </details>
+          ))}
+        </div>
+      </div>
+
+      <div class="pair">
+        <div>
+          <h2>What else I bring</h2>
+          <div class="also">{SKILLS.map(([a, b]) => <div><b>{a}</b><p>{b}</p></div>)}</div>
+        </div>
+        <div>
+          <h2>Certificates</h2>
+          <div class="also certs">{CERTIFICATES.map((c) => <div><span class="logo"><Logo name={c.logo} /></span><span class="d">{c.when}</span><b>{c.name}</b><p>{c.by}</p></div>)}</div>
+          <a class="plain" href="https://www.credly.com/users/sahan-pramuditha.530ca0b5" rel="noopener"><Logo name="credly" style="width:44px;height:26px" /><span>Check my badges on Credly</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="work" id="l-services">
+    <div class="in">
+      <h2>Need something built?</h2>
+      <p class="lead">I take on freelance work of my own. These are three things I can build for you.</p>
+      <div class="offers">
+        <article class="offer v">
+          <div class="demo" id="l-demo">
+            <div class="screens">
+              <div class="duo slide">
+                {DESIGNS.map(([id, name], k) => (
+                  <div class:list={['tel', { front: !k }]}>
+                    <div class="glass" tabindex="0" role="group" aria-label={`The ${name.toLowerCase()} design, to scroll`}><img data-src={file(`ipoint-${id}.webp`)} alt={`The ${name.toLowerCase()} design of the iPoint website on a phone`} width="440" /></div>
+                  </div>
+                ))}
+                <div class="name"><i class="real">Real project</i><b>iPoint</b><span>A phone shop, designed twice</span><div class="pick" role="group" aria-label="Design">{DESIGNS.map(([, name], k) => <button type="button" aria-pressed={k ? 'false' : 'true'}>{name}</button>)}</div></div>
+              </div>
+              {SAMPLES.map(([id, name]) => (
+                <div class="slide">
+                  <div class="wide"><img data-src={file(`s-${id}-wide.webp`)} alt={`Sample website for: ${name}, on a computer`} /></div>
+                  <div class="slim"><img data-src={file(`s-${id}-phone.webp`)} alt="The same website on a phone" /></div>
+                  <div class="name"><i>Sample</i><b>{name}</b></div>
+                </div>
+              ))}
+            </div>
+            <div class="kinds" role="group" aria-label="Website to show"><button type="button">iPoint</button>{SAMPLES.map(([, name]) => <button type="button">{name}</button>)}</div>
+          </div>
+          <div class="txt">
+            <h3>Business websites</h3>
+            <p>For shops, companies and services that need to be found and contacted. iPoint is one I designed for a real phone shop. The others are samples, one for each kind of business.</p>
+            <ul><li>What you sell, your hours and your place on the map</li><li>Buttons to call or message, within reach of a thumb</li><li>A form that sends each question to your email</li><li>Clear titles and descriptions for Google</li></ul>
+            <div class="acts"><a class="b" href={page('/services/business-websites/')}>More about websites</a><a class="b" href={page('/projects/ipoint/')}>Both iPoint designs</a></div>
+          </div>
+        </article>
+        <article class="offer v">
+          <div class="pic drift"><img src={file('hero-pc.webp')} alt="My 3D city in the evening" width="1280" height="720" loading="lazy" /></div>
+          <div class="txt">
+            <h3>3D interactive websites</h3>
+            <p>For products, showrooms and events that people should remember. My city is one you can walk through.</p>
+            <ul><li>Your product or place in 3D, made for you</li><li>Things to click, turn and open</li><li>A lighter version for phones</li></ul>
+            <a class="b" href={page('/services/3d-websites/')}>More about 3D</a>
+          </div>
+        </article>
+        <article class="offer v">
+          <div class="pic erp"><img src={shot('istore-1.webp')} alt="E Store ERP, with a week of sales" width="1440" height="900" loading="lazy" /></div>
+          <div class="txt">
+            <h3>Shop and inventory systems</h3>
+            <p>For shops that have outgrown a notebook or a spreadsheet. E Store ERP is one I built, and its code is public.</p>
+            <ul><li>Billing, stock, returns and repairs in one place</li><li>Each member of staff sees only what they need</li><li>Can keep billing when the internet is down</li></ul>
+            <a class="b" href={page('/services/shop-systems/')}>More about shop systems</a>
+          </div>
+        </article>
+      </div>
+      <div class="deal">
+        <div><h2>How it works</h2><ol class="steps">{HOW.map(([a, b]) => <li><b>{a}</b><p>{b}</p></li>)}</ol></div>
+        <div class="slip v">
+          <h3>What you always get</h3>
+          <dl>{ALWAYS.map(([a, b]) => <div><dt>{a}<span>Included</span></dt><dd>{b}</dd></div>)}<div class="sum"><dt>Your price<span>After we talk</span></dt></div></dl>
+          <a class="b" href={page('/work-with-me/')}>Ask for a free quote</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="places" id="l-places">
+    <div class="in">
+      <h2>Places in my city</h2>
+      <p class="lead on-phone">Pick one and the 3D city opens right there.</p>
+      <p class="lead on-pc">Every place has a page with its story, photos and links.</p>
+      <div class="cards" id="l-cards" tabindex="0" role="group" aria-label="Places in the city">
+        {CARDS.map(([id, name, text]) => <a href={place(id)} data-to={id}><img src={file(`${id}.webp`)} alt="" loading="lazy" width="640" height="512" /><div><h3>{name}</h3><p>{text}</p></div></a>)}
+      </div>
+      <div class="move"><div class="bar"><i id="l-how"></i></div><button type="button" id="l-back" aria-label="Previous places"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"></path></svg></button><button type="button" id="l-on" aria-label="More places"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></button></div>
+      <a class="film" href={place('cinema')} data-to="cinema">
+        <div class="pic"><img src={file('city-grey.webp')} alt="The city at first, with plain white buildings" width="1100" height="488" loading="lazy" /><img class="made" src={file('city-made.webp')} alt="The same view a day later, in colour" width="1100" height="488" loading="lazy" /><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z"></path></svg></div>
+        <div><h3>The making of this city</h3><p>From grey boxes to a place you can walk through, in 48 seconds. It’s showing at the cinema.</p></div>
+      </a>
+      <p class="why on-pc"><b>Want to walk around in 3D?</b> This browser is drawing without a graphics card. In Chrome or Edge, open Settings, then System, turn on graphics acceleration and restart the browser. You can also open this site on your phone. <button type="button" class="anyway" data-enter>Open the 3D city anyway</button> <span class="slow">It will be slow here.</span></p>
+    </div>
+  </section>
+
+  <section class="ask">
+    <div class="in"><h2>Good to know</h2><div>{QUESTIONS.map(([q, a]) => <details name="l-question"><summary>{q}</summary><p>{a}</p></details>)}</div></div>
+  </section>
+
+  <section class="post" id="l-letter">
+    <div class="in">
+      <div class="side"><h2>Write me a letter</h2><p>About a job, a project or a question. I read every one.</p><div class="mail"><a href={`mailto:${EMAIL}`}>{EMAIL}</a><button type="button" id="l-copy">Copy</button></div></div>
+      <form class="sheet v" id="l-sheet" novalidate>
+        <p class="dear">Dear Sahan,</p>
+        <div class="stamp" aria-hidden="true"><img src={file('home.webp')} alt="" loading="lazy" /></div>
+        <fieldset><legend>I’m writing about</legend>{TOPICS.map((x, k) => <label><input type="radio" name="category" value={x} checked={!k} /><span>{x}</span></label>)}</fieldset>
+        <label class="f">My letter<textarea name="message" maxlength="4500"></textarea></label>
+        <label class="f">My name<input name="fullName" autocomplete="name" maxlength="100" /></label>
+        <label class="f">My email, for your answer<input name="email" type="email" autocomplete="email" maxlength="254" /></label>
+        <label class="trap" aria-hidden="true">Leave this empty<input name="website" tabindex="-1" autocomplete="off" /></label>
+        <button class="b">Post the letter</button>
+        <p class="told" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+  <footer>
+    <div class="in"><span>Sahan Pramuditha, Sri Lanka</span><nav aria-label="Elsewhere"><a href={GITHUB} rel="noopener"><Logo name="github" />GitHub</a><a href={LINKEDIN} rel="noopener"><Logo name="linkedin" />LinkedIn</a><a href={page('/projects/')}>Projects</a><a href={page('/about/')}>About</a><a href={page('/privacy/')}>Privacy</a></nav></div>
+  </footer>
+</div>
+<script is:inline>
+  // The city's own front page doesn't need any of this
+  if (!document.documentElement.dataset.light) document.querySelectorAll('#light, #light-style').forEach((x) => x.remove());
+</script>

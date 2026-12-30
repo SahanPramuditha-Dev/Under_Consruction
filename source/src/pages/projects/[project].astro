@@ -1,0 +1,56 @@
+---
+import Page from '../../components/Page.astro';
+import { MAIN, type MainProject } from '../../projects';
+import { linked, NAME, PERSON, SITE, trail } from '../../seo';
+
+export const getStaticPaths = () => MAIN.map((project, i) => ({ params: { project: project.id }, props: { project, next: MAIN[(i + 1) % MAIN.length]! } }));
+
+const { project: p, next } = Astro.props as { project: MainProject; next: MainProject };
+const path = `/projects/${p.id}/`;
+const repo = p.links.find((l) => l.href.startsWith('https://github.com/'))?.href;
+const facts = linked(
+  { ...(repo ? { '@type': 'SoftwareSourceCode', codeRepository: repo } : { '@type': 'CreativeWork' }), name: p.name, description: p.description, url: SITE + path, image: `${SITE}/social/${p.id}.jpg`, author: { '@id': PERSON['@id'] } },
+  PERSON,
+  trail([NAME, '/'], ['Projects', '/projects/'], [p.name, path]),
+);
+---
+
+<Page title={`${p.name}: ${p.what} | ${NAME}`} description={p.description} {path} picture={`/social/${p.id}.jpg`} {facts}>
+  <div class="opener">
+    <p class="back"><a href="/projects/">All projects</a></p>
+    <h1>{p.name}</h1>
+    <p class="lead">{p.text}</p>
+    <p class="buttons">{p.links.map((l, i) => <a class:list={['button', i === 0 && 'button--gold']} href={l.href}>{l.label}</a>)}</p>
+  </div>
+  {p.story?.map((part, i) => (
+    <section aria-labelledby={`story-${i}`}>
+      <h2 id={`story-${i}`}>{part.heading}</h2>
+      {part.text.map((words) => <p class="words">{words}</p>)}
+    </section>
+  ))}
+  <section aria-labelledby="does">
+    <h2 id="does">What it can do</h2>
+    <ul class="does">{p.does.map((line) => <li>{line}</li>)}</ul>
+    <p class="words">Made with {p.made}.</p>
+  </section>
+  <section aria-labelledby="pictures">
+    <h2 id="pictures">Pictures</h2>
+    <div class="shots">
+      {p.pictures.map((words, i) => (
+        <figure>
+          <img src={`/work/${p.id}-${i + 1}.webp`} alt={`${p.name}: ${words.charAt(0).toLowerCase()}${words.slice(1)}`} width="1440" height="900" loading={i ? 'lazy' : 'eager'} decoding="async" />
+          <figcaption>{words}</figcaption>
+        </figure>
+      ))}
+      {p.phone && (
+        <figure class="hand">
+          <img src={`/work/${p.id}-phone.webp`} alt={`${p.name} on a phone: ${p.phone.charAt(0).toLowerCase()}${p.phone.slice(1)}`} width="480" height="960" loading="lazy" decoding="async" />
+          <figcaption>On a phone: {p.phone.charAt(0).toLowerCase() + p.phone.slice(1)}</figcaption>
+        </figure>
+      )}
+    </div>
+  </section>
+  {p.id === 'istore' && <p>Do you run a shop? <a href="/services/shop-systems/">I can build a system for yours</a>.</p>}
+  {p.id === 'ipoint' && <p>Does your business need a website? <a href="/services/business-websites/">I can build one for you</a>.</p>}
+  <p>Next project: <a href={`/projects/${next.id}/`}>{next.name}</a></p>
+</Page>

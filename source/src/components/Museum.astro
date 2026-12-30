@@ -1,0 +1,45 @@
+---
+import { LEVELS } from '../museum';
+
+/** The inside of the Museum. The words are in src/museum.ts. */
+---
+
+<section class="sky mus" id="mus" aria-labelledby="mus-title" hidden>
+  <canvas id="mus-view" tabindex="-1" aria-hidden="true"></canvas>
+  <div class="sky-shade"></div>
+  <div class="tags" id="mus-names" role="group" aria-label="In the Museum"></div>
+  <p class="mus-stamps" id="mus-stamps" role="img" aria-label="Stamp card">
+    {[...LEVELS].reverse().map((l) => <i data-stamp={l.id} title={l.name}>{l.button}</i>)}
+  </p>
+  <p class="mus-news" id="mus-news" role="status"></p>
+  <div class="sky-words" id="mus-words">
+    <p class="meta" id="mus-where"></p>
+    <h2 id="mus-title" tabindex="-1"></h2>
+    <p id="mus-text" aria-live="polite"></p>
+    <p class="mus-mine" id="mus-mine" hidden></p>
+    <p class="mus-type" id="mus-typing" hidden>
+      <input id="mus-type" type="text" autocomplete="off" spellcheck="false" />
+      <output id="mus-code" for="mus-type"></output>
+    </p>
+    <p class="mus-do">
+      <button class="button button--gold" type="button" id="mus-act"></button>
+      <button class="button" type="button" id="mus-person" aria-pressed="false"></button>
+      <button class="button" type="button" id="mus-link"></button>
+    </p>
+  </div>
+  <div class="mus-lift" id="mus-lift" role="group" aria-label="Lift">
+    {LEVELS.map((l) => (
+      <button type="button" data-level={l.id} title={l.name}><b>{l.button}</b><span>{l.name}</span></button>
+    ))}
+  </div>
+  <div class="sky-tools">
+    <div class="panel-nav">
+      <button class="button" type="button" id="mus-leave">Leave</button>
+      <button class="round" type="button" id="mus-night" aria-pressed="false" aria-label="Night visit" title="Night visit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.6A7.8 7.8 0 0 1 9.4 5a7.8 7.8 0 1 0 9.6 9.6z" /></svg></button>
+      <button class="round" type="button" data-sound aria-pressed="false" aria-label="Sound" title="Turn sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" class="cone" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11" class="waves" /><path d="M16 9.5l5 5M21 9.5l-5 5" class="cross" /></svg></button>
+      <button class="round" type="button" id="mus-previous" aria-label="Previous exhibit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5" /></svg></button>
+      <button class="round" type="button" id="mus-next" aria-label="Next exhibit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5" /></svg></button>
+    </div>
+  </div>
+</section>
+<div class="lair-veil" id="mus-veil" hidden><p id="mus-wait" role="status" hidden>Opening the Museum<i></i></p></div>

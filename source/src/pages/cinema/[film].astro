@@ -1,0 +1,11 @@
+---
+import City from '../../components/City.astro';
+import { FILMS } from '../../cinema';
+import { isOpen } from '../../lib';
+
+/** Each film has its own address, to put in a CV or a message. */
+export function getStaticPaths() {
+  return isOpen('cinema') ? FILMS.map((f) => ({ params: { film: f.id } })) : [];
+}
+---
+<City active="cinema" film={Astro.params.film} />

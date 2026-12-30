@@ -1,0 +1,63 @@
+/* The inside of the Museum */
+.mus { background: #15120f; }
+.mus .sky-shade { background: radial-gradient(ellipse 66% 66% at 0% 100%, rgb(14 11 8 / 0.95), rgb(14 11 8 / 0.72) 48%, transparent), radial-gradient(ellipse 40% 32% at 100% 100%, rgb(14 11 8 / 0.62), transparent); transition: opacity 0.8s; }
+.mus .sky-words { width: min(430px, 40vw); }
+.mus .sky-words p { color: #e6dfd3; }
+.mus .sky-words .meta { color: var(--gold); }
+.mus .sky-words.is-new > * { animation: rise 0.7s both; }
+.mus-do { display: flex; flex-wrap: wrap; gap: 10px; pointer-events: auto; }
+.mus .button { pointer-events: auto; }
+.mus :is(.sky-words, .mus-lift, .tags) { transition: opacity 0.6s; }
+.mus.is-moving :is(.sky-words, .tags) { opacity: 0; visibility: hidden; }
+.mus.is-moving .sky-shade { opacity: 0.35; }
+.mus .panel-nav { gap: 10px; }
+.mus .round { flex: none; padding: 0; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); cursor: pointer; }
+.mus .round:hover { background: #2d343d; }
+.mus .round svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mus .tag { position: absolute; left: 0; top: 0; }
+.mus-lift { position: absolute; right: var(--gap); top: 50%; translate: 0 -56%; display: grid; gap: 4px; padding: 8px; border: 1px solid rgb(216 180 118 / 0.35); border-radius: 30px; background: rgb(20 17 14 / 0.72); }
+.mus-lift button { position: relative; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: #efe7d8; font: 600 0.9375rem/1 var(--display); cursor: pointer; }
+.mus-lift button:hover:enabled { background: rgb(255 255 255 / 0.13); }
+.mus-lift button[aria-current] { background: var(--gold); color: #17150f; }
+.mus-lift b { font-weight: 600; }
+.mus-lift span { position: absolute; right: calc(100% + 16px); top: 50%; translate: 0 -50%; padding: 7px 12px; border-radius: 8px; background: rgb(20 17 14 / 0.9); color: #efe7d8; font-weight: 500; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.mus-lift button:is(:hover, :focus-visible) span { opacity: 1; }
+.mus .button[hidden], .mus p[hidden] { display: none; }
+.mus .round[aria-pressed='true']:not([data-sound]) { background: var(--gold); color: #17150f; }
+.mus-stamps { position: absolute; left: var(--gap); top: var(--gap); display: flex; gap: 6px; margin: 0; }
+.mus-stamps i { display: grid; place-items: center; width: 30px; height: 30px; border: 1.5px dashed rgb(216 180 118 / 0.55); border-radius: 50%; color: rgb(239 231 216 / 0.6); background: rgb(20 17 14 / 0.5); font: 600 0.75rem/1 var(--display); }
+.mus-stamps i.is-in { border: 1.5px solid var(--gold); background: var(--gold); color: #17150f; }
+.mus-stamps i.is-fresh { animation: stamped 0.6s both; }
+@keyframes stamped { from { opacity: 0; scale: 2.4; rotate: -24deg; } 60% { opacity: 1; scale: 0.92; rotate: -8deg; } to { scale: 1; rotate: -8deg; } }
+.mus-news { position: absolute; left: 50%; top: var(--gap); translate: -50% 0; margin: 0; padding: 9px 16px; border-radius: 99px; background: rgb(20 17 14 / 0.86); color: #f3ead9; text-align: center; white-space: nowrap; transition: opacity 0.4s; }
+.mus-news:empty { opacity: 0; }
+.mus-type { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; pointer-events: auto; }
+.mus-type input { width: 190px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: rgb(255 255 255 / 0.95); color: #17150f; font: 500 1rem/1.2 var(--text); }
+.mus-type output { color: var(--gold); font: 600 1.25rem/1.2 var(--display); letter-spacing: 0.12em; overflow-wrap: anywhere; }
+.mus-mine { font-style: italic; }
+@media (max-width: 760px) {
+  .mus .sky-words { right: var(--gap); bottom: calc(var(--gap) + 64px); width: auto; gap: 9px; }
+  .mus .sky-words h2 { font-size: 1.5rem; }
+  .mus .sky-words p { font-size: 0.9375rem; }
+  .mus .sky-shade { background: linear-gradient(to top, rgb(14 11 8 / 0.94) 24%, transparent 58%); }
+  .mus .sky-tools { left: var(--gap); justify-items: stretch; }
+  .mus .sky-tools .panel-nav { display: flex; flex-wrap: nowrap; justify-content: flex-end; }
+  .mus #mus-leave { margin-right: auto; }
+  .mus-lift { top: var(--gap); translate: none; grid-auto-flow: column; right: 50%; translate: 50% 0; }
+  .mus-lift span { display: none; }
+  .mus-stamps { top: calc(var(--gap) + 70px); left: 50%; translate: -50% 0; }
+  .mus-stamps i { width: 24px; height: 24px; font-size: 0.625rem; }
+  .mus-news { top: calc(var(--gap) + 104px); width: max-content; max-width: calc(100vw - 2 * var(--gap)); }
+}
+@media (max-height: 480px) {
+  .mus-lift { grid-auto-flow: column; top: var(--gap); translate: none; }
+  .mus-lift span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .mus-stamps i.is-fresh { animation: none; } }
+.mus .is-lotus { position: relative; padding-left: 1.35em; }
+.mus .is-lotus::before { content: ''; position: absolute; left: 0.2em; top: 0.32em; width: 0.62em; height: 0.62em; border-radius: 0 100% 0 100%; rotate: 45deg; background: var(--gold); }
+
+/* While the halls are being made ready */
+#mus-wait { position: absolute; inset: 0; margin: auto; width: 180px; height: 48px; display: grid; justify-items: center; align-content: center; gap: 14px; color: #f3efe6; font-size: 0.9375rem; animation: fade 0.6s; }
+#mus-wait[hidden] { display: none; }
+#mus-wait i { width: 100%; height: 2px; border-radius: 2px; background: linear-gradient(#d9b26a 0 0) 0 / calc(var(--part, 0) * 100%) 100% no-repeat rgb(255 255 255 / 0.16); }

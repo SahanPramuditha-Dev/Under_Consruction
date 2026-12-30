@@ -1,0 +1,115 @@
+---
+import Samples from './Samples.astro';
+import { EMAIL } from '../contact';
+import { ALWAYS, HOW, KINDS, linkTo, PRODUCTS, pageOf } from '../shop';
+
+/** What someone sees inside the shop: a name to try on, the tag of each product, and the receipt. */
+interface Props { name: string }
+const { name } = Astro.props;
+const away = __CITY_PREVIEW__ ? { target: '_blank', rel: 'noopener' } : {};
+---
+
+<div class="shop-bar" id="shop-bar" hidden>
+  <label for="shop-name">Try your business name on it <input id="shop-name" maxlength="40" autocomplete="organization" placeholder="Your business" aria-describedby="shop-private" /></label>
+  <button class="button button--gold" type="button" id="shop-ask">Ask for a quote</button>
+  <button class="button" type="button" id="shop-leave">Go outside</button>
+  <p id="shop-private">It stays in your browser unless you send it to me.</p>
+  <p class="shop-more"><button type="button" data-read="steps">How it works</button> <button type="button" data-read="always">What you always get</button></p>
+</div>
+
+{PRODUCTS.map((p) => (
+  <section class="price-tag" data-product={p.id} data-name={p.name} aria-labelledby={`tag-${p.id}`} hidden>
+    <div class="price-paper">
+      <h2 id={`tag-${p.id}`} tabindex="-1">{p.name}</h2>
+      <h3>Good for</h3>
+      <p>{p.good}</p>
+      <h3>You get</h3>
+      <ul>{p.gets.map((g) => <li>{g}</li>)}</ul>
+      <p class="price-do">
+        <button type="button" class="price-pick" data-pick={p.id} aria-pressed="false"><span class="off">Add to my receipt</span><span class="on">On your receipt</span></button>
+        <button type="button" class="price-ask" data-ask={p.id}>Ask for a quote</button>
+      </p>
+      <p class="price-real">{p.real.to === 'city'
+        ? <a href="/" data-home>See a real one</a>
+        : <a href={linkTo(p.real.to)} {...away}>See a real one</a>} <span>{p.real.words}</span></p>
+      <p class="price-more"><a href={pageOf(p.id)} {...away}>See the full page</a> <button type="button" data-back>Back to the shelf</button></p>
+    </div>
+  </section>
+))}
+
+<section class="price-tag wall-card" data-panel="demo" aria-labelledby="tag-demo" hidden>
+  <div class="price-paper">
+    <h2 id="tag-demo" tabindex="-1">See your own website</h2>
+    <fieldset class="trades">
+      <legend>What kind of business is it?</legend>
+      {KINDS.map(([id, name], i) => <label class="trade"><input type="radio" name="kind" value={id} data-name={name} checked={!i} /> <span>{name}</span></label>)}
+    </fieldset>
+    <label for="demo-name">Its name <input id="demo-name" maxlength="40" autocomplete="organization" placeholder="Your business" /></label>
+    <p class="demo-note">It works, so scroll it and click around. It is only a sample: yours gets its own design, words and pictures.</p>
+    <p class="price-do"><button type="button" id="demo-open">Open it full size</button><button type="button" class="price-ask" data-demo-ask>Ask for one like this</button></p>
+    <p class="price-real"><a href={linkTo('/projects/ipoint/')} {...away}>See a real one</a> <span>iPoint, a phone shop</span></p>
+    <p class="price-more"><button type="button" data-back>Back to the shelf</button></p>
+  </div>
+</section>
+{([['steps', 'How it works', HOW], ['always', 'What you always get', ALWAYS]] as const).map(([id, title, list]) => (
+  <section class="price-tag wall-card" data-panel={id} aria-labelledby={`tag-${id}`} hidden>
+    <div class="price-paper">
+      <h2 id={`tag-${id}`} tabindex="-1">{title}</h2>
+      <ol class={id === 'steps' ? 'numbered' : ''}>{list.map((x) => <li data-word={x.what}><b>{x.what}</b> {x.how}</li>)}</ol>
+      <p class="price-do"><button type="button" class="price-ask" data-ask="">Ask for a quote</button></p>
+      <p class="price-more"><button type="button" data-back>Back to the shelf</button></p>
+    </div>
+  </section>
+))}
+
+<!-- The sample website itself. It lies on the big screen in the shop, or fills the window -->
+<Samples />
+<div class="wall-site" id="wall-site" hidden><div id="sample-site"></div><button type="button" id="wall-open">Open it full size</button></div>
+<dialog class="full-site" id="full-site" aria-labelledby="full-title">
+  <header>
+    <h2 id="full-title">Sample website</h2>
+    <label class="full-kind"><span>Kind of business</span> <select id="full-kind">{KINDS.map(([id, name]) => <option value={id}>{name}</option>)}</select></label>
+    <div class="full-size" role="group" aria-label="Screen"><button type="button" data-screen="wide" aria-pressed="true">Computer</button><button type="button" data-screen="phone" aria-pressed="false">Phone</button></div>
+    <button type="button" class="full-ask" data-demo-ask>Ask for one like this</button>
+    <button type="button" id="full-close">Close</button>
+  </header>
+  <div class="full-stage" id="full-stage"></div>
+</dialog>
+
+<section class="receipt" id="receipt" aria-labelledby="receipt-title" hidden>
+  <div class="receipt-paper">
+    <header>
+      <h2 id="receipt-title" tabindex="-1">{name}</h2>
+      <p id="receipt-when"></p>
+      <p class="when-closed">Closed, but you can still leave a note</p>
+    </header>
+    <form id="receipt-form" novalidate>
+      <fieldset>
+        <legend>I’d like a quote for</legend>
+        {[...PRODUCTS.map((p) => ({ id: p.id, name: p.name })), { id: 'else', name: 'Something else' }].map((p) => (
+          <label class="line"><input type="checkbox" name="service" value={p.name} data-line={p.id} /> <span>{p.name}</span></label>
+        ))}
+      </fieldset>
+      <label for="receipt-business">Business name, if any <input id="receipt-business" name="business" maxlength="40" autocomplete="organization" /></label>
+      <label for="receipt-budget">Rough budget, if any <input id="receipt-budget" name="budget" maxlength="60" autocomplete="off" /></label>
+      <label for="receipt-when-ready">When do you need it?
+        <select id="receipt-when-ready" name="deadline">{['No fixed date', 'As soon as possible', 'Within a month', 'In two or three months', 'Later'].map((x) => <option>{x}</option>)}</select>
+      </label>
+      <label for="receipt-words">Anything I should know?
+        <textarea id="receipt-words" name="message" rows="2" maxlength="4000"></textarea>
+      </label>
+      <label for="receipt-name">Your name <input id="receipt-name" name="fullName" autocomplete="name" maxlength="100" /></label>
+      <label for="receipt-email">Your email <input id="receipt-email" name="email" type="email" autocomplete="email" maxlength="254" /></label>
+      <label class="trap" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label>
+      <p class="receipt-total"><span>Asking costs</span> <b>Nothing</b></p>
+      <button type="submit" id="receipt-send">Send it to Sahan</button>
+      <p id="receipt-note" role="status"></p>
+    </form>
+    <div id="receipt-sent" class="receipt-sent" tabindex="-1" hidden>
+      <b class="receipt-stamp" aria-hidden="true">{__CITY_PREVIEW__ ? 'Preview' : 'Sent'}</b>
+      <p id="receipt-thanks">Thank you. I’ll write back to the email you gave me.</p>
+    </div>
+    <p class="receipt-foot">Or email <a href={`mailto:${EMAIL}`}>{EMAIL}</a>. This is my own freelance work, separate from my job.</p>
+    <button type="button" class="receipt-close" id="receipt-close">Back to the shelf</button>
+  </div>
+</section>

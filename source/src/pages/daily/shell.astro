@@ -1,0 +1,11 @@
+---
+import '../../styles/daily.css';
+import Page from '../../components/Page.astro';
+
+/** The frame of every page of The Daily Sahan. The Worker fills it (worker/daily/pages.js), so nobody sees it like this. */
+---
+
+<Page title="DAILY-TITLE" description="DAILY-DESCRIPTION" path="/daily-path/" kind="daily">
+  <div id="daily-main"></div>
+  <script is:inline src="/daily-page.js" defer></script>
+</Page>

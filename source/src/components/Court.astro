@@ -1,0 +1,25 @@
+---
+/** The game on the basketball court: ten balls from five spots. The second ball at each spot counts twice. */
+const BALLS = Array.from({ length: 10 }, (_, i) => (i % 2 ? 'Two points' : 'One point'));
+---
+
+<section class="court" id="court-hud" aria-label="Shooting round" hidden>
+  <div class="court-score">
+    <p><b id="court-points">0</b> <span id="court-unit">points</span></p>
+    <ol id="court-balls">{BALLS.map((words, i) => <li data-two={i % 2 ? '' : undefined}><span>{words}</span></li>)}</ol>
+  </div>
+  <p class="court-says" id="court-says" role="status"></p>
+  <button type="button" class="court-hand" id="court-hand">Aim with the arrow keys, shoot with Space</button>
+  <p class="court-hint" id="court-hint" hidden>Pull the ball back, then let go</p>
+  <button type="button" class="button court-leave" data-court-leave>Leave the court</button>
+  <div class="court-end" id="court-end" hidden>
+    <h2 id="court-title" tabindex="-1"></h2>
+    <p class="court-result" id="court-result"></p>
+    <p id="court-text"></p>
+    <p id="court-best"></p>
+    <p class="court-do">
+      <button type="button" class="button button--gold" id="court-again">Play again</button>
+      <button type="button" class="button" data-court-leave>Leave the court</button>
+    </p>
+  </div>
+</section>

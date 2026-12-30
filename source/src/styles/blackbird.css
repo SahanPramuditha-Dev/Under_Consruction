@@ -1,0 +1,154 @@
+/* The hangar under the lair, and the flight with the SR-71 */
+.bird { z-index: 8; background: #000; animation: none; transition: none; }
+.bird .sky-shade { background: radial-gradient(ellipse 46% 44% at 0% 100%, rgb(3 5 9 / 0.86), transparent), radial-gradient(ellipse 34% 26% at 100% 100%, rgb(3 5 9 / 0.7), transparent); transition: opacity 0.9s; }
+.bird .sky-words { width: min(360px, 38vw); transition: opacity 0.6s, visibility 0.6s; }
+.bird .sky-words h2 { font-size: clamp(1.5rem, 2.6vw, 2.2rem); }
+.bird .sky-words p { color: #d5dbe4; }
+.bird .sky-words .meta { color: var(--gold); }
+.bird .sky-words .button { pointer-events: auto; }
+.bird .sky-words p:has(> [hidden]), .bird .sky-words p:empty { display: none; }
+.bird .sky-words:has(.bird-sheet > *) { width: min(1080px, calc(100vw - 2 * var(--gap))); pointer-events: none; }
+.bird:has(.bird-sheet > *) .sky-shade { background: linear-gradient(transparent 58%, rgb(3 5 9 / 0.55) 74%, rgb(3 5 9 / 0.88)); }
+.bird-sheet { display: grid; grid-template-columns: repeat(6, auto); justify-content: space-between; gap: 10px 20px; margin: 4px 0 8px; }
+.bird-sheet:empty { display: none; }
+.bird-sheet dt { color: #b8c1cc; font-size: 0.875rem; line-height: 1.3; }
+.bird-sheet dd { margin: 0; color: #fff; font-weight: 600; font-size: 0.9375rem; line-height: 1.3; }
+.bird .sky-words.is-new > * { animation: rise 0.7s both; }
+.bird .panel-nav { gap: 10px; }
+.bird .round { flex: none; padding: 0; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); cursor: pointer; }
+.bird .round:hover { background: #2d343d; }
+.bird .round svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bird .sky-tools { transition: opacity 0.6s, visibility 0.6s; }
+.bird:is([data-at='lift'], [data-at='dark'], [data-at='film']) :is(.sky-shade, .sky-words, .sky-tools) { opacity: 0; visibility: hidden; }
+.bird:is([data-at='suit'], [data-at='rise'], [data-at='climb'], [data-at='home']) :is(.sky-shade, .sky-words) { opacity: 0; visibility: hidden; }
+.bird:not([data-at='hangar']) :is(#bird-previous, #bird-next) { display: none; }
+.bird:not([data-at='hangar'], [data-at='dark']) #bird-names { display: none; }
+
+/* The ride down: lamps go past, and then the doors open */
+.bird-lift { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.bird-lift i { position: absolute; top: 0; bottom: 0; width: 50.2%; background: linear-gradient(90deg, #0d1015, #1b2028 30%, #12161c); transition: translate 1.5s cubic-bezier(0.6, 0, 0.2, 1); }
+.bird-lift i::after { content: ''; position: absolute; inset: -60% 0 auto; height: 60%; background: linear-gradient(transparent, rgb(255 214 160 / 0.2), transparent); animation: bird-pass 0.8s linear infinite; }
+.bird-lift i:first-child { left: 0; box-shadow: inset -2px 0 0 #05070a, inset -10px 0 0 #232a33; }
+.bird-lift i:nth-child(2) { right: 0; box-shadow: inset 2px 0 0 #05070a, inset 10px 0 0 #232a33; }
+.bird-lift b { position: absolute; left: 50%; top: 18%; translate: -50%; padding: 6px 16px; border-radius: 8px; background: #06080b; color: #ff9a4a; font: 600 1.5rem/1.2 ui-monospace, Menlo, Consolas, monospace; transition: opacity 0.3s; }
+.bird-lift.is-open i:first-child { translate: -101%; }
+.bird-lift.is-open i:nth-child(2) { translate: 101%; }
+.bird-lift.is-open b, .bird-lift.is-open i::after { opacity: 0; }
+.bird-lift[hidden] { display: none; }
+@keyframes bird-pass { to { top: 110%; } }
+
+/* The buttons in the lift: one level for each jet */
+.lift-panel { position: absolute; left: 50%; top: 54%; translate: -50% -50%; display: grid; width: min(400px, calc(100vw - 2 * var(--gap))); padding: 20px 14px 14px; border: 1px solid #3a424d; border-radius: 14px; background: linear-gradient(105deg, #262c34, #30373f 34%, #242a31 62%, #2b323a); box-shadow: 0 24px 60px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.08); transition: opacity 0.35s, visibility 0.35s; }
+.lift-panel[hidden] { display: grid; opacity: 0; visibility: hidden; }
+.lift-panel h2 { margin: 0 8px 10px; font-size: 1.25rem; }
+.lift-panel button { display: grid; grid-template-columns: 48px 1fr 116px; align-items: center; gap: 14px; min-height: 76px; padding: 8px; border: 0; border-top: 1px solid rgb(0 0 0 / 0.35); background: none; color: var(--ink); font: 600 1.0625rem/1.25 var(--text); text-align: left; cursor: pointer; }
+.lift-panel button i { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #14181d; box-shadow: 0 0 0 2px #6d7784, 0 2px 6px rgb(0 0 0 / 0.5), inset 0 2px 6px #000; color: #dfe5ec; font: 700 1.125rem/1 var(--text); transition: box-shadow 0.2s, color 0.2s; }
+.lift-panel small { display: block; margin-top: 2px; color: #b8c1cc; font: 400 0.9375rem/1.3 var(--text); }
+.lift-panel svg { width: 116px; fill: #0d1014; stroke: #96a1ae; stroke-width: 0.28; stroke-linejoin: round; transition: stroke 0.2s; }
+.lift-panel button:is(:hover, :focus-visible) i, .lift-panel .is-lit i { color: #ffb765; box-shadow: 0 0 0 2px #ff9a4a, 0 0 18px rgb(255 154 74 / 0.55), inset 0 2px 6px #000; }
+.lift-panel button:is(:hover, :focus-visible) svg, .lift-panel .is-lit svg { stroke: #ffb765; }
+.lift-panel [aria-current] { cursor: default; }
+@media (max-width: 420px) { .lift-panel button { grid-template-columns: 48px 1fr 92px; } .lift-panel svg { width: 92px; } }
+@media (max-height: 460px) { .lift-panel { top: 50%; padding-top: 12px; } .lift-panel button { min-height: 58px; padding: 4px 8px; } .bird-lift b { top: 3%; } }
+
+/* The helmet */
+.bird-helmet { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.bird-helmet i { position: absolute; }
+.bird-rim { inset: -7% -4% -10%; border-radius: 46% 46% 50% 50% / 52% 52% 48% 48%; box-shadow: 0 0 0 100vmax #050608, inset 0 0 50px 18px rgb(0 0 0 / 0.85), inset 0 0 0 5px #1c2127, inset 0 0 0 8px rgb(180 195 215 / 0.13); opacity: 0; scale: 1.7; transition: scale 1.5s cubic-bezier(0.3, 0, 0.2, 1), opacity 0.3s; }
+.bird-visor { inset: 0; background: linear-gradient(rgb(255 190 90 / 0.13), rgb(255 200 120 / 0.03) 45%, rgb(120 170 255 / 0.05)); border-bottom: 5px solid rgb(225 235 250 / 0.5); translate: 0 -104%; transition: translate 0.75s cubic-bezier(0.5, 0, 0.3, 1); }
+.bird-breath { inset: 62% 18% -18%; background: radial-gradient(closest-side, rgb(225 235 245 / 0.34), transparent); opacity: 0; }
+.bird-helmet.is-on .bird-rim { opacity: 1; scale: 1; }
+.bird-helmet.is-shut .bird-visor { translate: 0 6px; }
+.bird-helmet.is-breath .bird-breath { animation: bird-breath 3s both; }
+@keyframes bird-breath { 25% { opacity: 1; } }
+
+.bird-radio { position: absolute; left: 50%; top: calc(var(--gap) + 24px); translate: -50%; max-width: min(520px, 80vw); margin: 0; text-align: center; color: #ffe6bf; font: 500 1rem/1.4 var(--text); text-shadow: 0 1px 8px rgb(0 0 0 / 0.9); opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+.bird-radio.is-on { opacity: 1; }
+.bird-speed { position: absolute; right: var(--gap); top: calc(var(--gap) + 16px); display: grid; justify-items: end; margin: 0; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 1px 10px rgb(0 0 0 / 0.55); opacity: 0; transition: opacity 0.6s; pointer-events: none; }
+.bird-speed.is-on { opacity: 1; }
+/* The way from space: a small ring on each of the two places, and its name */
+.bird-map { position: absolute; inset: 0; overflow: hidden; pointer-events: none; visibility: hidden; }
+.bird[data-map] .bird-map { visibility: visible; }
+.bird[data-at='sky'][data-map][data-doing='leg'] :is(.bird-eyes, .bird-scope, .bird-helmet) { opacity: 0; visibility: hidden; }
+.bird-map span { position: absolute; left: 0; top: 0; width: 0; height: 0; padding-left: 16px; color: #fff; display: flex; align-items: center; font-weight: 600; font-size: 1rem; white-space: nowrap; text-shadow: 0 1px 8px rgb(0 0 0 / 0.85), 0 0 2px rgb(0 0 0 / 0.7); opacity: 0; }
+.bird-map span::before { content: ''; position: absolute; left: -6px; top: -6px; width: 9px; height: 9px; border: 1.5px solid #f0c978; border-radius: 50%; }
+.bird-map .is-left { left: -16px; flex-direction: row-reverse; padding: 0 16px 0 0; }
+.bird-map .is-left::before { left: 10px; }
+/* Space has no spot on the ground, so no ring either */
+.bird-map .is-high::before { display: none; }
+.bird-speed b { font: var(--title) clamp(1.6rem, 3vw, 2.4rem)/1.05 var(--display); }
+.bird-speed span { font-size: 0.875rem; opacity: 0.85; }
+
+/* The flight: places along the bottom, views on the right */
+.bird[data-at='sky'] .sky-words { bottom: calc(var(--gap) + 66px); }
+.bird :is(.bird-stops, .bird-eyes, .bird-gauge, .bird-throttle, .bird-scope) { opacity: 0; visibility: hidden; transition: opacity 0.6s, visibility 0.6s; }
+.bird[data-at='sky']:not([data-doing='leg'], [data-doing='fuel'], [data-doing='missile']) .bird-stops,
+.bird[data-at='sky']:not([data-doing='missile']) .bird-eyes,
+.bird[data-at='sky'][data-doing='fuel'] .bird-gauge, .bird[data-at='sky'][data-doing='missile'] .bird-throttle,
+.bird[data-at='sky'][data-eye='satellite'] .bird-scope { opacity: 1; visibility: visible; }
+.bird[data-at='sky'][data-doing='leg'] :is(.sky-words, .sky-shade) { opacity: 0; visibility: hidden; }
+.bird-stops { position: absolute; left: var(--gap); bottom: var(--gap); display: flex; gap: 6px; }
+.bird-stops button, .bird-eyes button { min-height: 44px; padding: 0 13px; border: 1px solid var(--line); border-radius: 10px; background: rgb(18 22 28 / 0.82); color: var(--ink); font: 500 0.9375rem/1.2 var(--text); cursor: pointer; white-space: nowrap; }
+.bird-stops button:hover, .bird-eyes button:hover { background: #2d343d; }
+.bird-stops .is-seen::after { content: '✓'; margin-left: 7px; color: var(--gold); }
+.bird-stops [aria-current], .bird-eyes [aria-pressed='true'] { border-color: var(--gold); color: var(--gold); cursor: default; }
+.bird-eyes { position: absolute; right: var(--gap); bottom: calc(var(--gap) + 58px); display: flex; }
+.bird-eyes button { border-radius: 0; margin-left: -1px; }
+.bird-eyes button:first-child { border-radius: 10px 0 0 10px; }
+.bird-eyes button:last-child { border-radius: 0 10px 10px 0; }
+.bird-eyes [aria-pressed='true'] { position: relative; z-index: 1; }
+.bird-glint { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: linear-gradient(115deg, #0b0f14 20%, #39465a 48%, #0b0f14 78%); }
+.bird-scope { position: absolute; inset: 11% 16%; pointer-events: none; }
+.bird-scope i { position: absolute; width: 34px; height: 34px; border: solid rgb(255 210 140 / 0.75); border-width: 2px 0 0 2px; }
+.bird-scope i:nth-child(2) { right: 0; rotate: 90deg; }
+.bird-scope i:nth-child(3) { right: 0; bottom: 0; rotate: 180deg; }
+.bird-scope i:nth-child(4) { bottom: 0; rotate: 270deg; }
+.bird-gauge { position: absolute; left: 50%; bottom: calc(var(--gap) + 18px); translate: -50%; width: min(300px, 40vw); height: 8px; margin: 0; border-radius: 4px; background: rgb(8 12 18 / 0.6); overflow: hidden; }
+.bird-gauge i { position: absolute; inset: 0; background: var(--gold); transform-origin: 0 50%; scale: var(--full, 0) 1; }
+.bird-gauge.is-good i { background: #45e896; }
+.bird-throttle { position: absolute; right: calc(var(--gap) + 8px); top: 50%; translate: 0 -54%; display: grid; justify-items: center; gap: 12px; color: #fff; font-weight: 600; text-shadow: 0 1px 8px rgb(0 0 0 / 0.8); }
+.bird-throttle input { writing-mode: vertical-lr; direction: rtl; width: 56px; height: min(250px, 40vh); margin: 0; accent-color: #ff6a3d; cursor: grab; touch-action: none; }
+.bird[data-doing='missile']:not([data-safe]) .bird-throttle span { animation: bird-hurry 0.7s infinite alternate; }
+.bird[data-doing='missile']:not([data-safe]) #bird-where { color: #ff8a6b; }
+@keyframes bird-hurry { to { color: #ff8a6b; } }
+.bird-print { position: absolute; left: 50%; top: 46%; width: min(420px, 66vw); margin: 0; padding: 12px 12px 14px; background: #fbf9f3; color: #1b2229; box-shadow: 0 18px 50px rgb(0 0 0 / 0.5); translate: -50% -50%; rotate: -1.6deg; animation: bird-print 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both; pointer-events: none; }
+.bird-print[hidden] { display: none; }
+.bird-print.is-gone { translate: -50% 60%; scale: 0.3; opacity: 0; transition: translate 0.7s, scale 0.7s, opacity 0.5s 0.15s; transition-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+.bird-print img { display: block; width: 100%; aspect-ratio: 720 / 428; object-fit: cover; }
+.bird-print figcaption { margin-top: 10px; font-weight: 500; }
+.bird-print b { position: absolute; right: 18px; bottom: 30px; padding: 5px 12px; border: 3px solid; border-radius: 6px; color: var(--stamp); background: rgb(251 249 243 / 0.86); font: 800 1.125rem/1.2 var(--text); rotate: -8deg; animation: bird-ink 0.28s 0.75s cubic-bezier(0.4, 0, 1, 0.6) both; }
+@keyframes bird-print { from { opacity: 0; translate: -50% -20%; } }
+@keyframes bird-ink { from { opacity: 0; scale: 1.9; } }
+
+/* Only in the private preview */
+.bird-try { position: fixed; right: var(--gap); top: calc(var(--gap) + 58px); z-index: 4; }
+.bird-try[hidden], :is(.visiting, .diving, .showing, .opening, .greeted, .reading) .bird-try { display: none; }
+
+@media (max-width: 720px) {
+  .bird .sky-shade { background: linear-gradient(transparent 58%, rgb(3 5 9 / 0.86)); }
+  .bird .sky-words { bottom: calc(var(--gap) + 62px); right: var(--gap); width: auto; gap: 8px; }
+  .bird .sky-words:has(.bird-sheet > *) { width: auto; }
+  .bird-sheet { grid-template-columns: repeat(3, 1fr); gap: 8px 12px; }
+  .bird .sky-tools { left: var(--gap); justify-items: stretch; }
+  .bird .sky-tools .panel-nav { display: flex; justify-content: flex-end; }
+  .bird .sky-tools .panel-nav .button { margin-right: auto; }
+  .bird[data-at='sky'] .sky-words { bottom: calc(var(--gap) + 222px); }
+  .bird-stops { right: var(--gap); bottom: calc(var(--gap) + 114px); display: grid; grid-template-columns: repeat(3, 1fr); }
+  .bird-stops button { padding: 0 4px; font-size: 0.875rem; }
+  .bird-eyes { left: var(--gap); }
+  .bird-eyes button { flex: 1; }
+  .bird-radio { top: calc(var(--gap) + 74px); }
+  .bird-scope { inset: 14% 12% 47%; }
+  .bird-gauge { bottom: calc(var(--gap) + 180px); width: 60vw; }
+  .bird[data-at='sky']:is([data-doing='fuel'], [data-doing='missile']) .sky-words { bottom: calc(var(--gap) + 118px); }
+  .bird-rim { inset: -4% -14% -6%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bird * { animation: none !important; transition: none !important; }
+}
+/* A phone held sideways has room for the facts or the names of the parts, and the arrows still lead to the parts */
+@media (max-height: 460px) {
+  .bird:has(.bird-sheet > *) .tags { display: none; }
+  .bird:has(.bird-sheet > *) .sky-words > .meta { display: none; }
+  .bird-sheet { gap: 4px 16px; margin: 0 0 4px; }
+}

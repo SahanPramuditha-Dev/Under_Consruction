@@ -1,0 +1,110 @@
+/* The words in the bottom left corner, the same on every place and in every room:
+   area and title belong together, the text follows, and the buttons stand clear of it. */
+.js:not(.no3d) #panel {
+  --near: 6px; --line-gap: 10px; --do: 20px;
+}
+.js:not(.no3d) #panel article {
+  gap: var(--line-gap);
+  /* Room for the outline of a button, which the scrolling edge would cut off,
+     and below for the words, which rise from there (`rise`): without it a scrollbar flashes up */
+  margin: -6px -6px -18px; padding: 6px 6px 18px; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.3) transparent;
+}
+/* A wrapper around text and buttons keeps the same distances */
+.js:not(.no3d) #panel article:not(.is-in-room) > div.only-3d, .js:not(.no3d) #panel .in-room.is-here { display: grid; gap: inherit; }
+.js:not(.no3d) #panel article > .meta { margin-bottom: calc(var(--near) - var(--line-gap)); }
+.js:not(.no3d) #panel article :is(h1, h2, h3) + p { margin-top: 2px; }
+.js:not(.no3d) #panel article p { text-wrap: balance; text-shadow: 0 1px 8px rgb(12 14 18 / 0.55); }
+.js:not(.no3d) #panel article .summary { line-height: 1.45; }
+.js:not(.no3d) #panel article :is(.quick, .programme) { margin-top: calc(var(--do) - var(--line-gap)); }
+.js:not(.no3d) #panel article :is(.quick:first-child, .quick ~ .quick) { margin-top: 0; }
+.js:not(.no3d) #panel :is(.quick, .needs) { gap: 10px; }
+.js:not(.no3d) #panel .button { text-shadow: none; transition: background 0.2s, border-color 0.2s; }
+.js:not(.no3d) #panel .button:not(.button--gold):hover { border-color: #5a646f; }
+.panel-nav .step { display: grid; align-content: center; gap: 2px; min-height: 44px; }
+
+/* One gold button in each place says what to do first. Everything else is a quiet link beside it. */
+:is(#panel, .ride, .intro) .quick { align-items: center; column-gap: 24px !important; }
+:is(#panel :is(.quick, .needs, .panel-nav), .ride .quick, .intro-links, .mus-do) .button:not(.button--gold) {
+  min-height: 44px; padding-inline: 0 !important; border: 0; border-radius: 4px; background: none; color: var(--ink);
+  text-decoration: underline 1px rgb(255 255 255 / 0.38); text-underline-offset: 6px; text-shadow: 0 1px 8px rgb(12 14 18 / 0.6);
+}
+:is(#panel :is(.quick, .needs, .panel-nav), .ride .quick, .intro-links, .mus-do) .button:not(.button--gold):hover { color: var(--gold); text-decoration-color: currentColor; }
+:is(#panel, .intro, .ride) .button--gold { padding-inline: 22px; font-weight: 600; }
+#panel .needs { gap: 0 !important; }
+#panel .needs .button::after { content: ''; width: 7px; height: 7px; margin-left: 10px; border: solid var(--gold); border-width: 1.5px 1.5px 0 0; rotate: 45deg; }
+#panel .panel-nav #leave { gap: 9px; text-decoration: none; }
+#panel .panel-nav #leave::before { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; rotate: 45deg; }
+
+#panel .top-story { margin-top: 6px; }
+
+/* The front page: the title, one line about Sahan, one button */
+.js:not(.no3d) .intro { gap: 14px; width: min(500px, calc(100% - 2 * var(--gap))); }
+.intro .intro-who { max-width: 27em; color: #dfe1e2; font-size: 1.125rem; line-height: 1.45; text-wrap: balance; }
+.intro .intro-links { margin-top: 8px; }
+/* Someone who goes close to the city looks at that, not at the words */
+.whole-city { position: fixed; left: var(--gap); bottom: var(--gap); z-index: 2; opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; }
+html:not(.js) .whole-city, .no3d .whole-city { display: none; }
+.near:not(.visiting, .riding, .showing, .diving, .opening) .whole-city { opacity: 1; visibility: visible; }
+.near .intro { opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; }
+
+/* A dark fade behind the words, in many small steps so that it has no edge */
+@media (min-width: 761px) {
+  :root:where(.visiting):not(.in-room, .viewing, .at-clock, .on-court, .in-shop, .in-cafe, .at-booth, .no3d) #stage .shade {
+    background: linear-gradient(to bottom, rgb(12 14 18 / 0.66), rgb(12 14 18 / 0.4) 60px, transparent 140px), linear-gradient(to top, rgb(12 14 18 / 0.9), rgb(12 14 18 / 0.62) 80px, transparent 200px),
+      linear-gradient(to right, rgb(12 14 18 / 0.95), rgb(12 14 18 / 0.93) 18%, rgb(12 14 18 / 0.84) 27%, rgb(12 14 18 / 0.62) 35%, rgb(12 14 18 / 0.34) 43%, rgb(12 14 18 / 0.12) 51%, transparent 58%);
+  }
+  :root:not(.visiting, .riding, .near, .no3d) #stage .shade {
+    background: linear-gradient(to bottom, rgb(12 14 18 / 0.66), rgb(12 14 18 / 0.4) 60px, transparent 140px), linear-gradient(to top, rgb(12 14 18 / 0.6), transparent 150px),
+      radial-gradient(ellipse 58% 88% at 0% 100%, rgb(12 14 18 / 0.95), rgb(12 14 18 / 0.9) 45%, rgb(12 14 18 / 0.7) 64%, rgb(12 14 18 / 0.34) 82%, transparent);
+  }
+}
+
+/* The words come in one after another */
+.js:not(.no3d) #panel article { animation: none; }
+.js:not(.no3d) #panel article:not([hidden]) > :not(.in-room, [role='status'], [aria-live]), .js:not(.no3d) #panel .in-room.is-here > *, .js:not(.no3d).arrived .intro > * { animation: rise 0.8s calc(var(--wait, 0.9s) + var(--turn, 0) * 0.11s) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.js:not(.no3d) #panel .in-room.is-here > * { --wait: 0.3s; }
+.js:not(.no3d) .intro > * { --wait: 0.2s; }
+:is(#panel article, #panel .in-room, .intro) > :nth-child(2) { --turn: 1; }
+:is(#panel article, #panel .in-room, .intro) > :nth-child(3) { --turn: 2; }
+:is(#panel article, #panel .in-room, .intro) > :nth-child(4) { --turn: 3; }
+:is(#panel article, #panel .in-room, .intro) > :nth-child(5) { --turn: 4; }
+:is(#panel article, #panel .in-room, .intro) > :nth-child(n + 6) { --turn: 5; }
+
+/* The rooms with a screen of their own: telescope, sea, lair, tower, jet and Museum */
+.sky-words > .meta { margin-bottom: -6px; }
+.sky-words > p { text-wrap: balance; }
+.sky-words > p:has(> .button) { margin-top: 8px; }
+
+@media (min-width: 761px) {
+  .js:not(.no3d) #panel :is(.quick, .needs, .panel-nav) .button, .sky-words > p > .button { padding-inline: 18px; }
+}
+@media (max-width: 760px) {
+  .js:not(.no3d) #panel { --near: 4px; --line-gap: 8px; --do: 16px; grid-template-columns: minmax(0, 1fr); }
+  .js:not(.no3d) #panel :is(.quick, .needs) { gap: 8px; }
+  /* Small phones: tall enough that the buttons don't slip out of sight */
+  .js:not(.no3d) #panel article {
+    width: auto; max-height: calc(max(46dvh, min(414px, 66dvh)) + 12px); margin: -30px calc(-1 * var(--gap)) -18px; padding: 30px var(--gap) 18px;
+    /* The city is bright by day and in snow: a shade that is as tall as the words */
+    background: linear-gradient(transparent, rgb(12 14 18 / 0.5) 34px, rgb(12 14 18 / 0.82) 90px calc(100% - 48px), transparent);
+  }
+  .js:not(.no3d) #panel article:is([data-article='cinema'], [data-article='newspaper']) { max-height: calc(max(58dvh, min(414px, 66dvh)) + 12px); }
+  .js:not(.no3d) .panel-nav { flex-wrap: nowrap; }
+  .panel-nav .button { flex: none; }
+  .js:not(.no3d) .intro { gap: 8px; }
+  .intro .intro-who { font-size: 1rem; }
+  :is(#panel, .ride, .intro) .quick { column-gap: 20px !important; }
+  .whole-city { bottom: calc(var(--gap) + 54px); }
+}
+@media (max-width: 760px) and (max-height: 820px) {
+  .js:not(.no3d) #panel #place-cinema > p:not([class]) { display: none; }
+}
+/* A phone on its side */
+@media (min-width: 761px) and (max-height: 480px) {
+  .js:not(.no3d) #panel { --near: 2px; --line-gap: 6px; --do: 12px; }
+  .js:not(.no3d) #panel article { max-height: calc(100dvh - 68px); }
+  .js:not(.no3d) #panel article .summary { font-size: 1rem; }
+  .js:not(.no3d) #panel article > p:not([class]) { font-size: 0.9375rem; line-height: 1.4; }
+  .js:not(.no3d) #panel .programme { max-width: 250px; }
+  .js:not(.no3d) #panel .programme small { display: none; }
+  .js:not(.no3d) #panel :is(#place-cinema, #place-harbour) > p:not([class]), .js:not(.no3d) #panel #place-shop .summary { display: none; }
+}
